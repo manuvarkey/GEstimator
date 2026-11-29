@@ -420,8 +420,10 @@ so rendering failures preserve the previous destination. Requests without
 `replace_selected: true` retain exclusive-create behavior. A selected project `.eproj` file cannot be an output destination because
 its extension does not match any report format.
 
-PDF discovers a trusted `report-renderer/weasyprint[.exe]` beside the interpreter
-or packaged backend, then the interpreter's sibling CLI, then the system PATH.
+Packaged PDF discovery first checks the embedded Windows onedir renderer, then
+the frozen backend's `--report-renderer` child mode. It also supports a trusted
+`report-renderer/weasyprint[.exe]` beside the interpreter/backend, the interpreter's
+sibling CLI and the system PATH for source-mode development and Flatpak.
 It requires `--version` to report WeasyPrint 70 or newer. Requests/project files
 cannot provide an executable path. Missing/older renderers disable PDF while
 HTML and Excel remain available. This fallback describes current failure handling;
@@ -434,17 +436,21 @@ must be bundled with every supported distribution, including its native librarie
 Users must not need a separate installation to export PDF. Development setup must
 provide the renderer alongside the backend interpreter or through the system PATH.
 
-On Windows, if bundling the Python package and native libraries is too complex,
-bundle the standalone WeasyPrint executable instead. Keep its supporting files
-intact in `report-renderer/` beside the packaged backend, as expected by the
-existing CLI adapter. The executable route satisfies the same required dependency;
-it is not an optional user-installed add-on.
+Linux sidecars include WeasyPrint and the shared libraries collected by its
+PyInstaller hook. A disposable renderer child uses the same sidecar executable;
+normal backend startup avoids importing the native PDF stack. Windows builds
+download the pinned upstream onedir archive, verify its SHA-256 and embed the
+complete executable/support tree and license in the sidecar's `report-renderer/`
+resource. No installer path or separate system renderer is required. Flatpak
+installs the pinned Python closure offline, retains the CLI and uses its GNOME
+runtime's Pango libraries. Its dependency build verifies native imports and a PDF.
 
 Packaging is complete only after PDF export succeeds from the installed application
 on a clean target without a separately installed WeasyPrint. Dependency manifests,
 installer resources and offline package inputs must reflect the selected renderer
-packaging route. Cross-platform packaging remains a release gate until verified;
-this policy does not establish that current packages already include the renderer.
+packaging route. `bundle:backend` now fails unless the resulting sidecar exports
+a PDF from an isolated directory with no renderer on PATH. Clean installed
+Windows/Linux package verification remains a release gate beyond this build check.
 
 The shared managed CLI adapter receives UTF-8 HTML on stdin, permits only data
 URLs, rejects redirects/failed assets, hides its Windows console and kills/reaps

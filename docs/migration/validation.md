@@ -2937,3 +2937,55 @@ lines; numeric measurement totals now remain on one line.
   and [required renderer gate](../releasing.md#required-pdf-renderer-gate).
 - Clean installed Linux/Windows packages, Microsoft Excel and native WebView
   were not verified. Source/runtime checks do not close those release gates.
+
+## 2026-11-29 — Embed the required report renderer
+
+Committed the preceding report/layout and release-audit work as `818a93d`, then
+implemented the renderer packaging fix. Runtime requirements now pin WeasyPrint
+70 and its full Python dependency closure. Packaged Linux backends expose a
+renderer-only child mode; PyInstaller collects the native rendering libraries
+and Python license metadata without loading the native PDF stack during normal
+backend startup. Windows builds download the immutable upstream onedir release,
+verify its pinned SHA-256 and embed the executable, support files and license.
+PDF discovery prefers packaged resources before development/OS-managed CLIs.
+
+Sidecar builds verify that Linux archives contain Pango, PangoFT2, HarfBuzz,
+HarfBuzz Subset and Fontconfig, then export a PDF with no renderer on PATH.
+The smoke test has bounded process-tree cleanup and isolated configuration.
+Flatpak retains the CLI and now downloads the complete pinned runtime/build
+closure, installs build tools separately, ignores SDK-installed package matches,
+and checks native imports/PDF generation before building the application.
+Release CI installs the required Linux rendering libraries before freezing.
+
+- Full Python suite passed: 307 tests. The report suite passed 58 tests, including
+  packaged command selection, Windows resource preference, version rejection,
+  checksum failures, support-tree/license retention and cached archive reuse.
+- Full Chromium suite passed: 133 scenarios and one optional performance skip.
+  Frontend type/build, changed-file quality, docs and whitespace checks passed.
+- `npm run bundle:backend` passed with no renderer on PATH. Archive inspection
+  verified the five native libraries; loader diagnostics confirmed all five
+  loaded from the extracted bundle. Frozen CLI checks rejected file/network
+  assets. A real nested-process test confirmed build-check timeout cleanup.
+- Built a local Linux `.deb` (45.75 MiB). Its extracted backend matched the final
+  sidecar SHA-256 and independently passed PDF export with an empty PATH. This
+  is extracted-package evidence on the development host, not a clean Ubuntu
+  installation or proof of old-glibc compatibility.
+- Downloaded and checked the upstream Windows archive against SHA-256
+  `ab1151f210b4e6bb7aa7a79e91a67e8ddb760094c107bfda55241b6aaefe7d53`.
+  Verified the complete 225-file executable/support/license payload. Windows
+  execution and NSIS installation were not available locally; the native CI
+  build now must pass the same isolated PDF-export check on Windows.
+- Regenerated all offline source lists; Python inputs contain 28 checksum-pinned
+  archives. Built the runtime C extensions without package-index access, first
+  locally and then using the installed GNOME 51 SDK. A host-built Pillow copy
+  could not load the GNOME runtime's different JPEG ABI; rebuilding in its SDK
+  resolved that cross-environment verification failure, matching the manifest's
+  intended build environment.
+- Used the SDK-built dependencies in GNOME Platform 51 with network access
+  disabled to render the all-section/eight-template fixture: 16 pages, no
+  renderer diagnostics and 163 valid internal PDF links. Inspected the wide
+  measurement output with Poppler. The whole Flatpak application/package and
+  clean installed Windows/Linux desktops still need target-platform checks.
+- Retained warnings: existing Vite chunk-size/terminal color notices and
+  PyInstaller's cross-platform ctypes/obsolete pycparser table diagnostics.
+  These did not prevent the frozen export or native-library loading checks.

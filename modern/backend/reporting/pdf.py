@@ -9,6 +9,14 @@ import tempfile
 from pathlib import Path
 
 
+def renderer_command(executable):
+    """Select renderer mode when reusing the packaged backend as a PDF child."""
+    executable = Path(executable).resolve()
+    if getattr(sys, "frozen", False) and executable == Path(sys.executable).resolve():
+        return [str(executable), "--report-renderer"]
+    return [str(executable)]
+
+
 def render_pdf(html: str, executable: Path, timeout: float = 120) -> tuple[bytes, str]:
     """Render in a fresh scratch directory and return PDF bytes and diagnostics.
 
@@ -32,7 +40,7 @@ def render_pdf(html: str, executable: Path, timeout: float = 120) -> tuple[bytes
             try:
                 result = subprocess.run(
                     [
-                        str(executable),
+                        *renderer_command(executable),
                         "--encoding",
                         "utf-8",
                         "--allowed-protocols",
@@ -74,7 +82,10 @@ def find_renderer():
     """
     name = "weasyprint.exe" if sys.platform == "win32" else "weasyprint"
     folder = Path(sys.executable).parent
-    candidates = [folder / "report-renderer" / name, folder / name]
+    candidates = []
+    if getattr(sys, "frozen", False):
+        candidates.extend([Path(sys._MEIPASS) / "report-renderer" / name, Path(sys.executable)])
+    candidates.extend([folder / "report-renderer" / name, folder / name])
     system = shutil.which(name)
     if system:
         candidates.append(Path(system))
@@ -83,10 +94,10 @@ def find_renderer():
             continue
         try:
             result = subprocess.run(
-                [str(candidate), "--version"],
+                [*renderer_command(candidate), "--version"],
                 capture_output=True,
                 text=True,
-                timeout=3,
+                timeout=10,
                 check=False,
                 creationflags=subprocess.CREATE_NO_WINDOW if hasattr(subprocess, "CREATE_NO_WINDOW") else 0,
             )

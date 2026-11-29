@@ -174,19 +174,30 @@ Actual commands, results and platform limits are recorded in the
 
 ## 2026-11-29 report release packaging blocker
 
-The frozen Linux backend was rebuilt and tested outside the checkout with all
+The initial audit at report commit `818a93d` tested the frozen Linux backend outside the checkout with all
 eight measurement templates, bundled fonts and an isolated PATH. HTML and XLSX
-exports succeed, but PDF availability is false without an external renderer.
-Supplying the development WeasyPrint executable makes PDF export succeed.
+exports succeeded, but PDF availability was false without an external renderer.
+Supplying the development WeasyPrint executable made PDF export succeed.
 
-This does not satisfy the [required renderer release gate](releasing.md#required-pdf-renderer-gate).
-The root runtime requirements omit WeasyPrint; `modern/bundle_backend.py` builds
-only the backend, and the Tauri configuration ships no renderer resource or
+That build did not satisfy the [required renderer release gate](releasing.md#required-pdf-renderer-gate).
+At that point, root runtime requirements omitted WeasyPrint; `modern/bundle_backend.py` built
+only the backend, and the Tauri configuration shipped no renderer resource or
 additional renderer binary. Required work remains: package the managed renderer
 and native libraries for each distribution, update offline package inputs, and
 verify PDF export from clean Linux/Windows installations. The standalone Windows
 executable remains an allowed route. Passing source tests or this frozen-backend
 smoke test must not be described as complete release readiness.
+
+The follow-up implements the required dependency closure, embedded Linux renderer,
+checksum-verified Windows onedir payload and offline Flatpak inputs. Sidecar
+builds must pass PDF export with no renderer on PATH. The implementation blocker
+is resolved; clean installed package verification remains a release gate. See
+the [validation log](migration/validation.md) for current local evidence.
+
+The build-only PDF smoke-check routine is 83 lines including its nested 13-line
+JSON request helper. It intentionally keeps subprocess startup, export proof,
+watchdog and failure cleanup in one lifecycle; no application domain module was
+extended to own packaging concerns.
 
 
 ## 2026-11-24 report prototype audit limit

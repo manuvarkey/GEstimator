@@ -1,0 +1,8 @@
+# Offline build backends for the C-extension source archives.
+setuptools==84.2.1
+wheel==0.48.0
+packaging==26.3
+pybind11==3.1.0
+pkgconfig==1.6.0
+setuptools-scm==10.3.4
+vcs-versioning==2.6.0

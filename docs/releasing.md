@@ -10,6 +10,11 @@ Every distribution must bundle WeasyPrint and its native dependencies under the
 On Windows, use the standalone executable and supporting files if Python/native
 packaging is too complex. Verify PDF export from the installed application on a
 clean target without a separate WeasyPrint installation before releasing.
+`bundle:backend` embeds the Linux renderer or the checksum-verified Windows onedir
+payload and runs `modern/check_bundled_reports.py` with an empty PATH. That check
+must pass before installer construction. Flatpak's offline dependency module
+also checks the renderer and produces a smoke-test PDF. These build gates do not
+replace installation tests on the target OS.
 
 ## Prepare the candidate
 
