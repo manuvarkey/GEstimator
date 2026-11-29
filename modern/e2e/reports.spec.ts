@@ -16,7 +16,7 @@ import {
 
 useWorkspaceHarness();
 
-async function openReport(page: Page, measurements = false, measurementCount = 1) {
+async function openReport(page: Page, measurements = false, measurementCount = 1, parentContext = false) {
   const path = resolve(directory, "report.eproj");
   execFileSync(python, ["-m", "modern.e2e.create_fixture", path], { cwd: resolve("..") });
   if (measurements) {
@@ -26,12 +26,17 @@ async function openReport(page: Page, measurements = false, measurementCount = 1
         "-c",
         `
 import sys
-from estimator.data.schedule import ScheduleDatabase
-from estimator.data.measurement import MeasurementItemCustom, RecordCustom
+from estimator.data.schedule import ScheduleDatabase, ScheduleItemModel
+from estimator.data.measurement import MeasurementItemCustom, MeasurementItemHeading, RecordCustom
 from estimator.undo import Stack
 s = ScheduleDatabase(Stack())
 s.open_database(sys.argv[1])
 m = s.get_measurement()
+if ${parentContext ? "True" : "False"}:
+    s.insert_item(ScheduleItemModel("P", "Parent work", "", category="Work"))
+    parent = s.ScheduleTable.get(code="P")
+    s.ScheduleTable.update(parent=parent.id).where(s.ScheduleTable.code == "A").execute()
+    m.append_item(MeasurementItemHeading(["Measurements category"]))
 i = MeasurementItemCustom(plugin="_1_NLBH")
 i.remark = "Measured foundation"
 i.itemnos[0] = s.ScheduleTable.get(code="A").id
@@ -59,8 +64,9 @@ test("reports compose ordered sections and export matching HTML, Excel and avail
   await report.getByLabel("Report title", { exact: true }).fill("<Project report>");
   await report.getByLabel("Organization", { exact: true }).fill("Engineering office");
   await report.getByLabel("Include signoff", { exact: true }).click();
-  await report.getByRole("button", { name: "Reorder schedule", exact: true }).focus();
-  await page.keyboard.press("Alt+ArrowUp");
+  const reorderSchedule = report.getByRole("button", { name: "Reorder schedule", exact: true });
+  await reorderSchedule.press("Alt+ArrowUp");
+  await reorderSchedule.press("Alt+ArrowUp");
   await report.getByRole("button", { name: "Generate preview", exact: true }).click();
   const preview = page.frameLocator('iframe[title="Report preview"]');
   await expect(preview.getByRole("heading", { name: "<Project report>" })).toBeVisible();
@@ -165,8 +171,8 @@ test("reports include analyses, resources and usage with shared engine values", 
   const preview = page.frameLocator('iframe[title="Report preview"]');
   await expect(preview.locator("section > h1")).toHaveText([
     "Abstract of estimate",
-    "Schedule",
     "Signoff",
+    "Schedule",
     "Analyses of rates",
     "Resources",
     "Resource usage",
@@ -281,7 +287,7 @@ test("reports customize column order and page orientation without changing total
     python,
     [
       "-c",
-      "import sys,json;from openpyxl import load_workbook;w=load_workbook(sys.argv[1]);s=w['Section 2'];print(json.dumps([[c.value for c in s[3]],s.page_setup.orientation,s['A4'].value]));w.close()",
+      "import sys,json;from openpyxl import load_workbook;w=load_workbook(sys.argv[1]);s=w['Schedule'];print(json.dumps([[c.value for c in s[3]],s.page_setup.orientation,s['A4'].value]));w.close()",
       path,
     ],
     { cwd: resolve(".."), encoding: "utf8" },
@@ -717,7 +723,7 @@ test("estimate settings keep themed logo and signature controls spaced in both t
 });
 
 test("measurements truncate captions and add item gaps only on continuous pages", async ({ page }) => {
-  const report = await openReport(page, true, 2);
+  const report = await openReport(page, true, 2, true);
   const section = report
     .locator(".report-sections > li")
     .filter({ has: page.getByRole("button", { name: "Include measurements", exact: true }) });
@@ -730,7 +736,14 @@ test("measurements truncate captions and add item gaps only on continuous pages"
   const items = preview.locator("#measurements .measurement-item");
   await expect(items).toHaveCount(2);
   await expect(items.first().locator(".item-heading")).toContainText("Measured …");
-  await expect(items.first().locator(".measurement-description")).toContainText("A — Foundation");
+  const descriptions = items.first().locator(".measurement-description");
+  await expect(descriptions).toHaveText(["P — Parent …", "A — Foundation"]);
+  const fontSizes = await descriptions.evaluateAll((elements) =>
+    elements.map((element) => getComputedStyle(element).fontSize),
+  );
+  expect(new Set(fontSizes).size).toBe(1);
+  await expect(items.first().locator(".item-heading")).toContainText("1.1.");
+  await expect(items.nth(1).locator(".item-heading")).toContainText("1.2.");
   await expect(items.nth(1)).toHaveCSS("margin-top", "45.3543px");
   await section.getByLabel("measurements separate item pages", { exact: true }).check();
   await report.getByRole("button", { name: "Generate preview", exact: true }).click();

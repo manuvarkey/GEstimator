@@ -22,7 +22,7 @@ the typography inputs. The version-one specification accepts only:
 | Field | Meaning |
 | --- | --- |
 | `schema_version` | Integer `1`; omitted means version one |
-| `sections` | Ordered list of up to 20 section objects; omitted means abstract, schedule, signoff |
+| `sections` | Ordered list of up to 20 section objects; omitted means abstract, signoff, schedule |
 | `item_ids`, `category_ids` | Lists of up to 10,000 unique positive decimal-string database IDs; omitted/null means all; empty means none |
 | `title`, `organization`, `reference`, `issue_date`, `office` | Plain text. Office supports multiple lines. |
 | `logo` | Embedded PNG, JPEG, GIF, WebP or static SVG of up to 384 KiB |
@@ -76,8 +76,8 @@ explicit definition persistence is described below.
 
 The optional `analyses`, `resources` and `resource_usage` sections start disabled
 in the desktop, preserving the original default report. Enable them through the
-same section controls. The API's omitted `sections` default remains the original
-abstract/schedule/signoff list. Only enabled optional datasets are assembled.
+same section controls. The API's omitted `sections` default uses the
+abstract/signoff/schedule list. Only enabled optional datasets are assembled.
 
 [`datasets.py`](../../modern/backend/reporting/datasets.py) batches accepted
 sequence/resource-entry/catalog reads and reconstructs detached engine models.
@@ -112,7 +112,10 @@ their whole-project behavior; an explicit empty code list returns no usage.
 ## Measurements and notes
 
 Measurements are detached from accepted project data using the installed engine
-and existing column/output labels. Sheets retain their original project number,
+and existing column/output labels. Sheets use category/item numbers such as
+`1.1`, `1.2`, `2.1`; leading
+uncategorised items use `1`, `2`, etc. Filtering preserves these project
+positions, and repeated category names remain separate groups. Sheets retain their
 category heading, description, template name, rendered record values, template
 constants and independently labelled outputs with schedule code, description,
 unit, quantity and link remarks. Quantities retain measurement-template rounding;
@@ -193,6 +196,10 @@ sections. Schedule groups include category subtotals and the estimate total.
 Resource and usage tables use category headings. Analyses show parent items
 above sub-items. Analysis and measurement detail tables use the same compact
 cell padding to conserve page space.
+XLSX analyses end at their table total, without stored/calculated rate summary
+lines. Continuous XLSX analysis items have two blank rows between them; separate
+item pages omit that gap. Measurement totals remain on one line in HTML/PDF,
+including the wide steel template.
 
 HTML/PDF format monetary values using the selected regional number format or
 system region. The desktop passes a numeric grouping profile, and Python
@@ -271,9 +278,9 @@ validation; scripts, external references and entity declarations remain rejected
 A Reports tab without an accepted report definition loads these project values
 (and program fallback values for an older project). A saved report definition
 retains its explicit report overrides; **Reload settings** reloads it or
-the project defaults. The initial order is Notes, Abstract, Schedule, Signoff,
+the project defaults. The initial order is Notes, Abstract, Signoff, Schedule,
 Analyses, Resources, Usage, Measurement abstract, Measurements. Notes is initially included when its
-default text is nonempty. Signoff defaults to continuing after Schedule;
+default text is nonempty. Signoff defaults to continuing after the schedule abstract;
 `new_page: true` gives it its own page/sheet. Inline Excel signatures preserve the
 preceding table's geometry, orientation and repeated rows. Multiple signoff
 sections and one to six independent caption/body blocks per section are supported.
@@ -390,6 +397,13 @@ rows follow the engine's previous-item and running-total rules. Measurements
 sum captured record outputs, using visible quantities where they match engine
 precision. Otherwise, the sheet includes editable input values beside the
 print area. The measurement abstract references details and sums by billed item.
+Measurement parents and subitems use the same font size. Excel main headings
+span the visible report width, and analysis/measurement item descriptions span
+the remaining table width with left alignment. Notes, analysis and measurement
+worksheets have no frozen rows. Worksheet tabs use section titles, with invalid
+characters replaced, names limited to 31 characters and duplicate names suffixed.
+Measurement totals and references remain under their template columns; Excel
+does not add a second measured-output table below each item.
 The existing full-project workbook export remains available.
 
 The desktop starts an export with `report.export.start`, which validates the

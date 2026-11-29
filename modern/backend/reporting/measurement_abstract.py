@@ -13,7 +13,7 @@ class BroughtForward:
     """One independently labelled output and its measurement sheet target."""
 
     index: int
-    number: int
+    number: str
     output: MeasurementOutput
     output_index: int
 

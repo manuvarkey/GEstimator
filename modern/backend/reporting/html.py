@@ -55,6 +55,7 @@ a { color:#174e67; } .cover { padding:60px 0; }
 .measurement-item { margin:0; }
 .measurement-item .item-heading,.measurement-item .analysis-parent,.measurement-description { white-space:pre-wrap; }
 .measurement-description { margin-block:4px; }
+.measurement-item .total-row .number { white-space:nowrap; overflow-wrap:normal; }
 .table-group th { background:#edf2f5; }
 .total-row th,.total-row td { font-weight:bold; background:#f0f4f6; }
 tfoot { display:table-row-group; }

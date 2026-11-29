@@ -7,7 +7,7 @@ def category_groups(items):
     labels = {}
     for index, item in enumerate(items):
         label = item.category or "UNCATEGORISED"
-        identity = getattr(item, "category_id", label)
+        identity = getattr(item, "category_id", None) or label
         labels.setdefault(identity, label)
         grouped.setdefault(identity, []).append((index, item))
     return tuple((labels[identity], tuple(values)) for identity, values in grouped.items())

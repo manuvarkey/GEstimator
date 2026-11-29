@@ -65,11 +65,11 @@ class EstimateReports(unittest.TestCase):
         self.assertEqual(values["estimate"]["organization"], "Office")
         spec = self.service.call("report.settings", dict(revision=self.service.revision))["defaults"]
         self.assertEqual(
-            [item["kind"] for item in spec["sections"]][:4], ["narrative", "abstract", "schedule", "signoff"]
+            [item["kind"] for item in spec["sections"]][:4], ["narrative", "abstract", "signoff", "schedule"]
         )
-        self.assertFalse(spec["sections"][3]["new_page"])
+        self.assertFalse(spec["sections"][2]["new_page"])
         self.assertEqual(spec["organization"], "Office")
-        self.assertEqual(spec["sections"][3]["signoff_blocks"], self.defaults["signoff_blocks"])
+        self.assertEqual(spec["sections"][2]["signoff_blocks"], self.defaults["signoff_blocks"])
         self.service.call(
             "project.settings.edit",
             dict(
@@ -110,7 +110,7 @@ class EstimateReports(unittest.TestCase):
         defaults = default_specification(self.service.db)
         self.assertEqual(defaults["logo"], logo)
         self.assertEqual(defaults["issue_date"], "Issued for tender")
-        self.assertEqual(defaults["sections"][3]["title"], "Approval")
+        self.assertEqual(defaults["sections"][2]["title"], "Approval")
         html = render_html(build_document(self.service.db, self.service.revision, ReportSpec.parse(defaults)))
         self.assertIn(f'src="{logo}"', html)
         self.assertIn('class="cover-office">&lt;Office&gt;\nDivision', html)
@@ -130,6 +130,7 @@ class EstimateReports(unittest.TestCase):
             sections=[dict(id=kind, kind=kind, each_item_page=True) for kind in ("analyses", "measurements")]
         )
         self.assertEqual([item.category for item in document.analyses], ["Civil", "Civil", "Electrical"])
+        self.assertEqual([item.number for item in document.measurements], ["1.1", "1.2", "2.1", "2.2"])
         html = render_html(document)
         for target in (
             "analyses:category:0",
@@ -144,11 +145,38 @@ class EstimateReports(unittest.TestCase):
         path = Path(self.temp.name) / "report.xlsx"
         write_workbook(document, path)
         with closing(load_workbook(path)) as workbook:
-            self.assertEqual(len(workbook["Section 1"].row_breaks.brk), 2)
-            self.assertEqual(len(workbook["Section 2"].row_breaks.brk), 3)
-            heading = next(cell for row in workbook["Section 1"] for cell in row if cell.value == "A — A description")
+            self.assertEqual(len(workbook.worksheets[2].row_breaks.brk), 2)
+            self.assertEqual(len(workbook.worksheets[3].row_breaks.brk), 3)
+            heading = next(cell for row in workbook.worksheets[2] for cell in row if cell.value == "A — A description")
             self.assertTrue(heading.font.bold)
             self.assertEqual(heading.font.sz, 10)
+
+    def test_xlsx_analysis_omits_rate_summaries_and_keeps_two_blank_rows(self):
+        for separate in (False, True):
+            with self.subTest(separate=separate):
+                document = self.document(sections=[dict(id="a", kind="analyses", each_item_page=separate)])
+                path = Path(self.temp.name) / "analysis-spacing.xlsx"
+                write_workbook(document, path)
+                with closing(load_workbook(path)) as workbook:
+                    sheet = workbook["Analyses of rates"]
+                    values = [cell.value for row in sheet for cell in row]
+                    self.assertNotIn("Stored schedule rate", values)
+                    self.assertNotIn("Calculated analysis rate", values)
+                    first, second = document.analyses[:2]
+                    first_row = next(
+                        cell.row for row in sheet for cell in row if cell.value == f"{first.code} — {first.description}"
+                    )
+                    second_row = next(
+                        cell.row
+                        for row in sheet
+                        for cell in row
+                        if cell.value == f"{second.code} — {second.description}"
+                    )
+                    final_row = first_row + 1 + len(first.rows)
+                    self.assertEqual(second_row - final_row - 1, 0 if separate else 2)
+                    self.assertEqual(sheet.cell(final_row, 6).data_type, "f")
+                    for row in sheet.iter_rows(min_row=final_row + 1, max_row=second_row - 1):
+                        self.assertTrue(all(cell.value is None for cell in row))
 
     def test_inline_and_separate_editable_signoffs_and_work_name(self):
         sections = [
@@ -164,8 +192,8 @@ class EstimateReports(unittest.TestCase):
         path = Path(self.temp.name) / "report.xlsx"
         write_workbook(doc, path)
         workbook = load_workbook(path)
-        self.assertEqual(workbook.sheetnames, ["Cover", "Contents", "Section 1"])
-        self.assertTrue(any(cell.value == "Engineer" for row in workbook["Section 1"] for cell in row))
+        self.assertEqual(workbook.sheetnames, ["Cover", "Contents", "Schedule"])
+        self.assertTrue(any(cell.value == "Engineer" for row in workbook.worksheets[2] for cell in row))
         workbook.close()
         sections[1]["new_page"] = True
         write_workbook(self.document(sections=sections), path)
@@ -182,9 +210,9 @@ class EstimateReports(unittest.TestCase):
         write_workbook(doc, path)
         workbook = load_workbook(path)
         self.assertEqual(
-            [workbook["Section 1"][f"A{row}"].value for row in (4, 5, 6)], doc.narratives[0].pages[0].split("\n")
+            [workbook.worksheets[2][f"A{row}"].value for row in (4, 5, 6)], doc.narratives[0].pages[0].split("\n")
         )
-        self.assertEqual(len(workbook["Section 1"].row_breaks.brk), 1)
+        self.assertEqual(len(workbook.worksheets[2].row_breaks.brk), 1)
         workbook.close()
         for source in (
             "{{ unknown }}",
@@ -210,7 +238,7 @@ class EstimateReports(unittest.TestCase):
         path = Path(self.temp.name) / "long-notes.xlsx"
         write_workbook(document, path)
         with closing(load_workbook(path)) as workbook:
-            sheet = workbook["Section 1"]
+            sheet = workbook.worksheets[2]
             restored = "".join(sheet.cell(row, 1).value or "" for row in range(4, sheet.max_row + 1))
             self.assertEqual(restored, body)
             self.assertTrue(all(len(sheet.cell(row, 1).value or "") <= 100 for row in range(4, sheet.max_row + 1)))

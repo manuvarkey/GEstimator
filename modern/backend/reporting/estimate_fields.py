@@ -103,8 +103,8 @@ def default_specification(db, fallback=None):
     order = (
         "narrative",
         "abstract",
-        "schedule",
         "signoff",
+        "schedule",
         "analyses",
         "resources",
         "resource_usage",

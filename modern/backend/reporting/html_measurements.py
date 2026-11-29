@@ -62,9 +62,8 @@ def _measurement_item(sheet, anchor, page_break, numbers, targets, schedule_targ
     caption = f"{sheet.number}. {item_description(sheet.description, section) or sheet.template}"
     template = f' <span class="measurement-template">· {text(sheet.template)}</span>' if sheet.description else ""
     output = [f'<article class="{css}">', f'<h3 class="item-heading" id="{anchor}">{text(caption)}{template}</h3>']
-    for code, description, parent in measurement_context(sheet, section):
-        css = "analysis-parent" if parent else "measurement-description"
-        output.append(f'<p class="{css}">{text(code)} — {text(description)}</p>')
+    for code, description, _ in measurement_context(sheet, section):
+        output.append(f'<p class="measurement-description">{text(code)} — {text(description)}</p>')
     remarks = [f"{row.code} — {row.remarks}" if row.code else row.remarks for row in sheet.outputs if row.remarks]
     if remarks:
         output.append(f'<p class="measurement-remarks"><em>{text(chr(10).join(remarks))}</em></p>')

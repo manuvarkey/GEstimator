@@ -89,6 +89,21 @@ class ReportCustomization(unittest.TestCase):
         self.assertEqual((ids, history), (editor.ids, editor.history))
         self.assertEqual(self.original, self.source.read_bytes())
 
+    def test_measurement_numbering_preserves_categories_and_filtered_positions(self):
+        db = self.service.db
+        measurements = db.get_measurement()
+        measurements.append_item(MeasurementItemHeading(["<Category>"]))
+        measurements.append_item(MeasurementItemCustom(measurements.items[1].get_model()[1], "_2_LLLLL"))
+        db.set_measurement(measurements)
+        document = self.document()
+        self.assertEqual([sheet.number for sheet in document.measurements], ["1.1", "1.2", "2.1"])
+        self.assertNotEqual(document.measurements[0].category_id, document.measurements[-1].category_id)
+        identity = str(db.ScheduleTable.get(code="A").id)
+        filtered = self.document(item_ids=[identity])
+        self.assertEqual([sheet.number for sheet in filtered.measurements], ["1.1", "2.1"])
+        html = render_html(filtered).split("</style>", 1)[1]
+        self.assertIn('id="measurements:category:1"', html)
+
     def test_html_and_workbook_keep_text_literal_and_outputs_separate(self):
         document = self.document()
         html = render_html(document)
@@ -104,15 +119,15 @@ class ReportCustomization(unittest.TestCase):
         workbook = load_workbook(path)
         self.addCleanup(workbook.close)
         self.assertEqual(
-            [workbook["Section 2"][f"A{row}"].value for row in (4, 5)], ["=Notes", "<script>alert(1)</script>"]
+            [workbook.worksheets[3][f"A{row}"].value for row in (4, 5)], ["=Notes", "<script>alert(1)</script>"]
         )
-        self.assertEqual(workbook["Section 2"]["A4"].data_type, "s")
-        self.assertEqual(workbook["Section 3"]["A4"].value, "Other notes")
+        self.assertEqual(workbook.worksheets[3]["A4"].data_type, "s")
+        self.assertEqual(workbook.worksheets[4]["A4"].value, "Other notes")
         cells = [cell for sheet in workbook for row in sheet for cell in row]
         self.assertTrue(any(cell.data_type == "f" and "SUM(" in cell.value for cell in cells))
         self.assertTrue(any(cell.value == "=Literal" for cell in cells))
         self.assertTrue(any(cell.value == 2.346 and cell.data_type == "n" for cell in cells))
-        self.assertEqual(workbook["Section 1"].page_setup.orientation, "portrait")
+        self.assertEqual(workbook.worksheets[2].page_setup.orientation, "portrait")
 
     def test_measurement_abstract_links_each_output_and_sums_matching_units(self):
         document = self.document(
@@ -132,16 +147,16 @@ class ReportCustomization(unittest.TestCase):
         path = Path(self.temp.name) / "linked.xlsx"
         write_workbook(document, path)
         with closing(load_workbook(path)) as workbook:
-            abstract, details = workbook["Section 1"], workbook["Section 2"]
+            abstract, details = workbook.worksheets[2], workbook.worksheets[3]
             self.assertEqual(abstract["D6"].data_type, "f")
-            self.assertTrue(abstract["D6"].value.startswith("='Section 2'!E"))
+            self.assertTrue(abstract["D6"].value.startswith("='Measurements'!D"))
             self.assertEqual(abstract["C6"].value, "m")
             self.assertEqual(abstract["D7"].value, "=SUM(D6:D6)")
             self.assertEqual(abstract["C9"].value, "m2")
-            self.assertTrue(abstract["B6"].hyperlink.target.startswith("#'Section 2'!"))
+            self.assertTrue(abstract["B6"].hyperlink.target.startswith("#'Measurements'!"))
             self.assertTrue(
                 any(
-                    cell.hyperlink and cell.hyperlink.target.startswith("#'Section 1'!")
+                    cell.hyperlink and cell.hyperlink.target.startswith("#'Measurement abstract'!")
                     for row in details
                     for cell in row
                 )

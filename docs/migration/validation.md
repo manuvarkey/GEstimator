@@ -2867,3 +2867,73 @@ break settings still apply.
   scenario passed. Rendered and inspected the measurement PDF with Poppler.
 - Changed-file quality, documentation and whitespace checks passed. The broader
   suite results and browser teardown limitation are recorded above.
+
+## 2026-11-29 — Measurement hierarchy and XLSX presentation
+
+Measurement parents no longer inherit the smaller analysis-context font. Both
+parent and subitem descriptions use the same measurement style. Measurement
+numbers follow category/item positions (1.1, 1.2, 2.1); leading uncategorised
+items use plain serials. Filtering preserves positions and repeated category
+names retain separate group identities. New report defaults place inline
+signoff after the schedule abstract; explicit saved compositions keep their order.
+
+XLSX section headings span the visible table width and analysis/measurement
+context descriptions merge through the final table column with left alignment.
+Merged rows expand for wrapped descriptions. Notes, measurements and analyses
+have no frozen rows. Tabs use sanitized section titles with bounded unique
+suffixes, and worksheet links quote apostrophes. Measurement totals now calculate
+directly in their template summary columns; the duplicate output table is
+removed while schedule links, abstract formulas and output remarks remain.
+Notes print without horizontal centering to avoid left-edge clipping in Calc.
+
+- Full Python suite: 302 passed; focused report suite: 53 passed.
+- Full Chromium suite: 132 passed, one optional performance skip and one report
+  composition test failure. The test's second global keypress lost its target
+  after reordering across the newly positioned signoff. Targeted handle presses
+  fix the test; its rerun and the measurement layout rerun both passed. This is
+  focused rerun evidence, not a clean full-suite result.
+- Frontend type/build, changed-file quality, documentation and whitespace checks
+  passed. Existing Vite chunk-size and terminal color warnings remain.
+- Inspected WeasyPrint measurement output and LibreOffice-rendered XLSX analysis,
+  measurement and notes pages. Confirmed merged descriptions, multiline row
+  heights, matching parent/child sizes and notes alignment. LibreOffice
+  recalculation retained the linked measurement quantities 0.333 and 2.346.
+- Native installed WebView, Microsoft Excel and Windows package checks were not run.
+
+## 2026-11-29 — Report release-readiness verification
+
+XLSX analyses no longer emit Stored schedule rate or Calculated analysis rate
+summary lines. Their final table totals still supply linked analysis rates.
+Continuous items retain exactly two blank rows; separate item pages add no gap.
+Added a regression covering both layouts and retained override/formula checks.
+Visual review also found the wide steel template's PDF total splitting across
+lines; numeric measurement totals now remain on one line.
+
+- Full Python suite passed: 303 tests. Focused report suite passed: 54 tests.
+- Full Chromium suite passed: 133 scenarios, with one optional performance skip;
+  all 18 report scenarios passed. This is a clean full run, superseding the
+  earlier composition-test failure for the current source state. The final
+  numeric-total CSS adjustment also has direct rendered PDF evidence below.
+- Nine additional real renderer/prototype tests passed, covering embedded assets,
+  denied file/network resources, deadlines, scratch cleanup and PDF output.
+- Frontend type/build, changed-file formatting/quality, documentation links and
+  `git diff --check` passed. Existing chunk-size and terminal color warnings remain.
+- Built the production Linux PyInstaller sidecar and ran it from a temporary
+  directory outside the checkout with isolated config/data directories and PATH.
+  All eight installed measurement templates and both embedded font faces were
+  present; HTML/XLSX export and orderly shutdown passed.
+- Exported an all-section production fixture with every installed measurement
+  template to HTML, PDF and XLSX without diagnostics or source-file changes.
+  LibreOffice recalculation matched all 19 independent measurement outputs,
+  including nonzero duct quantities, with no spreadsheet error cells. Checked
+  all generated sheet-reference names, 91 HTML links and 163 PDF links to 51
+  destinations across 16 pages. Inspected facing, analysis and wide measurement
+  pages with Poppler and LibreOffice, including the two-row XLSX spacing.
+- Release blocker confirmed: with no external renderer, the rebuilt frozen
+  backend reports PDF unavailable and rejects PDF export. Supplying the venv's
+  WeasyPrint 70 executable enables successful PDF export. Current packaging does
+  not bundle that renderer or its native libraries; see the
+  [audit finding](../code-quality-audit.md#2026-11-29-report-release-packaging-blocker)
+  and [required renderer gate](../releasing.md#required-pdf-renderer-gate).
+- Clean installed Linux/Windows packages, Microsoft Excel and native WebView
+  were not verified. Source/runtime checks do not close those release gates.

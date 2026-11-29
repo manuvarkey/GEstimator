@@ -172,6 +172,22 @@ to verify native chooser behavior, file forwarding and Documents mount access.
 Actual commands, results and platform limits are recorded in the
 [validation log](migration/validation.md).
 
+## 2026-11-29 report release packaging blocker
+
+The frozen Linux backend was rebuilt and tested outside the checkout with all
+eight measurement templates, bundled fonts and an isolated PATH. HTML and XLSX
+exports succeed, but PDF availability is false without an external renderer.
+Supplying the development WeasyPrint executable makes PDF export succeed.
+
+This does not satisfy the [required renderer release gate](releasing.md#required-pdf-renderer-gate).
+The root runtime requirements omit WeasyPrint; `modern/bundle_backend.py` builds
+only the backend, and the Tauri configuration ships no renderer resource or
+additional renderer binary. Required work remains: package the managed renderer
+and native libraries for each distribution, update offline package inputs, and
+verify PDF export from clean Linux/Windows installations. The standalone Windows
+executable remains an allowed route. Passing source tests or this frozen-backend
+smoke test must not be described as complete release readiness.
+
 
 ## 2026-11-24 report prototype audit limit
 

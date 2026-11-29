@@ -120,7 +120,7 @@ export interface ReportDocument {
     reference: string;
   }[];
   measurements: {
-    number: number;
+    number: string;
     category: string;
     description: string;
     template: string;

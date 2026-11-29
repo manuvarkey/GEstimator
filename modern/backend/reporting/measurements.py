@@ -26,7 +26,7 @@ class MeasurementOutput:
 class MeasurementSheet:
     """Printable sheet retaining project order, headings and template constants."""
 
-    number: int
+    number: str
     category: str
     description: str
     template: str
@@ -39,6 +39,7 @@ class MeasurementSheet:
     total_weights: tuple[str, ...] = ()
     sum_records: bool = False
     output_columns: tuple[int, ...] = ()
+    category_id: str = ""
 
 
 def build_measurements(db, schedule, specification):
@@ -57,10 +58,16 @@ def build_measurements(db, schedule, specification):
     linked = {row.id: row for row in db.ScheduleTable.select()}
     category = ""
     sheets = []
-    for number, item in enumerate(db.get_measurement().items, 1):
+    category_number = 0
+    item_number = 0
+    for item in db.get_measurement().items:
         if isinstance(item, MeasurementItemHeading):
             category = item.remark
+            category_number += 1
+            item_number = 0
             continue
+        item_number += 1
+        number = f"{category_number}.{item_number}" if category_number else str(item_number)
         if filtered and not selected.intersection(item.itemnos):
             continue
         outputs = []
@@ -100,6 +107,7 @@ def build_measurements(db, schedule, specification):
                 weights,
                 sum_records,
                 _output_columns(item),
+                category_id=f"measurement-category:{category_number}",
             )
         )
     return tuple(sheets)

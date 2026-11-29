@@ -60,7 +60,7 @@ class ReportLayout(unittest.TestCase):
         self.assertIn("&lt;Remark&gt;", html)
         self.assertEqual(document.total, "15.23")
         workbook = self.workbook(document)
-        sheet = workbook["Section 1"]
+        sheet = workbook.worksheets[2]
         self.assertEqual([cell.value for cell in sheet[3]], ["Amount", "Description", "Quantity", "Remarks"])
         self.assertIsNone(sheet["A4"].value)
         self.assertEqual(sheet["A5"].value, 15.23)
@@ -69,7 +69,7 @@ class ReportLayout(unittest.TestCase):
         self.assertEqual(sheet["C5"].value, 1.2345)
         self.assertEqual(sheet["C5"].number_format, "General")
         self.assertEqual((sheet["A7"].value, sheet["B7"].value), ("Estimate total", "=SUM(A4:A5)"))
-        brief = workbook["Section 2"]
+        brief = workbook.worksheets[3]
         self.assertEqual((brief["A7"].value, brief["B7"].value), ("Estimate total", 15.23))
         self.assertEqual((sheet.page_setup.orientation, brief.page_setup.orientation), ("landscape", "portrait"))
         columns.reverse()
@@ -84,7 +84,7 @@ class ReportLayout(unittest.TestCase):
                 )
                 columns, rows = table_values(document, document.specification.sections[0])
                 self.assertEqual([column.key for column in columns], [column.key for column in reversed(choices)])
-                sheet = self.workbook(document)["Section 1"]
+                sheet = self.workbook(document).worksheets[2]
                 self.assertEqual([cell.value for cell in sheet[3]], [column.title for column in reversed(choices)])
                 self.assertTrue(rows)
         default = self.document([dict(id="a", kind="schedule")])
@@ -150,7 +150,7 @@ class ReportLayout(unittest.TestCase):
             for side in ("left", "right", "top", "bottom"):
                 self.assertAlmostEqual(getattr(sheet.page_margins, side) * 25.4, 20)
             self.assertEqual(sheet["A1"].font.name, "DejaVu Serif")
-        sheet = workbook["Section 1"]
+        sheet = workbook.worksheets[2]
         self.assertEqual(sheet["A1"].font.sz, 20)
         self.assertEqual(sheet.oddFooter.left.text, "Office &&P · GEstimator")
         self.assertGreater(sheet.column_dimensions["B"].width, sheet.column_dimensions["A"].width * 2)

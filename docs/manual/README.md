@@ -226,7 +226,8 @@ Notes and signature blocks have up to six numbered tabs each. You can add a tab
 or remove the selected tab after the first. Notes and the text before signature
 blocks can use Jinja2 fields such as `{{ name_of_work }}`, `{{ office }}` or
 `{{ estimate_total }}`, with simple conditions and text filters. Signoff follows
-Schedule by default. Enable **Start signoff on a separate page** to print it
+the schedule abstract by default. Saved report definitions retain their chosen order.
+Enable **Start signoff on a separate page** to print it
 separately.
 
 The cover and linked contents are included automatically. Schedule shows category
@@ -254,6 +255,12 @@ to update an existing export; a failed export preserves the previous file. PDF b
 successful preview when WeasyPrint 70 or newer is installed. PDF shows printed
 page numbers, while Excel contents link to worksheets. Excel uses formulas for
 analysis calculations, measurement sums and links between available rate cells.
+Excel tabs use report section titles. Main headings and item descriptions span
+the table width; notes, analysis and measurement sheets have no frozen rows.
+XLSX analyses omit the stored/calculated rate summary lines and leave two blank
+rows between items when separate item pages are disabled.
+Measurement items use category/item numbers such as 1.1 and 2.1, and their totals
+appear under the template columns without an additional measured-quantity table.
 Stored schedule rate overrides retain their accepted values. You can keep
 working while the report exports. Progress and export errors appear in Reports.
 

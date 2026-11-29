@@ -177,7 +177,7 @@ class ReportSpec:
         version = value.get("schema_version", 1)
         if type(version) is not int or version != 1:
             raise ValueError("Unsupported report specification version")
-        raw = value.get("sections", [dict(id=kind, kind=kind) for kind in ("abstract", "schedule", "signoff")])
+        raw = value.get("sections", [dict(id=kind, kind=kind) for kind in ("abstract", "signoff", "schedule")])
         if not isinstance(raw, list) or len(raw) > 20:
             raise ValueError("Choose up to 20 report sections")
         sections = tuple(Section.parse(section) for section in raw)

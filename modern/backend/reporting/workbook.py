@@ -1,7 +1,9 @@
 """Excel presentation of the same immutable data used by HTML/PDF reports."""
 
+import re
 from copy import copy
 from decimal import Decimal, InvalidOperation
+from textwrap import wrap
 
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
@@ -25,6 +27,31 @@ def _text(sheet, row, column, value):
     cell.data_type = "s"
     cell.alignment = Alignment(vertical="top", wrap_text=True)
     return cell
+
+
+def _heading(sheet, row, value, width, column=1, size=10, bold=False):
+    """Keep a literal heading across the available printed table width."""
+    for merged in list(sheet.merged_cells.ranges):
+        if merged.min_row == merged.max_row == row and merged.min_col == column:
+            sheet.unmerge_cells(str(merged))
+    cell = _text(sheet, row, column, value)
+    cell.font = Font(size=size, bold=bold)
+    cell.alignment = Alignment(horizontal="left", vertical="top", wrap_text=True)
+    if width > column:
+        sheet.merge_cells(start_row=row, start_column=column, end_row=row, end_column=width)
+
+
+def _sheet_title(section, workbook):
+    """Use readable Excel-safe names with bounded, case-insensitive suffixes."""
+    title = re.sub(r"[\x00-\x1f\\/*?:\[\]]", " ", section.title).strip().strip("'")
+    base = (title or section.kind)[:31]
+    used = {name.casefold() for name in workbook.sheetnames}
+    candidate, number = base, 2
+    while candidate.casefold() in used:
+        suffix = f" ({number})"
+        candidate = base[: 31 - len(suffix)] + suffix
+        number += 1
+    return candidate
 
 
 def _table(sheet, headings, rows, numeric=(), start_row=3, numeric_format=None):
@@ -79,17 +106,17 @@ def write_workbook(document: ReportDocument, destination):
     destinations = []
     for index, section in enumerate(sections, 1):
         inline = section.kind == "signoff" and not section.new_page and len(workbook.worksheets) > 2
-        sheet = workbook.worksheets[-1] if inline else workbook.create_sheet(f"Section {index}")
+        sheet = workbook.worksheets[-1] if inline else workbook.create_sheet(_sheet_title(section, workbook))
         destinations.append((section, sheet, inline))
     links = _workbook_links(document, destinations)
     for index, (section, sheet, inline) in enumerate(destinations, 1):
-        # Generated worksheet names avoid collisions, forbidden characters and formulas.
+        # Allocate sanitized names before formulas and contents links are written.
         start = sheet.max_row + 3 if inline else 1
         _text(sheet, start, 1, section.title).font = Font(bold=True, size=16)
         if not inline:
             _text(sheet, 2, 1, document.project if section.show_name_of_work else "")
         link = _text(contents, index + 1, 1, section.title)
-        link.hyperlink = f"#'{sheet.title}'!A{start}"
+        link.hyperlink = "#" + sheet_ref(sheet, f"A{start}")
         link.style = "Hyperlink"
         if section.kind == "signoff":
             intro = next((item.pages[0] for item in document.narratives if item.id == section.id), "")
@@ -99,14 +126,23 @@ def write_workbook(document: ReportDocument, destination):
             links.print_widths[sheet] = max(visible_width, len(section.signoff_blocks))
         else:
             _write_section(document, sheet, section, links)
+        width = links.measurement_input_start - 2 if sheet in links.measurement_sheets else sheet.max_column
+        width = max(width, links.print_widths.get(sheet, 0))
+        _heading(sheet, start, section.title, width, size=16, bold=True)
+        if not inline:
+            _heading(sheet, 2, document.project if section.show_name_of_work else "", width)
+        if section.kind in ("narrative", "measurements", "analyses"):
+            sheet.freeze_panes = None
         if section.orientation != "auto" and not inline:
             sheet.page_setup.orientation = section.orientation
     links.finish()
     contents.column_dimensions["A"].width = 60
     for sheet in workbook:
+        end = sheet.max_column
         if sheet in links.measurement_sheets:
             end = max(links.measurement_input_start - 2, links.print_widths.get(sheet, 0))
             sheet.print_area = f"A1:{get_column_letter(end)}{sheet.max_row}"
+        _heading(sheet, 1, sheet["A1"].value or "", end, size=16, bold=True)
         _presentation(sheet, document)
     workbook.save(destination)
 
@@ -130,6 +166,8 @@ def _write_section(document, sheet, section, links):
                 sheet.row_dimensions[row].height = 28
             position += len(values) + 2
         sheet.column_dimensions["A"].width = 100
+        # Centering a wide single-column notes sheet can clip its left edge in Calc.
+        sheet.print_options.horizontalCentered = False
     elif kind == "measurements":
         _write_measurements(document, sheet, section, links)
     elif kind == "measurement_abstract":
@@ -187,15 +225,15 @@ def _write_analyses(document, sheet, section, links):
     for category, items in category_groups(document.analyses):
         if count and section.each_item_page:
             sheet.row_breaks.append(Break(id=position - 1))
-        _text(sheet, position, 1, category).font = Font(bold=True, size=12)
+        _heading(sheet, position, category, 6, size=12, bold=True)
         position += 1
         for offset, (_, item) in enumerate(items):
             if offset and section.each_item_page:
                 sheet.row_breaks.append(Break(id=position - 1))
             if item.parent_code:
-                _text(sheet, position, 1, f"{item.parent_code} — {item.parent_description}")
+                _heading(sheet, position, f"{item.parent_code} — {item.parent_description}", 6)
                 position += 1
-            _text(sheet, position, 1, f"{item.code} — {item.description}").font = Font(bold=True, size=10)
+            _heading(sheet, position, f"{item.code} — {item.description}", 6, bold=True)
             rows = [
                 (
                     row.code,
@@ -224,12 +262,8 @@ def _write_analyses(document, sheet, section, links):
             links.analyses.setdefault(
                 item.code, (sheet_ref(sheet, f"F{position + 1 + len(rows)}"), item.calculated_rate)
             )
-            position += len(rows) + 3
-            _text(sheet, position, 1, "Stored schedule rate")
-            sheet.cell(position, 2, Decimal(item.stored_rate)).number_format = "#,##0.00"
-            _text(sheet, position, 3, "Calculated analysis rate")
-            _formula(sheet, position, 4, f"F{position - 2}")
-            position += 1 if section.each_item_page else 2
+            # Continuous items retain two blank rows after the final table row.
+            position += len(rows) + (2 if section.each_item_page else 4)
             count += 1
     sheet.print_title_rows = "1:2"
 
@@ -241,24 +275,32 @@ def _write_measurements(document, sheet, section, links):
     for category, items in category_groups(document.measurements):
         if count and section.each_item_page:
             sheet.row_breaks.append(Break(id=position - 1))
-        _text(sheet, position, 1, category).font = Font(bold=True, size=12)
+        width = max(len(item.columns) + 1 for _, item in items)
+        _heading(sheet, position, category, width, size=12, bold=True)
         position += 1
         for offset, (index, measurement) in enumerate(items):
             if offset and section.each_item_page:
                 sheet.row_breaks.append(Break(id=position - 1))
             links.measurement_headings.setdefault(index, sheet_ref(sheet, f"A{position}"))
-            _text(
+            width = len(measurement.columns) + 1
+            _heading(
                 sheet,
                 position,
-                1,
                 f"{measurement.number}. {item_description(measurement.description, section) or measurement.template}",
-            ).font = Font(bold=True, size=10)
-            _text(sheet, position + 1, 1, f"{measurement.category} · {measurement.template}")
+                width,
+                bold=True,
+            )
+            _heading(sheet, position + 1, f"{measurement.category} · {measurement.template}", width)
             context = measurement_context(measurement, section)
             for offset, (code, description, _) in enumerate(context, position + 2):
                 _text(sheet, offset, 1, code)
-                _text(sheet, offset, 2, description)
+                _heading(sheet, offset, description, width, column=2)
             position += len(context)
+            for output in measurement.outputs:
+                if output.remarks:
+                    label = f"{output.code} — {output.remarks}" if output.code else output.remarks
+                    _heading(sheet, position + 2, label, width)
+                    position += 1
             numeric = tuple(
                 i + 2
                 for i in measurement.numeric_columns
@@ -286,33 +328,16 @@ def _write_measurements(document, sheet, section, links):
             if measurement.properties:
                 _table(sheet, ("Property", "Value"), measurement.properties, start_row=position)
                 position += len(measurement.properties) + 2
-            _table(
-                sheet,
-                ("Output", "Code", "Description", "Unit", "Quantity", "Remarks"),
-                [
-                    (
-                        row.label,
-                        row.code,
-                        item_description(row.description, section),
-                        row.unit,
-                        row.quantity,
-                        row.remarks,
-                    )
-                    for row in measurement.outputs
-                ],
-                (5,),
-                start_row=position,
-            )
-            _measurement_totals(sheet, position, records_header, measurement, index, links)
-            _measurement_summary(sheet, summary_start, position, measurement, links)
+            _measurement_totals(sheet, summary_start, records_header, measurement, index, links)
+            _measurement_summary(sheet, summary_start, measurement, links)
             links.measurement_sheets.add(sheet)
-            position += len(measurement.outputs) + (1 if section.each_item_page else 3)
+            position += 0 if section.each_item_page else 2
             count += 1
     sheet.print_title_rows = "1:2"
     sheet.page_setup.orientation = "portrait"
 
 
-def _measurement_summary(sheet, start, outputs_header, measurement, links):
+def _measurement_summary(sheet, start, measurement, links):
     """Align worksheet sums and italic references under each template output."""
     columns = measurement.output_columns
     shared = len(columns) == len(measurement.outputs)
@@ -320,7 +345,6 @@ def _measurement_summary(sheet, start, outputs_header, measurement, links):
         row = start if shared else start + index * 3
         column = columns[index] + 2 if shared else len(measurement.columns) + 1
         _text(sheet, row, 2, "Total" if shared else f"Total · {output.label}").font = Font(bold=True)
-        _formula(sheet, row, column, f"E{outputs_header + index + 1}", "General")
         for offset, label in ((1, "Qty C/o"), (2, "Item No.")):
             _text(sheet, row + offset, 2, label).font = Font(italic=True)
         if output.code in links.measured_codes:
@@ -430,13 +454,17 @@ def _is_number(value):
 def _measurement_totals(sheet, header, records_header, measurement, index, links):
     """Sum independently captured record contributions for each installed template."""
     weights = measurement.total_weights
-    for output_index, _ in enumerate(measurement.outputs):
-        row = header + output_index + 1
-        links.measurement_quantities.setdefault((index, output_index), sheet_ref(sheet, f"E{row}"))
+    shared = len(measurement.output_columns) == len(measurement.outputs)
+    for output_index, output in enumerate(measurement.outputs):
+        row = header if shared else header + output_index * 3
+        target = measurement.output_columns[output_index] + 2 if shared else len(measurement.columns) + 1
+        address = f"{get_column_letter(target)}{row}"
+        links.measurement_quantities.setdefault((index, output_index), sheet_ref(sheet, address))
         if not measurement.sum_records:
+            _formula(sheet, row, target, str(Decimal(output.quantity)), "General")
             continue
         if not measurement.record_totals:
-            _formula(sheet, row, 5, "SUM(0)", "General")
+            _formula(sheet, row, target, "SUM(0)", "General")
             continue
         terms = []
         for component in range(len(weights)) if weights else (output_index,):
@@ -449,7 +477,7 @@ def _measurement_totals(sheet, header, records_header, measurement, index, links
                 weight = sheet.cell(records_header - 1, column, Decimal(weights[component])).coordinate
                 term = f"{term}*{weight}"
             terms.append(term)
-        _formula(sheet, row, 5, "ROUND(" + "+".join(terms) + ",3)", "General")
+        _formula(sheet, row, target, "ROUND(" + "+".join(terms) + ",3)", "General")
 
 
 def _contribution_column(sheet, header, measurement, component, links):
@@ -510,6 +538,19 @@ def _presentation(sheet, document):
     for dimension in sheet.row_dimensions.values():
         if dimension.height is not None:
             dimension.height *= spec.font_scale
+    # Excel does not automatically expand merged rows to fit wrapped descriptions.
+    for merged in sheet.merged_cells.ranges:
+        if merged.min_row != merged.max_row:
+            continue
+        cell = sheet.cell(merged.min_row, merged.min_col)
+        width = sum(
+            sheet.column_dimensions[get_column_letter(column)].width
+            for column in range(merged.min_col, merged.max_col + 1)
+        )
+        capacity = max(1, int(width * 10 / cell.font.sz))
+        lines = sum(max(1, len(wrap(line, capacity))) for line in str(cell.value or "").split("\n"))
+        dimension = sheet.row_dimensions[cell.row]
+        dimension.height = min(409, max(dimension.height or 0, lines * cell.font.sz * 1.5))
     margin = 20 / 25.4
     sheet.page_margins = PageMargins(
         left=margin, right=margin, top=margin, bottom=margin, header=8 / 25.4, footer=8 / 25.4

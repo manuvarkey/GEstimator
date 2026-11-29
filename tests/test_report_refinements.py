@@ -4,6 +4,7 @@ import base64
 import re
 import tempfile
 import unittest
+from contextlib import closing
 from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
@@ -14,10 +15,12 @@ from estimator.data.measurement import MeasurementItemCustom
 from estimator.data.schedule import ScheduleDatabase, ScheduleItemModel
 from estimator.undo import Stack
 from modern.backend.persistence import export_output
+from modern.backend.reporting.datasets import Analysis
 from modern.backend.reporting.document import ReportDocument, ScheduleRow, build_document
 from modern.backend.reporting.html import render_html
 from modern.backend.reporting.logo import logo_data
 from modern.backend.reporting.measurements import MeasurementOutput, MeasurementSheet
+from modern.backend.reporting.narrative import Narrative
 from modern.backend.reporting.specification import ReportSpec
 from modern.backend.reporting.workbook import write_workbook
 
@@ -90,21 +93,95 @@ class ReportRefinements(unittest.TestCase):
                 write_workbook(self.document(template), path)
                 workbook = load_workbook(path)
                 self.addCleanup(workbook.close)
-                sheet = workbook["Section 3"]
+                sheet = workbook.worksheets[4]
                 total = next(cell.row for row in sheet for cell in row if cell.column == 2 and cell.value == "Total")
                 self.assertEqual(sheet.cell(total, output_column).data_type, "f")
                 carry = sheet.cell(total + 1, output_column)
                 number = sheet.cell(total + 2, output_column)
-                self.assertTrue(carry.hyperlink.target.startswith("#'Section 2'!"))
-                self.assertTrue(number.hyperlink.target.startswith("#'Section 1'!"))
+                self.assertTrue(carry.hyperlink.target.startswith("#'Measurement abstract'!"))
+                self.assertTrue(number.hyperlink.target.startswith("#'Schedule'!"))
                 self.assertTrue(number.font.italic)
                 self.assertEqual(number.alignment.horizontal, "right")
                 record_row = next(cell.row for row in sheet for cell in row if cell.value in ("Trench", "Points"))
                 self.assertEqual(sheet.cell(record_row, output_column).alignment.horizontal, "right")
-                abstract = workbook["Section 2"]
+                abstract = workbook.worksheets[3]
                 child = next(cell.row for row in abstract for cell in row if cell.column == 1 and cell.value == "1.1")
                 self.assertIsNone(abstract.cell(child, 3).value)
                 self.assertEqual(abstract.cell(child - 1, 2).value, "Parent work")
+
+    def test_workbook_merges_headings_and_context_without_duplicate_outputs_or_frozen_rows(self):
+        document = self.document()
+        analysis = Analysis(
+            "1.1",
+            "Child analysis\nSecond line",
+            "m",
+            "",
+            "5",
+            "5",
+            (),
+            "Work",
+            parent_code="1",
+            parent_description="Parent analysis",
+        )
+        notes = ReportSpec.parse(dict(sections=[dict(id="notes", kind="narrative", body="Text")])).sections[0]
+        document = replace(
+            document,
+            analyses=(analysis,),
+            narratives=(Narrative("notes", ("Text",)),),
+            specification=replace(document.specification, sections=(*document.specification.sections, notes)),
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory, "layout.xlsx")
+            write_workbook(document, path)
+            with closing(load_workbook(path)) as workbook:
+                self.assertEqual(
+                    workbook.sheetnames,
+                    [
+                        "Cover",
+                        "Contents",
+                        "Schedule",
+                        "Measurement abstract",
+                        "Measurements",
+                        "Analyses of rates",
+                        "Notes",
+                    ],
+                )
+                for name in ("Measurements", "Analyses of rates", "Notes"):
+                    self.assertIsNone(workbook[name].freeze_panes)
+                self.assertFalse(workbook["Notes"].print_options.horizontalCentered)
+                for name, width, descriptions in (
+                    ("Measurements", 8, ("Parent work", "Child")),
+                    ("Analyses of rates", 6, ("1 — Parent analysis", "1.1 — Child analysis\nSecond line")),
+                ):
+                    sheet = workbook[name]
+                    self.assertIn(f"A1:{chr(64 + width)}1", {str(value) for value in sheet.merged_cells.ranges})
+                    for description in descriptions:
+                        cell = next(cell for row in sheet for cell in row if cell.value == description)
+                        self.assertEqual(cell.alignment.horizontal, "left")
+                        if "\n" in description:
+                            self.assertGreaterEqual(sheet.row_dimensions[cell.row].height, 30)
+                        self.assertTrue(
+                            any(
+                                value.min_row == cell.row and value.min_col == cell.column and value.max_col == width
+                                for value in sheet.merged_cells.ranges
+                            )
+                        )
+                    self.assertNotIn("Output", [cell.value for row in sheet for cell in row])
+
+    def test_workbook_names_are_bounded_unique_and_quote_links(self):
+        titles = ("Owner's report", "Owner's report", "Cover", "Contents", "x" * 60, "x" * 60, "[]/?*:")
+        spec = ReportSpec.parse(
+            dict(sections=[dict(id=f"s{i}", kind="schedule", title=title) for i, title in enumerate(titles)])
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory, "names.xlsx")
+            write_workbook(replace(self.document(), specification=spec), path)
+            with closing(load_workbook(path)) as workbook:
+                self.assertEqual(
+                    workbook.sheetnames[2:6], ["Owner's report", "Owner's report (2)", "Cover (2)", "Contents (2)"]
+                )
+                self.assertTrue(all(len(name) <= 31 for name in workbook.sheetnames))
+                self.assertEqual(workbook["Contents"]["A2"].hyperlink.target, "#'Owner''s report'!A1")
 
     def test_child_only_selection_keeps_parent_context_for_both_measurement_views(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -147,7 +224,7 @@ class ReportRefinements(unittest.TestCase):
             write_workbook(document, path)
             workbook = load_workbook(path)
             self.addCleanup(workbook.close)
-            values = [cell.value for row in workbook["Section 2"] for cell in row]
+            values = [cell.value for row in workbook.worksheets[3] for cell in row]
             self.assertEqual(values.count("Parent work"), 1)
 
     def test_measurement_description_limits_preserve_records_and_quantities(self):
@@ -177,7 +254,7 @@ class ReportRefinements(unittest.TestCase):
             write_workbook(document, path)
             workbook = load_workbook(path)
             self.addCleanup(workbook.close)
-            values = [cell.value for row in workbook["Section 3"] for cell in row]
+            values = [cell.value for row in workbook.worksheets[4] for cell in row]
             self.assertIn("1. A … caption", values)
             self.assertIn("Long … end", values)
 
