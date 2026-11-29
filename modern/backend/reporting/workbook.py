@@ -18,6 +18,7 @@ from .measurement_abstract import item_description, measured_items, measurement_
 from .tables import COLUMNS, column_widths, table_values
 from .workbook_formulas import AnalysisFormulas, WorkbookLinks, adjusted_rate, sheet_ref
 from .workbook_formulas import formula as _formula
+from .workbook_markup import write_markup
 
 
 def _text(sheet, row, column, value):
@@ -98,6 +99,10 @@ def write_workbook(document: ReportDocument, destination):
     if spec.office:
         _text(cover, 6, 1, spec.office)
     cover.column_dimensions["A"].width = 80
+    if spec.facing_template:
+        cover.delete_rows(1, cover.max_row)
+        cover.column_dimensions["A"].width = 8
+        write_markup(cover, document.facing, logo=spec.logo)
     contents = workbook.create_sheet("Contents")
     _text(contents, 1, 1, "Contents")
     sections = [section for section in spec.sections if section.enabled]
@@ -142,7 +147,8 @@ def write_workbook(document: ReportDocument, destination):
         if sheet in links.measurement_sheets:
             end = max(links.measurement_input_start - 2, links.print_widths.get(sheet, 0))
             sheet.print_area = f"A1:{get_column_letter(end)}{sheet.max_row}"
-        _heading(sheet, 1, sheet["A1"].value or "", end, size=16, bold=True)
+        if sheet is not cover or not spec.facing_template:
+            _heading(sheet, 1, sheet["A1"].value or "", end, size=16, bold=True)
         _presentation(sheet, document)
     workbook.save(destination)
 
@@ -156,6 +162,9 @@ def _write_section(document, sheet, section, links):
         for index, body in enumerate(narrative.pages):
             if index:
                 sheet.row_breaks.append(Break(id=position - 1))
+            if section.body_format != "plain":
+                position = write_markup(sheet, body, position, document.specification.logo) + 1
+                continue
             # Separate short literal rows avoid Excel's 32767-character cell limit
             # and maximum wrapped-row height silently hiding a long notes page.
             values = [
@@ -165,7 +174,7 @@ def _write_section(document, sheet, section, links):
             for row in range(position + 1, position + len(values) + 1):
                 sheet.row_dimensions[row].height = 28
             position += len(values) + 2
-        sheet.column_dimensions["A"].width = 100
+        sheet.column_dimensions["A"].width = 8 if section.body_format != "plain" else 100
         # Centering a wide single-column notes sheet can clip its left edge in Calc.
         sheet.print_options.horizontalCentered = False
     elif kind == "measurements":

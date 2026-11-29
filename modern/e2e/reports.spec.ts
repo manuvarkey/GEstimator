@@ -351,7 +351,7 @@ test("reports apply settings to the working project and restore them after save 
   await page.locator(".titlebar").getByRole("button", { name: "Save project", exact: true }).click();
   await expect.poll(async () => (await call("state")).result.workspace_dirty).toBe(false);
   expect(await readFile(path)).not.toEqual(original);
-  await report.locator(".settings-group").filter({ hasText: "Report details" }).locator("summary").click();
+  await report.locator(".settings-group").filter({ hasText: "Report details" }).locator(":scope > summary").click();
   await report.getByLabel("Report title", { exact: true }).fill("Unapplied change");
   await report.getByRole("button", { name: "Reload settings", exact: true }).click();
   await expect(report.getByLabel("Report title", { exact: true })).toHaveValue("Saved office report");
@@ -808,4 +808,73 @@ test("settings space heading fields and notes actions and reports combine full-w
   expect(Math.abs(boxes[0]! - boxes[1]!)).toBeLessThan(1);
   expect(Math.abs(boxes[0]! + boxes[1]! - groupBox!.width)).toBeLessThan(2);
   await page.screenshot({ path: "test-results/report-settings-actions.png" });
+});
+
+test("editable history notes and custom facing templates preview, persist and reject active markup", async ({
+  page,
+}) => {
+  const report = await openReport(page);
+  await report.getByLabel("Report title", { exact: true }).fill("History estimate");
+  await report.getByText("Custom facing page template", { exact: true }).click();
+  await report.getByRole("button", { name: "Start from standard fields", exact: true }).click();
+  const facing = report.getByRole("textbox", { name: "Facing page HTML", exact: true });
+  await facing.fill(
+    '<h1 class="custom-title">{{ title }}</h1><p>{{ name_of_work }}</p><table><tr><td>Reference</td><td>{{ reference }}</td></tr></table>',
+  );
+  await report
+    .getByRole("textbox", { name: "Facing page CSS", exact: true })
+    .fill(".custom-title { text-align:center; color:navy; }");
+  await report.getByRole("button", { name: "Include narrative", exact: true }).click();
+  const section = report
+    .locator(".report-sections > li")
+    .filter({ has: page.getByRole("button", { name: "Include narrative", exact: true }) });
+  await section.locator("summary").click();
+  await expect(section.getByLabel("Notes format", { exact: true })).toHaveValue("markdown");
+  await section.getByRole("button", { name: "Insert history-sheet structure", exact: true }).click();
+  await expect(section.getByLabel("Notes format", { exact: true })).toHaveValue("markdown");
+  const notes = section.getByRole("textbox", { name: "Notes text", exact: true });
+  await expect(notes).toHaveValue(/## HISTORY SHEET/);
+  await notes.fill(
+    (await notes.inputValue()).replace("Work group", "Electrical services").replace("Provision", "Lighting provision"),
+  );
+  const generate = report.getByRole("button", { name: "Generate preview", exact: true });
+  await generate.click();
+  const preview = page.frameLocator('iframe[title="Report preview"]');
+  await expect(preview.locator(".custom-facing h1")).toHaveText("History estimate");
+  await expect(preview.locator(".custom-facing h1")).toHaveCSS("text-align", "center");
+  await expect(preview.locator("#narrative ol ol li")).toHaveText("Lighting provision");
+  await expect(preview.locator("#narrative table")).toHaveCount(3);
+  await expect(preview.locator("#schedule > h1")).not.toHaveCSS("color", "rgb(0, 0, 128)");
+  await report.getByRole("button", { name: "Apply settings", exact: true }).click();
+  await expect(page.getByText("Report settings applied. Save project to keep them.", { exact: true })).toBeVisible();
+  await report.locator("summary").filter({ hasText: "Report details" }).click();
+  const custom = await facing.inputValue();
+  await facing.fill("changed locally");
+  await report.getByRole("button", { name: "Reload settings", exact: true }).click();
+  await expect(facing).toHaveValue(custom);
+  await section.locator("summary").click();
+  await expect(notes).toHaveValue(/Electrical services/);
+  await report.locator("summary").filter({ hasText: "Report details" }).click();
+  await facing.fill('<p onclick="alert(1)">Invalid</p>');
+  await generate.click();
+  await expect(report.getByRole("alert")).toContainText("Unsupported template HTML attribute");
+  await facing.fill(custom);
+  await generate.click();
+  await expect(report.getByRole("alert")).toHaveCount(0);
+  await expect(report.getByRole("button", { name: "Export…", exact: true })).toBeEnabled();
+  await preview.locator("#narrative h2").scrollIntoViewIfNeeded();
+  await page.screenshot({ path: "test-results/report-history-custom-light.png" });
+  await page.getByRole("button", { name: "Switch to dark theme" }).click();
+  await page.setViewportSize({ width: 700, height: 900 });
+  await section.locator("summary").click();
+  await notes.scrollIntoViewIfNeeded();
+  await expect(notes).toBeVisible();
+  expect(await notes.evaluate((node) => node.scrollWidth <= node.clientWidth + 2)).toBe(true);
+  await page.screenshot({ path: "test-results/report-history-custom-dark-narrow.png" });
+  await report.getByLabel("Output format").selectOption("xlsx");
+  const destination = resolve(directory, "custom-history.xlsx");
+  nativeDialogResults.push(destination);
+  await report.getByRole("button", { name: "Export…", exact: true }).click();
+  await expect(page.getByText(`Report exported: ${destination}`, { exact: true })).toBeVisible();
+  expect((await readFile(destination)).subarray(0, 2).toString()).toBe("PK");
 });

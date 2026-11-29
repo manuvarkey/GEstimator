@@ -12,6 +12,9 @@ export interface EstimateFields {
   signoff_intro: string;
   headings: Partial<Record<ReportSectionKind, string>>;
   notes: string;
+  notes_format?: "plain" | "html" | "markdown";
+  facing_template?: string;
+  facing_css?: string;
   signoff_blocks: SignoffBlock[];
 }
 /** Report inputs and authoritative snapshot values at the Python IPC boundary. */
@@ -43,6 +46,7 @@ export interface ReportSection {
   title: string;
   enabled: boolean;
   body?: string;
+  body_format?: "plain" | "html" | "markdown";
   columns?: ReportColumnKey[] | null;
   orientation?: "auto" | "portrait" | "landscape";
   new_page?: boolean;
@@ -64,6 +68,8 @@ export interface ReportSpecification {
   issue_date: string;
   office: string;
   logo: string;
+  facing_template?: string;
+  facing_css?: string;
   font_family?: string;
   font_scale?: number;
 }
@@ -90,6 +96,7 @@ export interface ReportDocument {
   abstract: { category_id: string; category: string; amount: string }[];
   total: string;
   narratives: { id: string; pages: string[] }[];
+  facing: string;
   analyses: {
     category: string;
     code: string;

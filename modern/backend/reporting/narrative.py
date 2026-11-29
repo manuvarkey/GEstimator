@@ -1,9 +1,12 @@
-"""Bounded Jinja field/conditional templates, rendered once to escaped plain text."""
+"""Bounded Jinja templates resolved once to plain text or validated presentation HTML."""
 
 from dataclasses import dataclass
 
 from jinja2 import StrictUndefined, TemplateError, nodes
 from jinja2.sandbox import ImmutableSandboxedEnvironment
+
+from .markdown import render as render_markdown
+from .markup import render_html
 
 ALLOWED = (
     nodes.Template,
@@ -31,6 +34,7 @@ FIELDS = (
     "estimate_total",
     "item_count",
     "category_count",
+    "logo",
 )
 
 
@@ -42,13 +46,16 @@ class Narrative:
     pages: tuple[str, ...]
 
 
-def render(source, context):
+def render(source, context, *, html=False, markdown=False):
     """Allow substitution, conditionals and small text filters; reject calls/loops/imports.
 
     Parsing the allowlisted AST before compilation prevents repeated expansion or
     arbitrary computation. Only primitive estimate strings enter the environment.
     """
-    environment = ImmutableSandboxedEnvironment(undefined=StrictUndefined, autoescape=False)
+    environment = ImmutableSandboxedEnvironment(undefined=StrictUndefined, autoescape=html)
+    if markdown:
+        # Encode expression output before Markdown recognizes author syntax.
+        environment.finalize = lambda value: "".join(f"&#{ord(char)};" for char in str(value))
     environment.globals.clear()
     environment.filters = {key: environment.filters[key] for key in ("upper", "lower", "title", "trim", "default")}
     try:
@@ -56,25 +63,26 @@ def render(source, context):
         children = list(tree.find_all(nodes.Node))
         if len(children) > 2000 or any(not isinstance(node, ALLOWED) for node in children):
             raise ValueError(
-                "Notes support estimate fields, if conditions and text filters; calls, loops and imports are unavailable"
+                "Templates support estimate fields, if conditions and text filters; calls, loops and imports are unavailable"
             )
         if any(isinstance(node, nodes.Name) and node.name not in FIELDS for node in children):
-            raise ValueError("Unknown estimate field in notes")
+            raise ValueError("Unknown estimate field in template")
         result, size = [], 0
         for chunk in environment.from_string(tree).generate(context):
             size += len(chunk)
-            if size > 100000:
-                raise ValueError("Rendered notes exceed 100000 characters")
+            maximum = 1000000 if html or markdown else 100000
+            if size > maximum:
+                raise ValueError(f"Rendered template exceeds {maximum} characters")
             result.append(chunk)
         return "".join(result)
     except (TemplateError, RecursionError) as error:
-        raise ValueError(f"Invalid notes template: {error}") from error
+        raise ValueError(f"Invalid report template: {error}") from error
 
 
-def build_narratives(document):
-    """Resolve every enabled notes instance against the captured estimate, not live data."""
+def context(document):
+    """Expose only captured primitive values to author templates."""
     spec = document.specification
-    context = dict(
+    return dict(
         project_name=document.project,
         name_of_work=document.project,
         title=spec.title,
@@ -85,11 +93,31 @@ def build_narratives(document):
         estimate_total=document.total,
         item_count=str(sum(bool(row.unit) for row in document.schedule)),
         category_count=str(len(document.abstract)),
+        logo=spec.logo,
     )
+
+
+def build_facing(document):
+    """Resolve placeholders before validating the custom offline facing fragment."""
+    source = document.specification.facing_template
+    return render_html(render(source, context(document), html=True), document.specification.logo) if source else ""
+
+
+def build_narratives(document):
+    """Resolve each enabled notes instance against the immutable estimate."""
+    spec = document.specification
+    values = context(document)
+
+    def page(source, format):
+        resolved = render(source, values, html=format == "html", markdown=format == "markdown")
+        if format == "markdown":
+            return render_markdown(resolved)
+        return render_html(resolved, spec.logo) if format == "html" else resolved
+
     return tuple(
-        Narrative(section.id, tuple(render(page, context) for page in section.body.split("\f")))
+        Narrative(section.id, tuple(page(source, section.body_format) for source in section.body.split("\f")))
         if section.kind == "narrative"
-        else Narrative(section.id, (render(section.signoff_intro, context),))
+        else Narrative(section.id, (render(section.signoff_intro, values),))
         for section in spec.sections
         if section.enabled and (section.kind == "narrative" or section.kind == "signoff" and section.signoff_intro)
     )

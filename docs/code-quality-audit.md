@@ -341,3 +341,55 @@ not establish a clean full-suite result. Follow-up should coordinate page/reques
 shutdown before backend teardown while retaining failure artifacts; no application
 behavior was changed to suppress this test error. Actual evidence is in the
 [validation log](migration/validation.md).
+
+## 2026-11-29 author report templates
+
+Formatted notes and custom facing pages share `reporting/markup.py` rather than
+adding independent HTML sanitizers in each editor/export. Estimate substitutions
+are escaped before presentation validation. Existing notes without a format stay
+plain text; new defaults use Markdown. The editable history-sheet starter is opt-in. `workbook_markup.py` owns the Excel
+projection and its row/cell bounds. CSS stays scoped to facing-page descendants;
+active content, external assets and unsupported syntax fail visibly.
+
+The existing `Section.parse` validator remains above the 80-line review trigger:
+it keeps one immutable section schema and its cross-field constraints together.
+The new format choice adds a bounded field to that owner. Workbook coordination
+remains in the existing writer; parsing and formatted output are separate modules.
+Custom browser CSS/positioning and images deliberately do not map to Excel.
+Native WebView/installed-package checks remain outside local browser/PDF proof.
+
+The report browser spec remains above the module-size trigger. The added scenario
+uses its existing real-backend fixture and report navigation helper; it keeps
+one complete author-template workflow together rather than duplicating the
+harness in a new test owner.
+
+### Markdown history notes follow-up
+
+Report Markdown has a bounded Python owner (`reporting/markdown.py`) and emits
+the existing presentation tree; it does not introduce a second HTML sanitizer
+or a runtime package. Raw Markdown HTML stays text. Field output is protected
+during Markdown syntax recognition, preserving literal project strings. HTML
+facing templates retain their existing path. Old plain/HTML notes retain their
+stored formats; new defaults use Markdown. The workbook adapter carries block
+and table alignment across the shared structure. The supported syntax is an
+explicit notes subset, not a complete CommonMark implementation.
+
+
+## Pending notes review — 2026-11-30
+
+The facing-sheet implementation is accepted. The following notes work is committed
+for further review, as requested by the owner; passing automated checks does not
+close this review.
+
+- **Default notes handling:** review program/project inheritance, new-section
+  defaults, empty versus nonempty legacy notes, explicit saved formats and
+  Apply/Reload/default-restoration behavior. Confirm that existing author content
+  keeps its intended format and that Markdown is the appropriate new default.
+- **Markdown implementation:** review the custom bounded syntax parser, editing
+  controls, field substitution, alignment extension, nested lists/numbering,
+  tables, error handling and HTML/PDF/XLSX fidelity. Confirm the supported subset
+  and its limitations meet actual history-sheet authoring needs.
+
+Keep these items open until the owner completes that review. See the
+[implemented contract](features/report-documents.md#formatted-notes-and-custom-facing-pages)
+and [validation evidence](migration/validation.md#markdown-history-notes-follow-up--2026-11-29).

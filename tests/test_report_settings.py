@@ -38,13 +38,17 @@ class ReportSettings(unittest.TestCase):
         self.spec = dict(
             schema_version=1,
             title="Saved report",
+            facing_template="<h1>{{ title }}</h1>",
+            facing_css="h1 { text-align:center; }",
             organization="Office",
             font_family="DejaVu Serif",
             font_scale=1.25,
             sections=[
                 dict(id="notes", kind="narrative", body="=Notes\n<Literal>"),
                 dict(id="schedule", kind="schedule", columns=["quantity", "description"], orientation="landscape"),
-                dict(id="other", kind="narrative", body="Independent notes", enabled=False),
+                dict(
+                    id="other", kind="narrative", body="<h2>Independent notes</h2>", body_format="html", enabled=False
+                ),
             ],
         )
 

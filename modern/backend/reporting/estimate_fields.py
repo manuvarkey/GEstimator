@@ -4,6 +4,7 @@ import json
 
 from ..validation import text
 from .logo import logo_data
+from .markup import stylesheet
 
 KEY = "project_estimate_fields"
 FACING_FIELDS = ("title", "organization", "reference", "office")
@@ -39,6 +40,9 @@ def defaults():
         signoff_intro="",
         headings=TITLES.copy(),
         notes="",
+        notes_format="markdown",
+        facing_template="",
+        facing_css="",
         signoff_blocks=signoff_defaults(),
     )
 
@@ -74,6 +78,13 @@ def validate(value, *, project=False):
     for key in (*FACING_FIELDS, "signoff_intro"):
         base[key] = text(base[key])
     base["notes"] = notes(base["notes"])
+    if "notes_format" not in value and base["notes"]:
+        base["notes_format"] = "plain"
+    if base["notes_format"] not in ("plain", "html", "markdown"):
+        raise ValueError("Choose Markdown, plain text or HTML for notes")
+    for key in ("facing_template", "facing_css"):
+        base[key] = text(base[key])
+    stylesheet(base["facing_css"])
     base["logo"] = logo_data(base["logo"])
     headings = base["headings"]
     if not isinstance(headings, dict) or set(headings) - set(TITLES):
@@ -122,7 +133,9 @@ def default_specification(db, fallback=None):
             each_item_page=kind == "analyses",
         )
         if kind == "narrative":
-            section.update(body=values["notes"], enabled=bool(values["notes"].strip()))
+            section.update(
+                body=values["notes"], body_format=values["notes_format"], enabled=bool(values["notes"].strip())
+            )
         if kind == "signoff":
             section.update(
                 new_page=False, signoff_blocks=values["signoff_blocks"], signoff_intro=values["signoff_intro"]
@@ -131,7 +144,7 @@ def default_specification(db, fallback=None):
     return dict(
         schema_version=1,
         sections=sections,
-        **{key: values[key] for key in (*FACING_FIELDS, "issue_date", "logo")},
+        **{key: values[key] for key in (*FACING_FIELDS, "issue_date", "logo", "facing_template", "facing_css")},
         font_family="",
         font_scale=1,
     )

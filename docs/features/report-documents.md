@@ -5,7 +5,8 @@ Current workspace, saved definitions and export workflow, 2026-11-29. Navigation
 
 The Reports workspace composes abstract, schedule, analyses, resources, resource
 usage, measurement abstracts, measurements, notes and signoff sections from immutable accepted-project snapshots. It previews and exports
-standalone HTML, Excel and PDF when a suitable renderer is installed. Office layout templates and packaged PDF renderer distribution remain future work.
+standalone HTML, Excel and PDF with the bundled renderer. Custom facing-page
+HTML/CSS and formatted notes are supported; Word template import remains future work.
 
 ## Request and response
 
@@ -26,22 +27,24 @@ the typography inputs. The version-one specification accepts only:
 | `item_ids`, `category_ids` | Lists of up to 10,000 unique positive decimal-string database IDs; omitted/null means all; empty means none |
 | `title`, `organization`, `reference`, `issue_date`, `office` | Plain text. Office supports multiple lines. |
 | `logo` | Embedded PNG, JPEG, GIF, WebP or static SVG of up to 384 KiB |
+| `facing_template`, `facing_css` | Optional validated HTML fragment and scoped CSS, up to 10,000 characters each; empty HTML uses the standard cover |
 
 Each section has a unique `id` matching `[A-Za-z][A-Za-z0-9_-]{0,63}`, a supported
 `kind` (`abstract`, `schedule`, `analyses`, `resources`, `resource_usage`, `measurement_abstract`, `measurements`, `narrative`, `signoff`), optional plain-text `title`, and optional
-boolean `enabled` (default true). Narrative sections also accept a plain-text
-`body` with up to six pages. Signoff sections accept an optional Jinja2 `signoff_intro`
+boolean `enabled` (default true). Narrative sections also accept a `body` with up to six pages and optional
+`body_format` (`plain` when omitted for compatibility, `markdown`, or `html`). Signoff sections accept an optional Jinja2 `signoff_intro`
 of up to 10,000 characters. Instances retain their IDs, order and enabled
 state, including repeated kinds with distinct IDs. Sections also accept the bounded
-column/orientation settings described below. Templates are restricted to the notes and signoff fields below. Arbitrary HTML,
-CSS and unknown layout fields are rejected. Unsupported fields/versions,
+column/orientation settings described below. Templates are restricted to the facing page, notes and signoff fields below.
+Only the validated presentation HTML/CSS subset is accepted in facing templates
+and explicitly formatted notes. Unknown layout fields are rejected. Unsupported fields/versions,
 malformed selections and IDs absent from the current project fail explicitly.
 Item and category filters intersect; they never reorder the project rows.
 IDs are local to the current project, so callers must not reuse them across files.
 
 The response contains `schema_version`, `revision`, `project`, the normalized
 `specification`, `schedule`, `abstract`, `total`, `analyses`, `resources`,
-`resource_usage` and `measurements`. Disabled optional datasets are empty lists. Financial values are decimal
+`resource_usage`, `measurements`, resolved `narratives` and resolved `facing` HTML. Disabled optional datasets are empty lists. Financial values are decimal
 strings. Schedule rows include stable item/category IDs, parent ID, category,
 code, description, unit, quantity, stored rate, amount and remarks. Parent code
 and description are included for child context in measurement reports. Heading
@@ -152,10 +155,10 @@ Continuous HTML uses measurement labels, and Excel uses worksheet links.
 Measurement details show numbered records, separate output totals and italic
 link remarks beneath the caption.
 
-Each narrative instance owns a bounded Jinja2 plain-text template in its section `body`.
-Accepted fields and limits are described below. HTML escapes the resolved text and
-retains line breaks; Excel writes literal wrapped text cells. Notes accept no HTML
-or external assets. Notes
+Each narrative instance owns a bounded Jinja2 template in its section `body`.
+Plain text is the default; explicitly formatted notes use the validated HTML
+subset described [below](#formatted-notes-and-custom-facing-pages). HTML escapes
+estimate values, and Excel writes literal cells. External assets are unavailable. Notes
 and measurement settings share the existing open-tab memory and stale-preview
 behavior; applying and saving their definition is described below.
 
@@ -304,6 +307,7 @@ stored note text. Each starts a new printed page or Excel row break. Long text
 can flow farther. Templates resolve once against the immutable captured
 estimate. Fields include `project_name`, `name_of_work`, `title`, `organization`, `office`,
 `reference`, `issue_date`, `estimate_total`, `item_count`, `category_count`.
+The `logo` field exposes the validated embedded image for HTML templates.
 For example: `Work: {{ name_of_work }} — {{ estimate_total }}`. Jinja2 `if`
 conditions and `upper`, `lower`, `title`, `trim`, `default` filters are supported.
 The sandbox parser allowlists the AST before compilation; loops, calls, attributes,
@@ -311,9 +315,98 @@ imports, includes and arithmetic are rejected. Undefined fields/template errors
 fail visibly. Note source is bounded to six pages, 120,005 characters total and 60,000
 characters per page to retain older long pages. The editor caps new page input
 at 20,000 characters. Templates allow 2,000 AST nodes and at most 100,000
-resolved characters per page or signoff introduction. Resolved values
-are plain text, escaped in HTML and written literally in Excel. Raw template
+resolved characters per page or signoff introduction. Plain-note and signoff values are plain text, escaped in HTML and written
+literally in Excel. HTML-template substitutions are escaped before validating
+the author markup; project values cannot introduce markup. Formatted output is
+bounded to 1,000,000 characters per page to accommodate an embedded logo. Raw template
 source stays in the saved definition. Project field values remain primitive text; only the allowlisted notes AST is compiled by Jinja.
+
+### Formatted notes and custom facing pages
+
+**Review status (2026-11-30):** facing sheets are accepted. Default notes handling
+and the Markdown implementation remain [pending owner review](../code-quality-audit.md#pending-notes-review--2026-11-30),
+including their default/inheritance behavior and supported syntax.
+
+[`ReportNotesEditor.vue`](../../modern/src/components/ReportNotesEditor.vue) offers
+Markdown, plain text or advanced HTML independently for each notes section.
+New program/project defaults and newly added notes use Markdown. Program and
+project defaults retain the choice as `notes_format`. Existing nonempty notes
+without a format remain plain text; explicitly saved HTML notes remain HTML.
+Formatting buttons insert editable headings, paragraphs, emphasis, numbered or
+bullet lists, tables and alignment blocks in the selected author format. The optional
+**Insert history-sheet structure** action is available on empty pages only; it
+inserts an editable example, with no organization or project facts imposed as
+application defaults. Each HTML page must contain a complete fragment; each
+Markdown page has independent list, table and alignment syntax.
+
+[`markdown.py`](../../modern/backend/reporting/markdown.py) maps the notes subset
+to the same presentation tree used by HTML/PDF and Excel, without adding a runtime
+dependency. It supports `#` through `######` headings, paragraphs with preserved
+line breaks, bold, italics, inline code, nested numbered/bullet lists and pipe
+tables with a `---` delimiter row. Delimiter colons select left, center or right
+column alignment. Tables require consistent widths and at most twelve columns.
+Lists nest by indentation; blank lines between items preserve numbering. An
+explicit ordered-list start from 1 through 10,000 is retained. Blank lines
+separate paragraphs and tables.
+
+The Center and Right buttons insert an alignment extension:
+
+```text
+::: center
+## HISTORY SHEET OF ESTIMATE
+{{ organization }}
+:::
+
+::: right
+Name
+Designation
+:::
+```
+
+`left` is also accepted. Alignment blocks must close and may nest at most sixteen
+levels. Raw HTML is displayed literally; links, images and advanced Markdown
+extensions are not interpreted. HTML authors can keep the advanced HTML format.
+Merged cells and exact browser positioning remain HTML-template features.
+The complete history-sheet example is editable in the notes source; its headings
+and field labels do not constrain actual reports.
+
+Existing estimate fields, filters and conditionals apply before Markdown parsing.
+Expression results are encoded during syntax recognition and decoded only in
+text leaves. A work name containing pipes, stars, heading markers or line breaks
+therefore stays literal and cannot create Markdown structure. Source is retained
+in saved definitions; only the immutable snapshot contains resolved presentation.
+Excel preserves table-column and block alignment, inline emphasis and list order.
+
+[`ReportFacingEditor.vue`](../../modern/src/components/ReportFacingEditor.vue)
+provides separate HTML and CSS inputs in Reports and in program/project estimate
+defaults. The optional starter uses the current estimate fields and logo; empty
+HTML restores the standard cover. These are HTML fragments, not full documents
+or Word templates. Normal Apply/Reload, project undo and Save preserve the source.
+The facing template replaces the cover only; contents and report sections remain.
+
+[`markup.py`](../../modern/backend/reporting/markup.py) owns validation for
+HTML author input and Markdown-generated presentation. Supported elements are layout containers, paragraphs, headings, emphasis,
+line breaks, rules, nested lists, tables (up to twelve columns, with `colspan`)
+and the validated estimate logo. Tags must balance, with valid table/list
+structure, at most 32 nesting levels and 4,000 elements. Only class, validated
+inline style, cell span, ordered-list start and logo image attributes are accepted. Scripts, event
+handlers, links, frames, external assets and arbitrary image sources fail visibly.
+Existing bounded Jinja fields, filters and conditionals apply to HTML source;
+CSS is literal. Template errors do not change the project or publish output.
+
+CSS accepts element/class descendant or child selectors, scoped to the custom
+facing page. Its property allowlist covers typography, colors, spacing, borders,
+tables, flex layout and static/relative/absolute positioning. At-rules, pseudo
+selectors, functions, URLs, escapes, `!important` and fixed positioning are rejected.
+Numeric CSS values are bounded to magnitude 10,000. The report's iframe CSP and
+PDF data-only asset policy remain in force. The canonical property allowlist is
+`PROPERTIES` in `markup.py`; unsupported properties fail rather than disappearing.
+
+HTML and PDF share the validated layout. Excel maps headings, inline emphasis,
+paragraphs, nested lists and merged table cells to literal worksheet values.
+Long blocks continue on subsequent rows, preserving Excel cell/row limits.
+It does not reproduce browser CSS, positioning or template images. The existing
+standard cover and plain notes remain unchanged when custom formatting is absent.
 
 Bundled Iosevka Regular/Bold faces and their OFL license live under
 [`estimator/fonts/iosevka`](../../estimator/fonts/iosevka/README.md); the frozen
@@ -373,7 +466,8 @@ and dated [validation evidence](../migration/validation.md) for preservation sco
 `report.preview` accepts the same revision/specification inputs and returns
 `document`, escaped standalone `html`, and boolean `pdf_available`. A fixed
 Python layout uses standard HTML escaping at output; project strings never become
-HTML, CSS or template source. The fixed layout accepts a validated embedded logo and the bounded plain-text templates. The
+HTML, CSS or template source. The layout accepts the validated embedded logo, bounded text templates and
+validated author presentation markup. The
 complete generated HTML is limited to 10 MB. The desktop displays it in an iframe
 with an empty sandbox and a restrictive document CSP. A preview-only `about:srcdoc`
 base keeps internal links within the iframe without enabling scripts. Preview is continuous;
@@ -468,7 +562,7 @@ The shell forwards Reports navigation through the existing draft guard and
 retains native destination selection in the desktop adapter.
 
 Users edit facing fields, enable/rename/reorder and repeat section instances and
-manually generate a preview. The fixed cover and contents are always included. Analyses add per-item nested
+manually generate a preview. The standard or custom cover and the contents are always included. Analyses add per-item nested
 contents links. The cover and contents use portrait pages. Repeated table headings and caption
 break controls keep multi-page reports readable.
 Changing the definition or project revision visibly marks the preview stale and
@@ -493,12 +587,12 @@ layout. Source files remain untouched. The CLI section chooser uses the initial
 three section kinds; it does not yet expose the full specification editor.
 The cover identifies accepted project data instead of demonstration quantities.
 
-Custom-template rendering remains a development experiment, and prototype
+The older prototype template loader remains a development experiment; prototype
 publication requires a fresh output directory. The application requires Jinja2
 and the bundled WeasyPrint renderer under the
 [renderer policy](#required-renderer-and-bundling-policy).
-The application workflow now has safe export/portal publication for its fixed
-layout. Cancellation, custom template validation and installed Windows renderer
+The application workflow has safe export/portal publication for its standard
+layout and validated author templates. Cancellation, Word-template import and installed Windows renderer
 verification remain gates in the proposal.
 
 Regression coverage:
@@ -508,5 +602,6 @@ Regression coverage:
 [`test_report_datasets.py`](../../tests/test_report_datasets.py),
 [`test_report_customization.py`](../../tests/test_report_customization.py),
 [`test_report_layout.py`](../../tests/test_report_layout.py),
+[`test_report_templates.py`](../../tests/test_report_templates.py),
 [`test_report_settings.py`](../../tests/test_report_settings.py) and
 [`reports.spec.ts`](../../modern/e2e/reports.spec.ts).

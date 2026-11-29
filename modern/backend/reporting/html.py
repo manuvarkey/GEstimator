@@ -1,4 +1,4 @@
-"""Standalone, offline HTML from escaped report values and a fixed local layout."""
+"""Standalone offline HTML from captured values and validated author presentation."""
 
 from decimal import Decimal
 
@@ -10,12 +10,25 @@ from .html_measurements import measurement_abstract, measurements
 from .html_tables import Anchor, Heading, Total
 from .html_tables import table as _table
 from .html_tables import text as _text
+from .markup import stylesheet
 from .regional import NumberFormat
 from .tables import COLUMNS, column_widths, table_values
 
 # Keep the complete fixed layout here so frozen backends need no template assets.
 # Resolved values are escaped here; bounded notes templates belong to narrative.py.
 STYLE = """
+.rich-notes { overflow-wrap:anywhere; }
+.rich-notes p { white-space:pre-wrap; }
+.rich-notes ol ol { list-style-type:lower-alpha; }
+.markdown-notes td,.markdown-notes th { padding:3px 5px; }
+.markdown-notes > div { break-inside:avoid; }
+.rich-notes table { margin-block:1em; }
+.rich-notes h1,.rich-notes h2,.rich-notes h3 { color:inherit; }
+.custom-facing { min-height:257mm; overflow-wrap:anywhere; }
+.custom-facing img,.rich-notes img { max-width:100%; max-height:40mm; }
+.custom-facing p { white-space:pre-wrap; }
+.custom-facing table,.rich-notes table { font-size:1rem; }
+
 @page { size:A4; margin:20mm;
  @bottom-left { content:element(report-footer); width:80%; border-top:0.5pt solid #729fcf; }
  @bottom-right { content:"Page " counter(page) " of " counter(pages); width:20%; text-align:right; border-top:0.5pt solid #729fcf; }
@@ -102,7 +115,7 @@ def _presentation_style(spec):
 
 
 def render_html(document: ReportDocument, numbers: NumberFormat = NumberFormat()) -> str:
-    """Render a fixed cover, linked contents and the enabled ordered sections."""
+    """Render the standard or custom cover, linked contents and ordered sections."""
     spec = document.specification
     sections = [section for section in spec.sections if section.enabled]
     footer_label = spec.organization or document.project or spec.title
@@ -112,14 +125,8 @@ def render_html(document: ReportDocument, numbers: NumberFormat = NumberFormat()
         "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src data:\">",
         f"<title>{_text(spec.title)} — {_text(document.project)}</title><style>{STYLE}{_presentation_style(spec)}</style></head><body>",
         f'<div class="report-footer">{_text(footer_label)} · GEstimator</div>',
-        '<header class="cover">',
-        f'<img class="cover-logo" src="{_text(spec.logo)}" alt="Office logo">' if spec.logo else "",
-        f"<h1>{_text(spec.title)}</h1>",
-        f'<h2 class="work-name">{_text(document.project)}</h2>' if document.project else "",
-        f"<p>Reference: {_text(spec.reference)}</p>" if spec.reference else "",
-        f"<p>Issued: {_text(spec.issue_date)}</p>" if spec.issue_date else "",
-        f'<div class="cover-identity"><p>{_text(spec.organization)}</p><p class="cover-office">{_text(spec.office)}</p></div>',
-        '</header><nav class="section" aria-label="Contents"><h1>Contents</h1><ol class=toc>',
+        _facing(document),
+        '<nav class="section" aria-label="Contents"><h1>Contents</h1><ol class=toc>',
     ]
     for section in sections:
         output.append(f'<li><a href="#{section.id}">{_text(section.title)}</a>')
@@ -151,6 +158,32 @@ def render_html(document: ReportDocument, numbers: NumberFormat = NumberFormat()
     if len(html.encode("utf-8")) > 10_000_000:
         raise ValueError("Report HTML exceeds the 10 MB limit; select fewer items")
     return html
+
+
+def _facing(document):
+    """Use validated author markup when present, retaining the standard cover otherwise."""
+    spec = document.specification
+    if spec.facing_template:
+        return (
+            "<style>"
+            + stylesheet(spec.facing_css)
+            + "</style>"
+            + '<header class="custom-facing rich-notes">'
+            + document.facing
+            + "</header>"
+        )
+    return "".join(
+        [
+            '<header class="cover">',
+            f'<img class="cover-logo" src="{_text(spec.logo)}" alt="Office logo">' if spec.logo else "",
+            f"<h1>{_text(spec.title)}</h1>",
+            f'<h2 class="work-name">{_text(document.project)}</h2>' if document.project else "",
+            f"<p>Reference: {_text(spec.reference)}</p>" if spec.reference else "",
+            f"<p>Issued: {_text(spec.issue_date)}</p>" if spec.issue_date else "",
+            f'<div class="cover-identity"><p>{_text(spec.organization)}</p><p class="cover-office">{_text(spec.office)}</p></div>',
+            "</header>",
+        ]
+    )
 
 
 def _analyses(document, section, numbers):
@@ -229,7 +262,12 @@ def _section_body(document, section, numbers):
     elif section.kind == "narrative":
         narrative = next(item for item in document.narratives if item.id == section.id)
         for page in narrative.pages:
-            output.append(f'<div class="note-page"><p class="description">{_text(page)}</p></div>')
+            classes = "note-page rich-notes" + (" markdown-notes" if section.body_format == "markdown" else "")
+            output.append(
+                f'<div class="{classes}">{page}</div>'
+                if section.body_format != "plain"
+                else f'<div class="note-page"><p class="description">{_text(page)}</p></div>'
+            )
     elif section.kind == "measurements":
         output.append(measurements(document, section, numbers))
     elif section.kind == "measurement_abstract":

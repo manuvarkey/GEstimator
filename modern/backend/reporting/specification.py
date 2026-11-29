@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from ..validation import text
 from .estimate_fields import TITLES, blocks, notes, signoff_defaults
 from .logo import logo_data
+from .markup import stylesheet
 from .tables import parse_columns
 
 
@@ -55,6 +56,7 @@ class Section:
     signoff_intro: str = ""
     description_lines: int = 0
     description_words: int = 0
+    body_format: str = "plain"
 
     @classmethod
     def parse(cls, value):
@@ -76,6 +78,7 @@ class Section:
                 "signoff_intro",
                 "description_lines",
                 "description_words",
+                "body_format",
             ),
             "report section",
         )
@@ -91,6 +94,9 @@ class Section:
         body = notes(value.get("body", ""))
         if body and kind != "narrative":
             raise ValueError("Only narrative sections accept body text")
+        body_format = value.get("body_format", "plain")
+        if body_format not in ("plain", "html", "markdown") or (body_format != "plain" and kind != "narrative"):
+            raise ValueError("Formatted body text applies only to notes")
         columns = parse_columns(kind, value.get("columns"))
         orientation = value.get("orientation", "auto")
         if not isinstance(orientation, str) or orientation not in ("auto", "portrait", "landscape"):
@@ -134,6 +140,7 @@ class Section:
             signatures,
             intro,
             *limits,
+            body_format,
         )
 
 
@@ -152,6 +159,8 @@ class ReportSpec:
     font_scale: float = 1.0
     office: str = ""
     logo: str = ""
+    facing_template: str = ""
+    facing_css: str = ""
 
     @classmethod
     def parse(cls, value):
@@ -171,6 +180,8 @@ class ReportSpec:
                 "font_scale",
                 "office",
                 "logo",
+                "facing_template",
+                "facing_css",
             ),
             "report specification",
         )
@@ -189,6 +200,8 @@ class ReportSpec:
         scale = value.get("font_scale", 1.0)
         if type(scale) not in (int, float) or not 0.6 <= scale <= 2:
             raise ValueError("Choose a report font scale between 60% and 200%")
+        facing_css = text(value.get("facing_css", ""))
+        stylesheet(facing_css)
         return cls(
             sections,
             _identities(value.get("item_ids")),
@@ -201,4 +214,6 @@ class ReportSpec:
             float(scale),
             text(value.get("office", "")),
             logo_data(value.get("logo", "")),
+            text(value.get("facing_template", "")),
+            facing_css,
         )

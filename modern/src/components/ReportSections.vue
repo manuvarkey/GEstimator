@@ -55,7 +55,7 @@ function add() {
       new_page: kind !== "signoff",
       each_item_page: kind === "analyses",
       show_name_of_work: kind !== "measurements",
-      ...(kind === "narrative" ? { body: "" } : {}),
+      ...(kind === "narrative" ? { body: "", body_format: defaults?.body_format ?? "markdown" } : {}),
       ...(kind === "signoff"
         ? { signoff_blocks: structuredSignoff(), signoff_intro: defaults?.signoff_intro ?? "" }
         : {}),
@@ -119,7 +119,11 @@ function add() {
                 :aria-label="`${label(section.kind)} title`"
                 maxlength="10000"
             /></label>
-            <ReportNotesEditor v-if="section.kind === 'narrative'" v-model="section.body" />
+            <ReportNotesEditor
+              v-if="section.kind === 'narrative'"
+              v-model="section.body"
+              v-model:format="section.body_format"
+            />
             <SignoffEditor
               v-if="section.kind === 'signoff' && section.signoff_blocks"
               v-model="section.signoff_blocks"

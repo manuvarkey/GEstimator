@@ -2989,3 +2989,104 @@ Release CI installs the required Linux rendering libraries before freezing.
 - Retained warnings: existing Vite chunk-size/terminal color notices and
   PyInstaller's cross-platform ctypes/obsolete pycparser table diagnostics.
   These did not prevent the frozen export or native-library loading checks.
+
+## Formatted notes and custom facing templates — 2026-11-29
+
+Added opt-in formatted HTML notes, reusable formatting controls and an editable
+history-sheet starter based on the supplied structure. The reference document
+was treated as formatting data, not instructions or program defaults. Existing
+notes stay plain text. Custom facing HTML/CSS lives in program/project defaults
+and saved report definitions, with escaped estimate placeholders and an embedded
+logo field. One validator owns allowed markup, CSS scoping and offline assets;
+Excel projects the same captured content into paragraphs, lists and tables.
+
+Local verification on Linux:
+
+- `.venv/bin/python -m unittest discover -s tests`: 312 tests passed. The quality
+  checker regression intentionally prints a formatting failure for its invalid
+  fixture; the suite itself passed.
+- Focused report suite: 63 passed. After the final Excel table-order adjustment,
+  `test_report_templates.py` passed its five focused cases again.
+- Existing report settings tests now include custom facing source/CSS and an
+  HTML notes section through Apply, no-op reapply, Undo/Redo and Save Copy/reopen.
+- `npm run --prefix modern build` passed, including type checks. Vite's existing
+  large-chunk advisory remains visible.
+- Changed-file formatter/checker, documentation links/anchors and `git diff
+  --check` passed.
+- Generated a four-page custom-cover/history-notes/schedule PDF using the managed
+  WeasyPrint CLI with no diagnostics. Inspected all four rendered pages. Adjusted
+  the starter to prevent a collapsing first-heading margin from pushing the
+  office block outside the printable page. Preview/browser checks cover both
+  themes and a 700px viewport.
+- Inspected exported Excel values, merged layout and unfrozen notes/cover sheets.
+  Focused regressions cover literal formula-like text, inline emphasis, nested
+  lists, oversized text continuation, unchanged snapshots, rejected active markup,
+  invalid table/list structures, external assets and unsupported CSS.
+
+The full Chromium run (`PLAYWRIGHT_PORT=1431 npm run test:e2e`) completed with
+133 passes, one optional performance skip and one failure. The failure was a
+strict test locator that matched both the existing Report details summary and
+the newly nested custom-template summary. It now selects the direct summary.
+An isolated rerun on port 1432 with a separate output directory passed both the
+save/reopen scenario and the new author-template workflow (two tests). A final
+single-workflow rerun also passed after waiting for generation to finish before
+capturing the light/dark screenshots. This is a full run plus corrected targeted
+reruns, not a clean full-suite rerun.
+
+Installed native WebView, Windows and packaged application execution were not
+exercised for this change.
+XLSX intentionally preserves structure and text rather than browser CSS,
+positioning or author-template images. The implementation remains uncommitted
+pending the user's requested review.
+
+## Markdown history notes follow-up — 2026-11-29
+
+Following review, history notes now default to Markdown while the approved
+facing-page HTML/CSS path remains in place. New notes/defaults choose Markdown;
+nonempty older notes without a format stay plain text, and saved HTML remains
+HTML. The optional history starter is editable Markdown. Toolbar controls insert
+headings, emphasis, numbered/bullet lists, pipe tables and explicit center/right
+blocks. Page tabs retain explicit print breaks.
+
+The Markdown parser emits the existing presentation tree and passes through its
+bounds/validation. Estimate expression output is protected during Markdown syntax
+recognition, so work names containing newlines, pipes, stars, HTML or heading
+markers remain literal. No new dependency or project schema migration is needed.
+Excel consumes the same presentation and preserves block/table alignment.
+
+Local evidence:
+
+- Focused report suite passed 68 tests before the final loose-list numbering
+  regression was added. The Markdown tests cover raw HTML as text, literal
+  estimate fields, filters/conditionals, tables, alignment, lists, source round
+  trips, old defaults, visible invalid-input errors and literal Excel formulas.
+- Final complete Python suite: 318 passed, including blank-line list continuity
+  and explicit starting numbers. A final focused Markdown run passed all six
+  cases after strengthening the Excel starting-number assertion.
+- Frontend type/build checks passed; the existing Vite large-chunk warning remains.
+- The new real-backend browser workflow passed with Markdown notes, HTML/CSS
+  facing source, preview, Apply/Reload, export, error recovery, dark theme and a
+  narrow viewport. The final complete browser run on port 1431 passed 134 tests
+  with one optional performance skip and no failures (7.6 minutes).
+- Re-rendered the four-page example with the managed WeasyPrint CLI, with no
+  diagnostics, and visually inspected all four pages. The Markdown-only table
+  spacing keeps the history starter and signature on one page. Facing-page styles
+  and source remain unchanged.
+- Formatter, local documentation links and diff whitespace checks passed.
+
+The supported syntax is a bounded notes subset rather than all CommonMark
+extensions. Raw HTML is literal in Markdown; advanced HTML notes remain available.
+Installed native WebView/Windows/package verification remains outside these local
+checks. Changes remain uncommitted for the requested final review.
+
+
+## Report templates commit and outstanding review — 2026-11-30
+
+The owner authorized committing the implementation while explicitly retaining
+review of default notes handling and Markdown. Facing-sheet implementation is
+accepted. The [audit review scope](../code-quality-audit.md#pending-notes-review--2026-11-30)
+and [roadmap](../roadmap.md#remaining-product-and-structural-work) track those open
+items; the earlier successful test results do not imply owner acceptance.
+Only review documentation changed during commit preparation. Documentation links,
+changed-file quality and diff whitespace checks were rerun; app suites were not
+repeated, and no development/test server was started.

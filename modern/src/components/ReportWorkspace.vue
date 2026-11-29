@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { save } from "@tauri-apps/plugin-dialog";
 import AppIcon from "./AppIcon.vue";
+import ReportFacingEditor from "./ReportFacingEditor.vue";
 import ReportLogoEditor from "./ReportLogoEditor.vue";
 import ReportAppearance from "./ReportAppearance.vue";
 import ReportSections from "./ReportSections.vue";
@@ -221,6 +222,10 @@ defineExpose({ exportWorkbook: exportReport, canExport });
                   >Office<textarea v-model="specification.office" rows="3" maxlength="10000" data-multiline />
                 </label>
                 <ReportLogoEditor v-model="specification.logo" />
+                <ReportFacingEditor
+                  v-model:source="specification.facing_template"
+                  v-model:css="specification.facing_css"
+                />
               </div>
             </details>
             <details class="settings-group" name="report-settings">

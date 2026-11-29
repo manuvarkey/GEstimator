@@ -8,7 +8,7 @@ from estimator.data.schedule import Currency
 
 from .datasets import Analysis, ResourceRow, UsageRow, build_datasets
 from .measurements import MeasurementSheet, build_measurements
-from .narrative import Narrative, build_narratives
+from .narrative import Narrative, build_facing, build_narratives
 from .specification import ReportSpec
 
 
@@ -56,6 +56,7 @@ class ReportDocument:
     measurements: tuple[MeasurementSheet, ...] = ()
 
     narratives: tuple[Narrative, ...] = ()
+    facing: str = ""
 
     def to_dict(self):
         """Return independent JSON-compatible containers and decimal strings."""
@@ -86,7 +87,7 @@ def build_document(db, revision, specification):
             resource_usage=usage,
             measurements=build_measurements(db, snapshot.schedule, specification),
         )
-        return replace(snapshot, narratives=build_narratives(snapshot))
+        return replace(snapshot, narratives=build_narratives(snapshot), facing=build_facing(snapshot))
 
 
 def _schedule_document(db, revision, specification):

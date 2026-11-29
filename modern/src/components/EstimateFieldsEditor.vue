@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** Estimate metadata shared by program defaults and project properties. */
+import ReportFacingEditor from "./ReportFacingEditor.vue";
 import ReportLogoEditor from "./ReportLogoEditor.vue";
 import SignoffEditor from "./SignoffEditor.vue";
 import ReportNotesEditor from "./ReportNotesEditor.vue";
@@ -56,6 +57,18 @@ function restore(key: keyof EstimateFields) {
     <button v-if="defaults" class="button secondary small restore-default" type="button" @click="restore('logo')">
       Use program default logo
     </button>
+    <ReportFacingEditor v-model:source="values.facing_template" v-model:css="values.facing_css" />
+    <button
+      v-if="defaults"
+      class="button secondary small restore-default"
+      type="button"
+      @click="
+        restore('facing_template');
+        restore('facing_css');
+      "
+    >
+      Use program default facing template
+    </button>
     <details>
       <summary>Default block headings</summary>
       <div class="default-group-body">
@@ -80,8 +93,16 @@ function restore(key: keyof EstimateFields) {
     <details>
       <summary>Default notes pages</summary>
       <div class="default-group-body">
-        <ReportNotesEditor v-model="values.notes" />
-        <button v-if="defaults" class="button secondary small restore-default" type="button" @click="restore('notes')">
+        <ReportNotesEditor v-model="values.notes" v-model:format="values.notes_format" />
+        <button
+          v-if="defaults"
+          class="button secondary small restore-default"
+          type="button"
+          @click="
+            restore('notes');
+            restore('notes_format');
+          "
+        >
           Use program default notes
         </button>
       </div>

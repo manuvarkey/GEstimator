@@ -1,9 +1,12 @@
 <script setup lang="ts">
-/** Author one to six explicit notes pages; templates render to escaped plain text. */
+/** Author one to six notes pages as Markdown, plain text or validated presentation HTML. */
 import { computed, ref, watch } from "vue";
 import AppIcon from "./AppIcon.vue";
 import SettingsTabs from "./SettingsTabs.vue";
+import { historyNotesStructure } from "../reportNoteExamples";
+import ReportMarkupEditor from "./ReportMarkupEditor.vue";
 const body = defineModel<string>({ default: "" });
+const format = defineModel<"plain" | "html" | "markdown">("format", { default: "plain" });
 const pages = computed(() => body.value.split("\f"));
 const selected = ref("0");
 const index = computed(() => Number(selected.value));
@@ -33,8 +36,33 @@ function edit(index: number, value: string) {
 </script>
 <template>
   <div class="notes-pages">
+    <label
+      >Notes format<select v-model="format" aria-label="Notes format">
+        <option value="markdown">Markdown</option>
+        <option value="plain">Plain text</option>
+        <option value="html">HTML (advanced)</option>
+      </select></label
+    >
+    <button
+      class="button secondary small"
+      type="button"
+      :disabled="!!pages[index]?.trim()"
+      @click="
+        format = 'markdown';
+        edit(index, historyNotesStructure);
+      "
+    >
+      Insert history-sheet structure
+    </button>
     <SettingsTabs v-model="selected" :tabs="tabs" label="Notes pages">
-      <label
+      <ReportMarkupEditor
+        v-if="format !== 'plain'"
+        :format="format"
+        :model-value="pages[index]"
+        :label="index ? `Notes text page ${index + 1}` : 'Notes text'"
+        @update:model-value="edit(index, $event)"
+      />
+      <label v-else
         >Notes page {{ index + 1 }}
         <textarea
           :value="pages[index]"
@@ -55,7 +83,7 @@ function edit(index: number, value: string) {
       </div>
     </SettingsTabs>
     <p class="field-hint">
-      Jinja2 fields:
+      The optional history-sheet structure can be inserted on an empty page and edited freely. Jinja2 fields:
       <code v-pre
         >{{ name_of_work }}, {{ organization }}, {{ office }}, {{ reference }}, {{ issue_date }}, {{ estimate_total }},
         {{ title }}, {{ item_count }}, {{ category_count }}</code
