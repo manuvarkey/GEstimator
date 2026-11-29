@@ -368,3 +368,10 @@ The main browser suite is
 [records drafts](../../tests/test_records_draft.py). Type checking is strict in
 [`tsconfig.json`](../../modern/tsconfig.json); do not broaden `any` or casts to
 hide a disagreement at an IPC boundary.
+
+### Table interaction and ribbon selection
+
+Pointer or keyboard interaction with the visible schedule, resource, measurement
+or analysis grid restores that view's ribbon tools. Automatic focus restoration
+and dialog interactions do not change the selected ribbon, so database and MCP
+tools remain usable while their tab is selected.

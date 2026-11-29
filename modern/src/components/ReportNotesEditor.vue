@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /** Author one to six explicit notes pages; templates render to escaped plain text. */
 import { computed, ref, watch } from "vue";
+import AppIcon from "./AppIcon.vue";
 import SettingsTabs from "./SettingsTabs.vue";
 const body = defineModel<string>({ default: "" });
 const pages = computed(() => body.value.split("\f"));
@@ -44,9 +45,13 @@ function edit(index: number, value: string) {
           @input="edit(index, ($event.target as HTMLTextAreaElement).value)"
         />
       </label>
-      <div class="page-actions">
-        <button type="button" :disabled="pages.length >= 6" @click="add">Add notes page</button>
-        <button type="button" :disabled="index === 0" @click="remove">Remove current page</button>
+      <div class="editor-page-actions">
+        <button class="button secondary small" type="button" :disabled="pages.length >= 6" @click="add">
+          <AppIcon name="plus" />Add notes page
+        </button>
+        <button class="button danger small" type="button" :disabled="index === 0" @click="remove">
+          <AppIcon name="trash" />Remove current page
+        </button>
       </div>
     </SettingsTabs>
     <p class="field-hint">
@@ -68,11 +73,6 @@ label {
 textarea {
   min-height: 280px;
   resize: vertical;
-}
-.page-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
 }
 .field-hint {
   color: var(--muted);

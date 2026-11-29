@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /** Shared editable signature captions and multiline blocks for estimate defaults and reports. */
 import { computed, ref, watch } from "vue";
+import AppIcon from "./AppIcon.vue";
 import SettingsTabs from "./SettingsTabs.vue";
 import type { SignoffBlock } from "../reportTypes";
 const blocks = defineModel<SignoffBlock[]>({ required: true });
@@ -43,9 +44,15 @@ function remove() {
             data-multiline
           />
         </label>
-        <button type="button" :disabled="index === 0" @click="remove">Remove current block</button>
       </div>
-      <button type="button" :disabled="blocks.length >= 6" @click="add">Add signature block</button>
+      <div class="editor-page-actions">
+        <button class="button secondary small" type="button" :disabled="blocks.length >= 6" @click="add">
+          <AppIcon name="plus" />Add signature block
+        </button>
+        <button class="button danger small" type="button" :disabled="!block || index === 0" @click="remove">
+          <AppIcon name="trash" />Remove current block
+        </button>
+      </div>
     </SettingsTabs>
   </div>
 </template>

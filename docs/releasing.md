@@ -3,6 +3,14 @@
 Navigation to the [documentation index](README.md), [testing guide](testing.md)
 and [validation log](migration/validation.md).
 
+## Required PDF renderer gate
+
+Every distribution must bundle WeasyPrint and its native dependencies under the
+[renderer policy](features/report-documents.md#required-renderer-and-bundling-policy).
+On Windows, use the standalone executable and supporting files if Python/native
+packaging is too complex. Verify PDF export from the installed application on a
+clean target without a separate WeasyPrint installation before releasing.
+
 ## Prepare the candidate
 
 1. Start a task branch from the intended source. Compare it with the latest

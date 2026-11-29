@@ -72,8 +72,8 @@ def table_values(document, section, *, excel=False, group_categories=False):
         columns = tuple(by_key[key] for key in section.columns)
     else:
         columns = available[:-1] if section.kind == "schedule" and not excel else available
-    if group_categories and section.columns is None:
-        columns = tuple(column for column in columns if column.key != "category")
+    if group_categories and (section.columns is None or section.kind == "resources"):
+        columns = tuple(column for column in columns if column.key != "category") or (available[1],)
     rows = getattr(document, section.kind)
     values = []
     for row in rows:

@@ -77,6 +77,8 @@ export interface ReportDocument {
     category_id: string;
     category: string;
     parent_id: string | null;
+    parent_code: string;
+    parent_description: string;
     code: string;
     description: string;
     unit: string;
@@ -125,7 +127,16 @@ export interface ReportDocument {
     columns: string[];
     records: string[][];
     properties: [string, string][];
-    outputs: { label: string; code: string; description: string; unit: string; quantity: string; remarks: string }[];
+    outputs: {
+      label: string;
+      code: string;
+      description: string;
+      unit: string;
+      quantity: string;
+      remarks: string;
+      parent_code: string;
+      parent_description: string;
+    }[];
   }[];
   resource_usage: {
     code: string;

@@ -114,7 +114,12 @@ def default_specification(db, fallback=None):
     sections = []
     for kind in order:
         section = dict(
-            id=kind, kind=kind, title=values["headings"][kind], enabled=kind in ("abstract", "schedule", "signoff")
+            id=kind,
+            kind=kind,
+            title=values["headings"][kind],
+            enabled=kind in ("abstract", "schedule", "signoff"),
+            show_name_of_work=kind != "measurements",
+            each_item_page=kind == "analyses",
         )
         if kind == "narrative":
             section.update(body=values["notes"], enabled=bool(values["notes"].strip()))

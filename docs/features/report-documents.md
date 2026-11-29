@@ -1,6 +1,6 @@
 # Read-only report documents
 
-Current workspace, saved definitions and export workflow, 2026-11-27. Navigation: [index](../README.md) ·
+Current workspace, saved definitions and export workflow, 2026-11-29. Navigation: [index](../README.md) ·
 [backend](../architecture/backend.md) · [report proposal](../report-module-plan.md).
 
 The Reports workspace composes abstract, schedule, analyses, resources, resource
@@ -43,7 +43,8 @@ The response contains `schema_version`, `revision`, `project`, the normalized
 `specification`, `schedule`, `abstract`, `total`, `analyses`, `resources`,
 `resource_usage` and `measurements`. Disabled optional datasets are empty lists. Financial values are decimal
 strings. Schedule rows include stable item/category IDs, parent ID, category,
-code, description, unit, quantity, stored rate, amount and remarks. Heading
+code, description, unit, quantity, stored rate, amount and remarks. Parent code
+and description are included for child context in measurement reports. Heading
 amounts are null. Abstract rows contain category ID/name and amount.
 
 Rows use project category and parent/child order. SUB ANALYSIS dependencies are
@@ -130,10 +131,19 @@ items with linked measurements by schedule category. Each link contributes its
 accepted quantity and unit, followed by a total for that schedule item.
 `description_words` (0–500) and `description_lines` (0–50) retain both ends
 of a shortened description. Lines are estimated using a fixed text width.
-Zero leaves the corresponding limit off.
+Zero leaves the corresponding limit off. Measurements accepts the same limits
+for sheet captions and linked parent/item descriptions, including Excel output;
+record descriptions and quantities remain unchanged.
 
-PDF prints **Qty B/F** links to measurement sheets and **Quantity C/o** links
-back to abstract entries when the corresponding section is enabled. Repeated
+PDF prints **Qty B/F** links to measurement sheets and italic **Qty C/o Page No.**
+links back to abstract entries when the corresponding section is enabled.
+Measurement sums and references occupy their corresponding template output columns;
+an italic **Item No.** row links to the first enabled Schedule section.
+Subitems retain their parent code/description even when only the child is selected.
+Measurement details show each linked subitem beneath its parent. The measurement
+abstract prints a shared parent only before its first measured subitem.
+The measurement abstract omits the unit on description-only rows, and numeric
+measurement fields are right aligned even when their stored value is text. Repeated
 sections link to the first enabled destination of the corresponding kind.
 Continuous HTML uses measurement labels, and Excel uses worksheet links.
 Measurement details show numbered records, separate output totals and italic
@@ -152,7 +162,10 @@ The report sidebar uses the analysis explorer's panel colors and heading style.
 Report details, typography and section settings share one accordion. Each section
 keeps its inclusion badge and drag handle in the heading. Add, Apply and Reload
 controls follow the section list in the scrollable area. Preview and export
-controls stay at the bottom of the sidebar.
+controls stay at the bottom of the sidebar. Add section is an icon button beside
+the section-kind dropdown. Apply/Reload form one full-width action group.
+Notes and signoff editors share equal-width Add/Remove actions in every host;
+expandable default-heading groups have explicit spacing between fields.
 
 [`ReportAppearance.vue`](../../modern/src/components/ReportAppearance.vue) owns
 the typography inputs. The version-one specification accepts `font_family` (a plain family name up to
@@ -167,14 +180,19 @@ settings use the same explicit Apply/Save, Undo/Redo and stale-preview boundarie
 as other report settings.
 
 All A4 print pages have **20 mm margins on all four sides**, including landscape
-sections. HTML/PDF display the office and embedded logo on the facing page.
+sections. HTML/PDF display the embedded logo at the top left of the facing page; organization
+and office appear at the bottom left of the facing page. Consecutive analyses and measurement items
+have additional space only when per-item pages are disabled. Separate item pages
+omit the extra gap, including blank spacer rows in Excel. Grouped HTML/PDF resource
+tables omit the redundant category column, including saved custom selections.
 A ruled footer shows the organization or project name, GEstimator and page
 count. PDF contents uses indented category and item entries with page numbers at
 the right edge. The cover suppresses the running footer. The name of work is
 one point larger than the base size on the cover and uses base size in the
 sections. Schedule groups include category subtotals and the estimate total.
 Resource and usage tables use category headings. Analyses show parent items
-above sub-items and use compact rows.
+above sub-items. Analysis and measurement detail tables use the same compact
+cell padding to conserve page space.
 
 HTML/PDF format monetary values using the selected regional number format or
 system region. The desktop passes a numeric grouping profile, and Python
@@ -228,6 +246,7 @@ instances, numbered enable buttons, keyboard/drag-handle ordering and adding/rem
 sections (up to 20). A section's badge is a toggle button with `aria-pressed`;
 there is no separate inclusion checkbox. Drag the handle or focus it and press
 Alt+Up/Down. Customized columns use the same drag and keyboard controls.
+Pointer dragging shows an insertion line before or after the target row.
 **Add page or section** can repeat any section, including independent
 signoff sections. Each instance retains its own title, body, columns, signatures
 and pagination. [`ReportSectionLayout.vue`](../../modern/src/components/ReportSectionLayout.vue)
@@ -246,11 +265,12 @@ New projects copy validated estimate defaults into the optional
 values to individual fields or groups. The normal ProjectEditor undo/save
 boundary owns these edits. The logo is saved with the settings and is independent
 of the source file. SVG logos support static shapes, text and local paint
-references.
+references. Common SVG editor metadata and public doctypes are removed before
+validation; scripts, external references and entity declarations remain rejected.
 
 A Reports tab without an accepted report definition loads these project values
 (and program fallback values for an older project). A saved report definition
-retains its explicit report overrides; **Reload report settings** reloads it or
+retains its explicit report overrides; **Reload settings** reloads it or
 the project defaults. The initial order is Notes, Abstract, Schedule, Signoff,
 Analyses, Resources, Usage, Measurement abstract, Measurements. Notes is initially included when its
 default text is nonempty. Signoff defaults to continuing after Schedule;
@@ -259,13 +279,16 @@ preceding table's geometry, orientation and repeated rows. Multiple signoff
 sections and one to six independent caption/body blocks per section are supported.
 Signoff introduction text renders using the notes template rules and appears above the blocks.
 
-`each_item_page` (default false) applies only to analysis/measurement sections.
+`each_item_page` applies only to analysis/measurement sections and defaults to
+true for analyses and false for measurements.
 Their items are grouped by category in first-occurrence order, with nested category
 and item contents links in HTML/PDF. Measurement contents now has individual sheet
 targets. Item captions use normal body size in bold. Per-item pagination inserts
 PDF page breaks and Excel row breaks; a long item may continue beyond its first
-page. Category captions stay with their first item. `show_name_of_work` (default
-false) adds the project name above the abstract/schedule table.
+page. Category captions stay with their first item. `show_name_of_work` defaults
+to true except for Measurements, where it defaults to false, and adds the project
+name below its heading. Explicit
+saved values for these options are preserved.
 
 Notes pages are edited in [`ReportNotesEditor.vue`](../../modern/src/components/ReportNotesEditor.vue).
 Notes pages and signature blocks use numbered tabs. An editor can add up to six
@@ -321,10 +344,10 @@ or omitted. Explicit lists, including empty lists, are rejected for persistence
 until deletion/ID-reuse invalidation is implemented; transient report snapshots
 still support their existing filters. The stored definition contains source settings and embedded logo bytes. Project format version/tables are unchanged.
 
-In Reports, **Apply report settings** updates the working project. **Save
+In Reports, **Apply settings** updates the working project. **Save
 project** (or Save Copy) publishes that accepted definition alongside other
 project data through the normal backup/conflict boundary. Closing without saving
-can discard it. **Reload report settings** explicitly replaces the tab's local
+can discard it. **Reload settings** explicitly replaces the tab's local
 composition with the working project's accepted definition, or defaults when no
 readable definition exists. It can therefore load a project Undo/Redo result
 without silently overwriting local inputs during revision refresh. Apply changes
@@ -334,7 +357,7 @@ never applies it implicitly when previewing/exporting or saving the project.
 Compatibility uses an additive optional key, with no destructive migration.
 The archived version-two engine retained unknown project settings in the
 pre-implementation save/reopen check. Future/invalid JSON is preserved until
-**Apply report settings** explicitly replaces it. See the
+**Apply settings** explicitly replaces it. See the
 [project format](../architecture/database-format.md#project-settings-and-measurements)
 and dated [validation evidence](../migration/validation.md) for preservation scope.
 
@@ -345,7 +368,8 @@ and dated [validation evidence](../migration/validation.md) for preservation sco
 Python layout uses standard HTML escaping at output; project strings never become
 HTML, CSS or template source. The fixed layout accepts a validated embedded logo and the bounded plain-text templates. The
 complete generated HTML is limited to 10 MB. The desktop displays it in an iframe
-with an empty sandbox and a restrictive document CSP. Preview is continuous;
+with an empty sandbox and a restrictive document CSP. A preview-only `about:srcdoc`
+base keeps internal links within the iframe without enabling scripts. Preview is continuous;
 PDF provides final page numbers and contents targets.
 
 `report.export` accepts those inputs plus `format` (`html`, `xlsx`, `pdf`), a
@@ -377,17 +401,36 @@ successful preview when WeasyPrint is available.
 
 Exports use the existing
 [export publication boundary](../architecture/database-format.md#working-copies-save-and-recovery).
-Rendering failures remove partial new files and preserve chooser-confirmed
-portal replacements. Ordinary existing paths retain the existing exclusive-create
-policy. A selected project `.eproj` file cannot be an output destination because
+Chooser-confirmed replacement uses a staged sibling file on every platform,
+so rendering failures preserve the previous destination. Requests without
+`replace_selected: true` retain exclusive-create behavior. A selected project `.eproj` file cannot be an output destination because
 its extension does not match any report format.
 
 PDF discovers a trusted `report-renderer/weasyprint[.exe]` beside the interpreter
 or packaged backend, then the interpreter's sibling CLI, then the system PATH.
 It requires `--version` to report WeasyPrint 70 or newer. Requests/project files
 cannot provide an executable path. Missing/older renderers disable PDF while
-HTML and Excel remain available. No native WeasyPrint imports or new runtime
-Python dependencies are introduced.
+HTML and Excel remain available. This fallback describes current failure handling;
+it does not make the renderer optional for distribution.
+
+### Required renderer and bundling policy
+
+WeasyPrint 70 or newer is a required application dependency for PDF reports and
+must be bundled with every supported distribution, including its native libraries.
+Users must not need a separate installation to export PDF. Development setup must
+provide the renderer alongside the backend interpreter or through the system PATH.
+
+On Windows, if bundling the Python package and native libraries is too complex,
+bundle the standalone WeasyPrint executable instead. Keep its supporting files
+intact in `report-renderer/` beside the packaged backend, as expected by the
+existing CLI adapter. The executable route satisfies the same required dependency;
+it is not an optional user-installed add-on.
+
+Packaging is complete only after PDF export succeeds from the installed application
+on a clean target without a separately installed WeasyPrint. Dependency manifests,
+installer resources and offline package inputs must reflect the selected renderer
+packaging route. Cross-platform packaging remains a release gate until verified;
+this policy does not establish that current packages already include the renderer.
 
 The shared managed CLI adapter receives UTF-8 HTML on stdin, permits only data
 URLs, rejects redirects/failed assets, hides its Windows console and kills/reaps
@@ -415,7 +458,7 @@ contents links. Python retains selection, rounding and validation authority.
 KeepAlive retains settings/preview across view changes; document-local memory
 retains them across project-tab switches. Replacing/closing a project clears
 them. A fresh Reports workspace loads the saved definition from the working
-project; an existing tab retains its unapplied composition until Reload report
+project; an existing tab retains its unapplied composition until Reload
 settings is chosen. Preview generation uses the existing shell busy state. Background export
 shows an indeterminate indicator in the report sidebar and a completion notice. Cancellation of the native
 save chooser leaves the composition intact and sends no export request.
@@ -430,8 +473,10 @@ layout. Source files remain untouched. The CLI section chooser uses the initial
 three section kinds; it does not yet expose the full specification editor.
 The cover identifies accepted project data instead of demonstration quantities.
 
-Rendering remains a development experiment: optional Jinja2/WeasyPrint packages
-are not app dependencies, and publication requires a fresh output directory.
+Custom-template rendering remains a development experiment, and prototype
+publication requires a fresh output directory. The application requires Jinja2
+and the bundled WeasyPrint renderer under the
+[renderer policy](#required-renderer-and-bundling-policy).
 The application workflow now has safe export/portal publication for its fixed
 layout. Cancellation, custom template validation and installed Windows renderer
 verification remain gates in the proposal.

@@ -58,6 +58,8 @@ const canExport = computed(
     !reportExporting.value &&
     (format.value !== "pdf" || preview.value.pdf_available),
 );
+// srcdoc otherwise inherits the app URL for fragment navigation.
+const previewHtml = computed(() => preview.value?.html.replace("<head>", '<head><base href="about:srcdoc">'));
 let generation = 0;
 
 async function loadSettings() {
@@ -242,9 +244,9 @@ defineExpose({ exportWorkbook: exportReport, canExport });
                 []
               "
             />
-            <div class="report-settings-actions">
-              <button :disabled="locked" @click="applySettings">Apply report settings</button>
-              <button :disabled="locked" @click="loadSettings">Reload report settings</button>
+            <div class="report-settings-actions" role="group" aria-label="Report settings actions">
+              <button class="button secondary small" :disabled="locked" @click="applySettings">Apply settings</button>
+              <button class="button secondary small" :disabled="locked" @click="loadSettings">Reload settings</button>
             </div>
             <p class="report-hint">
               Apply report settings to the working project, then Save project to keep them in the file. Unapplied
@@ -253,7 +255,9 @@ defineExpose({ exportWorkbook: exportReport, canExport });
           </fieldset>
         </div>
         <div class="report-controls">
-          <button :disabled="locked" @click="generate"><AppIcon name="refresh" />Generate preview</button>
+          <button class="button secondary" :disabled="locked" @click="generate">
+            <AppIcon name="refresh" />Generate preview
+          </button>
           <label
             >Output format
             <select v-model="format" :disabled="locked">
@@ -262,7 +266,9 @@ defineExpose({ exportWorkbook: exportReport, canExport });
               <option value="pdf" :disabled="!preview?.pdf_available">PDF</option>
             </select>
           </label>
-          <button :disabled="!canExport" @click="exportReport"><AppIcon name="file" />Export report…</button>
+          <button class="button primary" :disabled="!canExport" @click="exportReport">
+            <AppIcon name="file" />Export…
+          </button>
           <div v-if="reportExporting" class="export-progress" role="status">
             <progress aria-label="Exporting report" />Exporting report…
           </div>
@@ -275,7 +281,7 @@ defineExpose({ exportWorkbook: exportReport, canExport });
             Estimate total: <strong>{{ formatMoney(preview.document.total) }}</strong
             ><span>Continuous preview · PDF provides final pagination</span>
           </div>
-          <iframe title="Report preview" :srcdoc="preview.html" sandbox="" />
+          <iframe title="Report preview" :srcdoc="previewHtml" sandbox="" />
         </template>
         <p v-else class="report-empty">Choose sections and generate a preview to prepare your report.</p>
       </div>
@@ -304,6 +310,13 @@ defineExpose({ exportWorkbook: exportReport, canExport });
 .export-progress,
 .report-controls > p {
   flex-basis: 100%;
+}
+.report-controls > label {
+  flex: 1;
+  min-inline-size: 0;
+}
+.report-controls select {
+  flex: 1;
 }
 .report-controls label,
 .export-progress {
@@ -389,11 +402,25 @@ summary small {
   padding-block: 6px;
 }
 
+.report-settings-actions > button {
+  flex: 1;
+  min-inline-size: 0;
+  white-space: normal;
+}
 .report-settings-actions {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  inline-size: 100%;
+  gap: 0;
   margin-block: 12px;
+}
+.report-settings-actions > button:first-child {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+.report-settings-actions > button:last-child {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+  margin-inline-start: -1px;
 }
 .report-hint {
   font-size: var(--text-size-small);

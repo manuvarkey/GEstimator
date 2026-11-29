@@ -153,6 +153,9 @@ user/library databases. Their columns are owned by
   The Flatpak Save Copy chooser can confirm replacement of an existing file.
   GEstimator stages the complete copy and preserves the previous file before
   replacement. Direct path requests still require an unused filename.
+- Workbook and report exports stage chooser-confirmed replacements on every
+  platform and replace the destination only after successful rendering. Failed
+  rendering preserves the previous file; unconfirmed paths use exclusive creation.
 - Recovery writes staged snapshots and uses per-copy OS claims to keep active
   documents in other processes from offering/deleting the same recovery copy.
   Recovery includes pending analysis/record drafts; it does not persist undo history.

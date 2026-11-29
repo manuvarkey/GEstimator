@@ -18,6 +18,8 @@ class MeasurementOutput:
     unit: str
     quantity: str
     remarks: str
+    parent_code: str = ""
+    parent_description: str = ""
 
 
 @dataclass(frozen=True)
@@ -65,6 +67,7 @@ def build_measurements(db, schedule, specification):
         for index, quantity in enumerate(item.get_total()):
             key = item.itemnos[index]
             row = linked.get(key)
+            parent = linked.get(row.parent_id) if row and row.parent_id else None
             outputs.append(
                 MeasurementOutput(
                     link_label(item, index),
@@ -73,6 +76,8 @@ def build_measurements(db, schedule, specification):
                     row.unit if row else "",
                     str(quantity),
                     item.item_remarks[index],
+                    parent.code if parent else "",
+                    (parent.description or "") if parent else "",
                 )
             )
         numeric_columns = tuple(i for i, kind in enumerate(item.columntypes) if kind != misc.MEAS_DESC)

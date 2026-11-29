@@ -7,7 +7,7 @@ from .document import ReportDocument
 from .fonts import DEFAULT_FONT, bundled_css
 from .groups import category_groups
 from .html_measurements import measurement_abstract, measurements
-from .html_tables import Heading, Total
+from .html_tables import Anchor, Heading, Total
 from .html_tables import table as _table
 from .html_tables import text as _text
 from .regional import NumberFormat
@@ -39,14 +39,22 @@ a { color:#174e67; } .cover { padding:60px 0; }
 .item-page { break-before:page; }
 .note-page + .note-page { break-before:page; }
 .work-name { font-size:1rem; } .cover .work-name { font-size:1.1rem; }
-.cover-logo { display:block; max-width:48mm; max-height:30mm; margin-bottom:1rem; }
+.cover-logo { display:block; align-self:flex-start; width:auto; height:auto; max-width:48mm; max-height:30mm; margin-bottom:1rem; object-fit:contain; }
 .cover-office { white-space:pre-wrap; }
-.analysis-item td,.analysis-item th { padding:2px 4px; }
+.cover { display:flex; flex-direction:column; min-height:257mm; }
+.cover-identity { margin-top:auto; padding-top:20mm; }
+[data-item-pages="continuous"] .analysis-item + .analysis-item,
+[data-item-pages="continuous"] .measurement-item + .measurement-item { margin-top:12mm; }
+.reference-row { font-style:italic; }
+.analysis-item td,.analysis-item th,
+.measurement-item td,.measurement-item th { padding:2px 4px; }
 .analysis-item p { margin-block:4px; }
 .analysis-parent,.measurement-remarks { font-size:0.9rem; margin-block:4px; }
 .measurement-remarks { white-space:pre-wrap; }
 .measurement-template { font-size:0.85rem; font-weight:normal; color:#4f6070; }
-.measurement-item { margin-block:1rem; }
+.measurement-item { margin:0; }
+.measurement-item .item-heading,.measurement-item .analysis-parent,.measurement-description { white-space:pre-wrap; }
+.measurement-description { margin-block:4px; }
 .table-group th { background:#edf2f5; }
 .total-row th,.total-row td { font-weight:bold; background:#f0f4f6; }
 tfoot { display:table-row-group; }
@@ -69,7 +77,9 @@ th,th.number { background:#e4eef2; overflow-wrap:anywhere; hyphens:auto; } tr { 
   .page-link::after { content:target-counter(attr(href), page); }
   .page-link span { display:none; }
   body { max-width:none; padding:0; }
-  .cover { padding-top:22mm; }
+  .cover { display:block; position:relative; height:257mm; padding:22mm 0 45mm; }
+  .cover:has(.cover-logo) { padding-top:0; }
+  .cover-identity { position:absolute; bottom:0; left:0; padding-top:0; }
 }
 """
 
@@ -103,13 +113,11 @@ def render_html(document: ReportDocument, numbers: NumberFormat = NumberFormat()
         f'<div class="report-footer">{_text(footer_label)} · GEstimator</div>',
         '<header class="cover">',
         f'<img class="cover-logo" src="{_text(spec.logo)}" alt="Office logo">' if spec.logo else "",
-        f'<p>{_text(spec.organization)}</p><p class="cover-office">{_text(spec.office)}</p>'
-        if spec.office
-        else f"<p>{_text(spec.organization)}</p>",
         f"<h1>{_text(spec.title)}</h1>",
         f'<h2 class="work-name">{_text(document.project)}</h2>' if document.project else "",
         f"<p>Reference: {_text(spec.reference)}</p>" if spec.reference else "",
         f"<p>Issued: {_text(spec.issue_date)}</p>" if spec.issue_date else "",
+        f'<div class="cover-identity"><p>{_text(spec.organization)}</p><p class="cover-office">{_text(spec.office)}</p></div>',
         '</header><nav class="section" aria-label="Contents"><h1>Contents</h1><ol class=toc>',
     ]
     for section in sections:
@@ -130,7 +138,9 @@ def render_html(document: ReportDocument, numbers: NumberFormat = NumberFormat()
         )
         if not section.new_page:
             css = "section inline"
-        output.append(f'<section class="{css}" id="{section.id}"><h1>{_text(section.title)}</h1>')
+        item_pages = "separate" if section.each_item_page else "continuous"
+        layout = f' data-item-pages="{item_pages}"' if section.kind in ("analyses", "measurements") else ""
+        output.append(f'<section{layout} class="{css}" id="{section.id}"><h1>{_text(section.title)}</h1>')
         if section.show_name_of_work:
             output.append(f'<p class="work-name">Name of work: {_text(document.project)}</p>')
         output.append(_section_body(document, section, numbers))
@@ -257,7 +267,12 @@ def _fixed_table(document, section, numbers):
         output = []
         for category, items in category_groups(source):
             output.append(Heading(category))
-            output.extend(formatted(rows[i]) for i, _ in items)
+            for i, item in items:
+                values = list(formatted(rows[i]))
+                if section.kind == "schedule":
+                    code_column = next((n for n, col in enumerate(columns) if col.key == "code"), 0)
+                    values[code_column] = Anchor(f"{section.id}:item:{item.id}", values[code_column])
+                output.append(tuple(values))
             subtotal = totals.get(getattr(items[0][1], "category_id", None))
             if subtotal is not None:
                 values = [""] * len(columns)

@@ -2773,3 +2773,97 @@ uses a detached snapshot and gives the PDF renderer 120 seconds.
 
 Windows evidence covers the frozen backend and PDF renderer. Installed desktop
 WebView, packaged distribution and Flatpak portal workflows remain unverified.
+
+## 2026-11-29 — Required bundled PDF renderer policy
+
+Recorded WeasyPrint 70+ as a required, bundled application dependency in the
+report contract, development setup, release gates and roadmap. Windows may bundle
+the standalone executable with its supporting files when Python/native packaging
+is too complex. Removed contradictory optional-dependency language from the report
+proposal and prototype notes. Dependency manifests and distribution packaging
+were not changed; clean-target installed PDF export remains a required release gate.
+
+- `.venv/bin/python -B tools/check_docs.py` passed (40 Markdown files).
+- `git diff --check` passed.
+- Documentation-only change; no application or package tests were run.
+
+## 2026-11-29 — Settings, report layout and export feedback
+
+Aligned estimate settings fields and actions, replaced native logo pickers with
+bounded themed controls, and added themed logo wells and removal buttons. Signature
+Add/Remove, report Apply/Reload and format/Export controls share rows. Section and
+column dragging now shows the insertion edge. New sections show the name of work;
+analyses default to separate item pages. Explicit saved choices remain unchanged.
+
+Report previews keep fragment links inside their sandboxed document. SVG editor
+metadata/doctypes are normalized while active/external content remains rejected.
+Chooser-confirmed exports stage replacements on all platforms and preserve the old
+file on failure. The facing page places organization/office at the bottom left;
+consecutive analyses gain space. Grouped resource tables omit redundant category
+columns. Measurement abstracts retain parent context and omit units on
+quantity-free description rows. Numeric fields align right; output sums and italic
+abstract/schedule references align under the corresponding columns in HTML/PDF
+and Excel. Direct table interaction restores that view's ribbon tools without
+letting automatic focus restoration steal the Databases/MCP ribbon.
+
+- Full Python suite: 297 tests passed. Final focused report suite: 48 passed,
+  including six new regressions for SVG validation, defaults, parent context,
+  aligned measurement references, worksheet links and atomic replacement.
+- `PLAYWRIGHT_PORT=1421 npm run test:e2e`: 131 passed, one optional performance
+  scenario skipped. All 16 report/settings scenarios passed. An initial run
+  exposed ribbon switching during automatic focus restoration; this was corrected
+  before the successful full run. The existing drag test now explicitly drops
+  after its target to match the new before/after insertion behavior.
+- `npm run --prefix modern build`, changed-file quality checks,
+  `tools/check_docs.py` and `git diff --check` passed. Vite's existing large-chunk
+  warning and the inherited NO_COLOR/FORCE_COLOR warning remain visible.
+- Inspected settings/report screenshots in light and dark themes, including
+  narrow report layouts. Rendered NLBH and NNNNNNNN PDFs with WeasyPrint 70.0;
+  Poppler images/text confirmed the cover position, column-aligned totals,
+  italic references, linked page numbers and schedule item labels.
+- Native installed WebView, Windows and packaged-distribution checks were not
+  run. Renderer bundling remains the separately recorded release gate above.
+
+## 2026-11-29 — Measurement descriptions and settings layout follow-up
+
+Measurement details now show linked subitems as well as their parents. The
+measurement abstract prints each shared parent only before its first measured
+subitem. Measurements defaults to hiding the name of work; explicit saved values
+remain unchanged. Measurement captions and linked descriptions accept the same
+word/line limits as the abstract in HTML/PDF and Excel, preserving record values
+and quantities. Analysis/measurement item gaps apply only to continuous layouts;
+separate item pages omit the added margin and Excel spacer rows. The facing-page
+logo retains its natural aspect ratio at the top left, with organization/office
+still at the bottom left.
+
+Notes and signatures share equal-width Add/Remove controls and icons in all
+settings hosts. Explicit inner wrappers space expanded default-heading groups
+reliably. Project settings adds spacing above its content and notes switcher;
+all program-default actions use themed buttons and consistent gaps. Reports uses
+an Add icon beside its dropdown and a joined, full-width Apply/Reload group.
+
+- Full Python suite passed: 299 tests. The focused report suite passed 50 tests,
+  including parent deduplication, complete context and description truncation.
+- The full Chromium run finished with 132 passed, one optional performance skip
+  and one `write after end` error in the busy-preview/project-tab scenario. Its
+  stack points to the test harness writing after backend stdin was ended. The
+  complete report/settings rerun passed all 18 scenarios, including that case;
+  this is targeted rerun evidence, not a clean full-suite result. The harness
+  teardown limitation is recorded in the quality audit.
+- Frontend type/build, changed-file quality checks, documentation checks and
+  `git diff --check` passed. Existing Vite chunk-size and NO_COLOR/FORCE_COLOR
+  warnings remain visible.
+- Inspected settings/action screenshots and continuous/separate-page PDFs with
+  Poppler. Confirmed child context, measurement item gaps and the top-left logo.
+- Native installed WebView, Windows and packaged-distribution checks were not run.
+
+## 2026-11-29 — Compact measurement tables
+
+HTML/PDF measurement detail tables now share analysis tables' compact cell
+padding (2 px vertically, 4 px horizontally). Existing item spacing and page
+break settings still apply.
+
+- All 50 report Python tests and the focused Chromium measurement layout
+  scenario passed. Rendered and inspected the measurement PDF with Poppler.
+- Changed-file quality, documentation and whitespace checks passed. The broader
+  suite results and browser teardown limitation are recorded above.

@@ -133,6 +133,7 @@ const settingsOpen = ref(false);
 const {
   activeView,
   activeTab,
+  activateViewTools,
   measurementEntry,
   inspector,
   visitedViews,
@@ -866,6 +867,8 @@ onBeforeUnmount(() => {
           :ref="(instance) => bindProjectView(view, instance)"
           v-show="activeView === view && !!state?.project_open"
           :active="activeView === view"
+          @pointerdown="activateViewTools(view, $event)"
+          @keydown="activateViewTools(view, $event)"
           :entry-id="view === 'measurement' ? measurementEntry : undefined"
           :view="view"
           :project-open="!!state?.project_open"
@@ -880,7 +883,12 @@ onBeforeUnmount(() => {
           @database="projectDatabasePickers?.show($event)"
           @analysis-rules="showAnalysisRules"
         />
-        <div v-show="activeView === 'analysis'" class="analysis-content">
+        <div
+          v-show="activeView === 'analysis'"
+          class="analysis-content"
+          @pointerdown="activateViewTools('analysis', $event)"
+          @keydown="activateViewTools('analysis', $event)"
+        >
           <div class="draft-headerbar" role="region" aria-label="Analysis draft">
             <strong
               >Rate analysis <span v-if="state?.code" class="code-tag">{{ state.code }}</span></strong

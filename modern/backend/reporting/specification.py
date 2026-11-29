@@ -50,7 +50,7 @@ class Section:
 
     new_page: bool = True
     each_item_page: bool = False
-    show_name_of_work: bool = False
+    show_name_of_work: bool = True
     signoff_blocks: tuple[SignoffBlock, ...] = ()
     signoff_intro: str = ""
     description_lines: int = 0
@@ -97,15 +97,13 @@ class Section:
             raise ValueError("Unsupported report page orientation")
         options = [
             value.get("new_page", kind != "signoff"),
-            value.get("each_item_page", False),
-            value.get("show_name_of_work", False),
+            value.get("each_item_page", kind == "analyses"),
+            value.get("show_name_of_work", kind != "measurements"),
         ]
         if any(type(option) is not bool for option in options):
             raise ValueError("Invalid report pagination option")
         if options[1] and kind not in ("analyses", "measurements"):
             raise ValueError("Per-item pages apply to analyses and measurements")
-        if options[2] and kind not in ("abstract", "schedule"):
-            raise ValueError("Name of work applies to abstract and schedule")
         raw_blocks = value.get("signoff_blocks")
         if raw_blocks not in (None, []) and kind != "signoff":
             raise ValueError("Only signoff sections accept signature blocks")
@@ -122,8 +120,8 @@ class Section:
         limits = (value.get("description_lines", 0), value.get("description_words", 0))
         if any(type(limit) is not int or not 0 <= limit <= maximum for limit, maximum in zip(limits, (50, 500))):
             raise ValueError("Choose up to 50 description lines and 500 description words")
-        if any(limits) and kind != "measurement_abstract":
-            raise ValueError("Description limits apply to the measurement abstract")
+        if any(limits) and kind not in ("measurement_abstract", "measurements"):
+            raise ValueError("Description limits apply to measurements and the measurement abstract")
         return cls(
             identity,
             kind,

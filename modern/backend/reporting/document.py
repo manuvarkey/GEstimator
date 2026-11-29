@@ -27,6 +27,8 @@ class ScheduleRow:
     rate: str
     amount: str | None
     remarks: str
+    parent_code: str = ""
+    parent_description: str = ""
 
 
 @dataclass(frozen=True)
@@ -123,7 +125,7 @@ def _schedule_document(db, revision, specification):
             for item in (parent, *children.get(parent["id"], [])):
                 if item["id"] not in selected_items:
                     continue
-                row = _row(item, identity, name)
+                row = _row(item, identity, name, parent if item["parent"] is not None else None)
                 rows.append(row)
                 if row.amount is not None:
                     amount += Decimal(row.amount)
@@ -146,7 +148,7 @@ def _selection(identities, records, label):
     return selected
 
 
-def _row(item, category_id, category):
+def _row(item, category_id, category, parent=None):
     """Use exactly the schedule view's stored-rate and per-item rounding rules."""
     rate, quantity = item["rate"] or Decimal(0), item["qty"] or Decimal(0)
     return ScheduleRow(
@@ -161,4 +163,6 @@ def _row(item, category_id, category):
         str(rate),
         str(Currency(rate * quantity)) if item["unit"] else None,
         item["remarks"] or "",
+        parent["code"] if parent else "",
+        (parent["description"] or "") if parent else "",
     )

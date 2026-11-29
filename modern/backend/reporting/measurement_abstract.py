@@ -77,3 +77,22 @@ def first_enabled(document, kind):
     return next(
         (section for section in document.specification.sections if section.enabled and section.kind == kind), None
     )
+
+
+def measurement_context(sheet, section):
+    """Describe each linked item once, immediately after its parent context.
+
+    The same bounded description rules apply to captions and schedule context;
+    accepted record values and quantities remain untouched.
+    """
+    seen = set()
+    rows = []
+    for output in sheet.outputs:
+        for code, description, parent in (
+            (output.parent_code, output.parent_description, True),
+            (output.code, output.description, False),
+        ):
+            if code and code not in seen:
+                seen.add(code)
+                rows.append((code, item_description(description, section), parent))
+    return tuple(rows)

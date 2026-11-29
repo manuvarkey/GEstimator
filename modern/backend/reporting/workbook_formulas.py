@@ -82,6 +82,8 @@ class WorkbookLinks:
     resources: dict = field(default_factory=dict)
     analyses: dict = field(default_factory=dict)
     schedule_amounts: dict = field(default_factory=dict)
+    schedule_headings: dict = field(default_factory=dict)
+    schedule_references: list = field(default_factory=list)
     measurement_headings: dict = field(default_factory=dict)
     measurement_quantities: dict = field(default_factory=dict)
     abstract_headings: dict = field(default_factory=dict)
@@ -109,3 +111,6 @@ class WorkbookLinks:
                 quantity.value = "=" + self.measurement_quantities[index, output]
         for cell, code in self.carry:
             cell.hyperlink = "#" + self.abstract_headings[code]
+        for cell, code in self.schedule_references:
+            if code in self.schedule_headings:
+                cell.hyperlink = "#" + self.schedule_headings[code]

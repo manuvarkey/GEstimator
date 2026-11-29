@@ -13,6 +13,13 @@ The app uses Python 3.14, Node.js 22.12 or later with npm, stable Rust and the
 Windows builds use the MSVC toolchain, Visual Studio C++ desktop build tools,
 a Windows SDK and WebView2. Linux needs the Tauri WebKit/GTK development packages.
 Runtime requirements and lock files, not prose version lists, own dependencies.
+WeasyPrint is required for PDF export and must be included in application bundles
+with its native dependencies. Development setup must also install the renderer;
+`requirements-dev.txt` alone does not currently provide it. On Windows, use the
+standalone WeasyPrint executable with its supporting files if Python/native
+packaging is too complex. Follow the canonical
+[renderer and bundling policy](../docs/features/report-documents.md#required-renderer-and-bundling-policy).
+Manifest and bundle integration remain required work until verified.
 
 The GTK interface is preserved on `archive/gtk`; `estimator/` in this checkout
 is the shared headless engine used by the modern backend.

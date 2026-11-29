@@ -9,7 +9,7 @@ MAX_BYTES = 384 * 1024
 SVG_NAMESPACE = "{http://www.w3.org/2000/svg}"
 SVG_ELEMENTS = set(
     """
-svg g defs title desc path rect circle ellipse line polyline polygon text tspan
+svg g defs title desc use image path rect circle ellipse line polyline polygon text tspan
 linearGradient radialGradient stop clipPath mask pattern symbol style
 """.split()
 )
@@ -31,10 +31,25 @@ def _safe_svg(data):
             return False
         for key, value in node.attrib.items():
             name = key.rsplit("}", 1)[-1].lower()
+            embedded_image = (
+                tag == "image"
+                and name == "href"
+                and value.startswith(
+                    (
+                        "data:image/png;base64,",
+                        "data:image/jpeg;base64,",
+                        "data:image/gif;base64,",
+                        "data:image/webp;base64,",
+                    )
+                )
+            )
+            if embedded_image:
+                logo_data(value)
             if (
                 name.startswith("on")
                 or name == "base"
                 or name in ("src", "href")
+                and not embedded_image
                 and not LOCAL_REFERENCE.fullmatch(value)
             ):
                 return False
@@ -44,6 +59,29 @@ def _safe_svg(data):
         if tag == "style" and re.search(r"@|\\|url", URL.sub("", node.text or ""), re.I):
             return False
     return True
+
+
+def _normalize_svg(data):
+    """Discard vector-editor metadata while retaining validated static artwork.
+
+    SVG editors commonly include a public doctype and foreign metadata. Never
+    resolve declarations or entities; the normalized document has neither.
+    """
+    source = data.decode("utf-8-sig")
+    if re.search(r"<!\s*ENTITY|<!DOCTYPE[^>]*\[", source, re.I):
+        return data
+    source = re.sub(r"<!DOCTYPE[^>]*>", "", source, flags=re.I)
+    root = ElementTree.fromstring(source)
+    for parent in root.iter():
+        for child in list(parent):
+            if child.tag == SVG_NAMESPACE + "metadata" or not child.tag.startswith(SVG_NAMESPACE):
+                parent.remove(child)
+        for key in list(parent.attrib):
+            if key.startswith("{") and not key.startswith(
+                ("{http://www.w3.org/XML/1998/namespace}", "{http://www.w3.org/1999/xlink}")
+            ):
+                del parent.attrib[key]
+    return ElementTree.tostring(root, encoding="utf-8")
 
 
 def logo_data(value):
@@ -62,8 +100,12 @@ def logo_data(value):
     try:
         data = base64.b64decode(encoded, validate=True)
         if separator and 0 < len(data) <= MAX_BYTES:
-            if prefix == "data:image/svg+xml;base64" and _safe_svg(data):
-                return value
+            if prefix == "data:image/svg+xml;base64":
+                if _safe_svg(data):
+                    return value
+                normalized = _normalize_svg(data)
+                if len(normalized) <= MAX_BYTES and _safe_svg(normalized):
+                    return prefix + "," + base64.b64encode(normalized).decode("ascii")
             if prefix in signatures and data.startswith(signatures[prefix]):
                 if prefix != "data:image/webp;base64" or data[8:12] == b"WEBP":
                     return value

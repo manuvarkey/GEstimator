@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /** Edit presentation choices; Python validates fields and projects authoritative values. */
-import { computed, ref } from "vue";
+import { computed } from "vue";
+import { useDragReorder } from "../useDragReorder";
 import AppIcon from "./AppIcon.vue";
 import type { ReportColumnKey, ReportSection, ReportSectionKind } from "../reportTypes";
 
@@ -31,7 +32,6 @@ const choices: Partial<Record<ReportSectionKind, Choice[]>> = {
     { key: "tax", title: "Tax %" },
     { key: "discount", title: "Discount %" },
     { key: "reference", title: "Reference" },
-    { key: "category", title: "Category" },
   ],
   resource_usage: [
     ...common,
@@ -46,7 +46,7 @@ const available = computed(() => choices[props.kind] ?? []);
 const ordered = computed(() => {
   const selected = columns.value ?? [];
   return [
-    ...selected.map((key) => available.value.find((choice) => choice.key === key)!),
+    ...selected.flatMap((key) => available.value.filter((choice) => choice.key === key)),
     ...available.value.filter((choice) => !selected.includes(choice.key)),
   ];
 });
@@ -64,7 +64,13 @@ function toggle(key: ReportColumnKey) {
     ? columns.value.filter((value) => value !== key)
     : [...columns.value, key];
 }
-const dragging = ref<ReportColumnKey>();
+const selectedColumns = computed({
+  get: () => columns.value ?? [],
+  set: (value) => {
+    columns.value = value;
+  },
+});
+const reorder = useDragReorder(selectedColumns, (key) => key);
 function move(key: ReportColumnKey, direction: number) {
   if (!columns.value) return;
   const values = [...columns.value];
@@ -74,12 +80,6 @@ function move(key: ReportColumnKey, direction: number) {
   values.splice(index, 1);
   values.splice(target, 0, key);
   columns.value = values;
-}
-function drop(target: ReportColumnKey) {
-  const source = dragging.value;
-  dragging.value = undefined;
-  if (!source || !columns.value || !columns.value.includes(target)) return;
-  move(source, columns.value.indexOf(target) - columns.value.indexOf(source));
 }
 </script>
 
@@ -103,7 +103,13 @@ function drop(target: ReportColumnKey) {
         />Customize columns</label
       >
       <ol v-if="columns !== null" :aria-label="`${label} columns`">
-        <li v-for="choice in ordered" :key="choice.key" @dragover.prevent @drop.prevent="drop(choice.key)">
+        <li
+          v-for="choice in ordered"
+          :key="choice.key"
+          :class="reorder.indicator(choice.key)"
+          @dragover="reorder.over($event, choice.key)"
+          @drop="reorder.drop"
+        >
           <label
             ><input
               type="checkbox"
@@ -120,11 +126,8 @@ function drop(target: ReportColumnKey) {
             title="Drag to reorder; Alt+Up/Down to move"
             :disabled="!columns.includes(choice.key)"
             :draggable="columns.includes(choice.key)"
-            @dragstart="
-              dragging = choice.key;
-              $event.dataTransfer?.setData('text/plain', choice.key);
-            "
-            @dragend="dragging = undefined"
+            @dragstart="reorder.start($event, choice.key)"
+            @dragend="reorder.end"
             @keydown.alt.up.prevent="move(choice.key, -1)"
             @keydown.alt.down.prevent="move(choice.key, 1)"
           >
@@ -163,6 +166,7 @@ ol {
   padding-inline-start: 12px;
 }
 li {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 4px;

@@ -208,10 +208,12 @@ use their template's calculation and display rounding.
 
 Open **Reports** with a project loaded. Enter the report title, organization,
 office, reference and issue date under **Report details**. Select a logo if you
-want it on the facing page. GEstimator embeds the image so it stays available
+want it at the top left of the facing page. Organization and office appear at the bottom left.
+GEstimator embeds the image so it stays available
 when the project moves. The sidebar opens one group at a time. Number badges
 toggle inclusion. Drag section and column handles to reorder them, or focus a
-handle and press Alt+Up/Down. Use **Add page or section** below the list to add
+handle and press Alt+Up/Down. An insertion line shows the drop position.
+Use **Add page or section** below the list to add
 another section.
 
 **Estimate defaults** in Program settings sets the office, logo, report title,
@@ -231,10 +233,13 @@ The cover and linked contents are included automatically. Schedule shows categor
 subtotals and an estimate total. Resources and resource usage are grouped by
 category. The optional **Measurement abstract** lists the contributing
 measurements and total quantity for each linked schedule item. Set a word or
-line limit to shorten descriptions. Enable **Measurements** as well to link
-**Qty B/F** and **Quantity C/o** in both directions. Analyses and measurements
+line limit to shorten descriptions. Measurements has the same limits for its
+captions and linked item descriptions. Parent headings appear once above their
+measured subitems in the abstract, and details include both parent and subitem. Enable **Measurements** as well to link
+**Qty B/F** and **Qty C/o Page No.** in both directions. Analyses and measurements
 link to individual items in the contents. Enable **Print each item on a
-separate page** when needed.
+separate page** when needed; it starts enabled for analyses. **Show name of work**
+starts enabled except in Measurements. Saved choices remain unchanged.
 
 Use **Page and typography** to choose an installed **Report font** and scale
 from 60% to 200%. HTML and PDF embed the default Iosevka font. Excel uses the
@@ -244,7 +249,8 @@ Use a section's **Page orientation** setting to choose landscape. Enable
 **Customize columns** to choose and reorder fields. Keep at least one column.
 
 Use **Generate preview** at the bottom of the sidebar. Review the report, then
-choose an output format and **Export report…**. PDF becomes available after a
+choose an output format and **Export…**. Confirm replacement in the save chooser
+to update an existing export; a failed export preserves the previous file. PDF becomes available after a
 successful preview when WeasyPrint 70 or newer is installed. PDF shows printed
 page numbers, while Excel contents link to worksheets. Excel uses formulas for
 analysis calculations, measurement sums and links between available rate cells.
@@ -253,9 +259,9 @@ working while the report exports. Progress and export errors appear in Reports.
 
 Project data or composition edits make the preview out of date. Generate it
 again before exporting. Apply or discard pending analysis and measurement drafts
-before generating reports. Use **Apply report settings** to accept the
+before generating reports. Use **Apply settings** to accept the
 definition into the working project, then **Save project** to keep it in the
-file. You can undo Apply. **Reload report settings** replaces local composition
+file. You can undo Apply. **Reload settings** replaces local composition
 with the accepted definition or project defaults. The full-project workbook
 export is also available from the Schedule or Resources ribbon.
 

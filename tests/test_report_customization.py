@@ -95,7 +95,7 @@ class ReportCustomization(unittest.TestCase):
         self.assertIn("&lt;Linked sheet&gt;", html)
         self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", html)
         self.assertNotIn("<script>", html)
-        self.assertIn('id="other"><h1>Notes</h1><div class="note-page"><p class="description">Other notes', html)
+        self.assertIn('<div class="note-page"><p class="description">Other notes', html)
         self.assertIn('class="section" id="measurements"', html)
         self.assertIn(">Sl. No.</th>", html)
         self.assertIn("<em>A — Length\nB — Area</em>", html)
@@ -125,7 +125,7 @@ class ReportCustomization(unittest.TestCase):
         for target in ("detail:measurement:0", "billed:item:0", "billed:item:1"):
             self.assertIn(f'href="#{target}"', html)
         self.assertIn("Qty B/F [", html)
-        self.assertIn("Quantity C/o [", html)
+        self.assertIn("Qty C/o Page No.", html)
         self.assertIn("Work …", html)
         self.assertEqual(html.count(">Sl. No.</th>"), 2)
         self.assertNotIn("<script>", html)

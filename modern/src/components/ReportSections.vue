@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /** Reorder stable section instances by handle, or Alt+Arrow on a focused handle. */
 import { computed, ref } from "vue";
+import { useDragReorder } from "../useDragReorder";
 import AppIcon from "./AppIcon.vue";
 import ReportSectionLayout from "./ReportSectionLayout.vue";
 import SignoffEditor from "./SignoffEditor.vue";
@@ -8,7 +9,11 @@ import ReportNotesEditor from "./ReportNotesEditor.vue";
 import type { ReportSection, ReportSectionKind, SignoffBlock } from "../reportTypes";
 const sections = defineModel<ReportSection[]>({ required: true });
 const props = defineProps<{ locked: boolean; defaultSections: ReportSection[]; signoffDefaults: SignoffBlock[] }>();
-const dragging = ref<string>();
+const reorder = useDragReorder(
+  sections,
+  (section) => section.id,
+  () => props.locked,
+);
 const nextKind = ref<ReportSectionKind>("narrative");
 const titles: Record<ReportSectionKind, string> = {
   narrative: "Notes",
@@ -32,11 +37,6 @@ function move(index: number, target: number) {
   next.splice(target, 0, section!);
   sections.value = next;
 }
-function drop(target: number) {
-  const source = sections.value.findIndex((section) => section.id === dragging.value);
-  if (source >= 0) move(source, target);
-  dragging.value = undefined;
-}
 function structuredSignoff() {
   const blocks = defaultByKind.value.get("signoff")?.signoff_blocks ?? props.signoffDefaults;
   return blocks.length ? blocks.map((block) => ({ ...block })) : [{ caption: "Signature", body: "" }];
@@ -53,8 +53,8 @@ function add() {
       title: defaults?.title ?? titles[kind],
       enabled: true,
       new_page: kind !== "signoff",
-      each_item_page: false,
-      show_name_of_work: false,
+      each_item_page: kind === "analyses",
+      show_name_of_work: kind !== "measurements",
       ...(kind === "narrative" ? { body: "" } : {}),
       ...(kind === "signoff"
         ? { signoff_blocks: structuredSignoff(), signoff_intro: defaults?.signoff_intro ?? "" }
@@ -70,7 +70,13 @@ function add() {
       Toggle a numbered badge to include a section. Drag its handle to reorder, or focus the handle and press Alt+↑/↓.
     </p>
     <ol class="report-sections" aria-label="Report sections">
-      <li v-for="(section, index) in sections" :key="section.id" @dragover.prevent @drop.prevent="drop(index)">
+      <li
+        v-for="(section, index) in sections"
+        :key="section.id"
+        :class="reorder.indicator(section.id)"
+        @dragover="reorder.over($event, section.id)"
+        @drop="reorder.drop"
+      >
         <details class="section-settings" name="report-settings">
           <summary>
             <button
@@ -91,11 +97,8 @@ function add() {
               :disabled="locked"
               :aria-label="`Reorder ${label(section.kind)}`"
               title="Drag to reorder; Alt+Up/Down to move"
-              @dragstart="
-                dragging = section.id;
-                $event.dataTransfer?.setData('text/plain', section.id);
-              "
-              @dragend="dragging = undefined"
+              @dragstart="reorder.start($event, section.id)"
+              @dragend="reorder.end"
               @click.stop.prevent
               @keydown.alt.up.prevent="move(index, index - 1)"
               @keydown.alt.down.prevent="move(index, index + 1)"
@@ -132,7 +135,7 @@ function add() {
                 :aria-label="`${label(section.kind)} separate item pages`"
               />Print each item on a separate page</label
             >
-            <label v-if="section.kind === 'abstract' || section.kind === 'schedule'"
+            <label
               ><input
                 v-model="section.show_name_of_work"
                 type="checkbox"
@@ -143,7 +146,7 @@ function add() {
               >Text before signature blocks (Jinja2)
               <textarea v-model="section.signoff_intro" rows="3" maxlength="10000" data-multiline />
             </label>
-            <template v-if="section.kind === 'measurement_abstract'">
+            <template v-if="section.kind === 'measurement_abstract' || section.kind === 'measurements'">
               <label
                 >Maximum description lines (0 for all)
                 <input
@@ -174,11 +177,12 @@ function add() {
               v-model:orientation="section.orientation"
             />
             <button
+              class="button danger small"
               type="button"
               :disabled="locked"
               @click="sections = sections.filter((value) => value.id !== section.id)"
             >
-              Remove section
+              <AppIcon name="trash" />Remove section
             </button>
           </div>
         </details>
@@ -191,7 +195,16 @@ function add() {
             {{ defaultByKind.get(kind)?.title || title }}
           </option>
         </select></label
-      ><button type="button" :disabled="locked || sections.length >= 20" @click="add">Add section</button>
+      ><button
+        class="button secondary small"
+        type="button"
+        aria-label="Add section"
+        title="Add section"
+        :disabled="locked || sections.length >= 20"
+        @click="add"
+      >
+        <AppIcon name="plus" />
+      </button>
     </div>
   </div>
 </template>
@@ -223,6 +236,7 @@ li {
   height: 28px;
   padding: 0;
   color: var(--muted);
+  background: var(--raised);
   border: 1px solid var(--line);
   border-radius: 6px;
 }
@@ -257,6 +271,9 @@ summary small {
 details[open] > summary .chevron {
   transform: rotate(90deg);
 }
+.section-body {
+  padding-block-end: 12px;
+}
 .section-body > label {
   display: grid;
   gap: 4px;
@@ -267,7 +284,19 @@ details[open] > summary .chevron {
   align-items: start;
   gap: 6px;
 }
+.add-section {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  margin-block-start: 12px;
+}
+.add-section > button {
+  flex-shrink: 0;
+  margin-block-end: 8px;
+}
 .add-section label {
+  flex: 1;
+  min-inline-size: 0;
   display: grid;
   gap: 4px;
   margin-block: 8px;

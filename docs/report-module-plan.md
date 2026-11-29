@@ -20,8 +20,10 @@ It supports deterministic demonstration rows or accepted real-project snapshots
 through `--project`. The application now has a Reports workspace for the initial
 abstract/schedule/analysis/resource/usage/signoff sections, fixed-layout preview and HTML/Excel exports,
 plus PDF through an installed WeasyPrint 70+ CLI. Report definitions can be applied to the working project and persisted through
-normal project Save. There is no new application runtime Python dependency. The fixed
-application renderer is independent of the trusted custom-template experiment.
+normal project Save. WeasyPrint is a required, bundled application dependency;
+follow the [renderer policy](features/report-documents.md#required-renderer-and-bundling-policy),
+including the standalone executable fallback for complex Windows packaging.
+The fixed application renderer is independent of the trusted custom-template experiment.
 
 ## Try the prototype
 
@@ -58,8 +60,9 @@ On Windows, extract the official onedir ZIP intact and use its executable:
 
 The CLI route imports Jinja2 and the shared calculation engine, but does not
 import the optional WeasyPrint Python library/native text libraries. The current
-prototype requirements install both renderers for comparison; a production
-Windows backend can omit the WeasyPrint Python package when shipping the CLI.
+prototype requirements install both renderers for comparison. A production
+Windows backend can omit the WeasyPrint Python package when bundling the standalone
+CLI and its supporting files; the renderer itself remains required.
 The managed process receives UTF-8 HTML on stdin and writes into a fresh scratch
 directory. It allows only `data:` resources, disables redirects, fails on asset
 errors, hides its console on Windows and is killed/reaped on timeout. Diagnostics

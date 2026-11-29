@@ -12,7 +12,7 @@ from openpyxl.worksheet.pagebreak import Break
 from .document import ReportDocument
 from .fonts import DEFAULT_FONT
 from .groups import category_groups
-from .measurement_abstract import item_description, measured_items
+from .measurement_abstract import item_description, measured_items, measurement_context
 from .tables import COLUMNS, column_widths, table_values
 from .workbook_formulas import AnalysisFormulas, WorkbookLinks, adjusted_rate, sheet_ref
 from .workbook_formulas import formula as _formula
@@ -87,12 +87,7 @@ def write_workbook(document: ReportDocument, destination):
         start = sheet.max_row + 3 if inline else 1
         _text(sheet, start, 1, section.title).font = Font(bold=True, size=16)
         if not inline:
-            _text(
-                sheet,
-                2,
-                1,
-                document.project if section.show_name_of_work or section.kind not in ("abstract", "schedule") else "",
-            )
+            _text(sheet, 2, 1, document.project if section.show_name_of_work else "")
         link = _text(contents, index + 1, 1, section.title)
         link.hyperlink = f"#'{sheet.title}'!A{start}"
         link.style = "Hyperlink"
@@ -234,7 +229,7 @@ def _write_analyses(document, sheet, section, links):
             sheet.cell(position, 2, Decimal(item.stored_rate)).number_format = "#,##0.00"
             _text(sheet, position, 3, "Calculated analysis rate")
             _formula(sheet, position, 4, f"F{position - 2}")
-            position += 2
+            position += 1 if section.each_item_page else 2
             count += 1
     sheet.print_title_rows = "1:2"
 
@@ -253,9 +248,17 @@ def _write_measurements(document, sheet, section, links):
                 sheet.row_breaks.append(Break(id=position - 1))
             links.measurement_headings.setdefault(index, sheet_ref(sheet, f"A{position}"))
             _text(
-                sheet, position, 1, f"{measurement.number}. {measurement.description or measurement.template}"
+                sheet,
+                position,
+                1,
+                f"{measurement.number}. {item_description(measurement.description, section) or measurement.template}",
             ).font = Font(bold=True, size=10)
             _text(sheet, position + 1, 1, f"{measurement.category} · {measurement.template}")
+            context = measurement_context(measurement, section)
+            for offset, (code, description, _) in enumerate(context, position + 2):
+                _text(sheet, offset, 1, code)
+                _text(sheet, offset, 2, description)
+            position += len(context)
             numeric = tuple(
                 i + 2
                 for i in measurement.numeric_columns
@@ -271,7 +274,15 @@ def _write_measurements(document, sheet, section, links):
                 numeric_format="General",
             )
             records_header = position + 2
+            for row in sheet.iter_rows(min_row=records_header + 1, max_row=records_header + len(records)):
+                for column in measurement.numeric_columns:
+                    row[column + 1].alignment = Alignment(horizontal="right", vertical="top", wrap_text=True)
             position += len(measurement.records) + 4
+            summary_start = position - 1
+            summary_groups = (
+                1 if len(measurement.output_columns) == len(measurement.outputs) else len(measurement.outputs)
+            )
+            position += summary_groups * 3
             if measurement.properties:
                 _table(sheet, ("Property", "Value"), measurement.properties, start_row=position)
                 position += len(measurement.properties) + 2
@@ -279,24 +290,49 @@ def _write_measurements(document, sheet, section, links):
                 sheet,
                 ("Output", "Code", "Description", "Unit", "Quantity", "Remarks"),
                 [
-                    (row.label, row.code, row.description, row.unit, row.quantity, row.remarks)
+                    (
+                        row.label,
+                        row.code,
+                        item_description(row.description, section),
+                        row.unit,
+                        row.quantity,
+                        row.remarks,
+                    )
                     for row in measurement.outputs
                 ],
                 (5,),
                 start_row=position,
             )
             _measurement_totals(sheet, position, records_header, measurement, index, links)
-            for code in dict.fromkeys(
-                output.code for output in measurement.outputs if output.code in links.measured_codes
-            ):
-                cell = _text(sheet, position + len(measurement.outputs) + 1, 2, "Quantity C/o " + code)
-                links.carry.append((cell, code))
-                position += 1
+            _measurement_summary(sheet, summary_start, position, measurement, links)
             links.measurement_sheets.add(sheet)
-            position += len(measurement.outputs) + 3
+            position += len(measurement.outputs) + (1 if section.each_item_page else 3)
             count += 1
     sheet.print_title_rows = "1:2"
     sheet.page_setup.orientation = "portrait"
+
+
+def _measurement_summary(sheet, start, outputs_header, measurement, links):
+    """Align worksheet sums and italic references under each template output."""
+    columns = measurement.output_columns
+    shared = len(columns) == len(measurement.outputs)
+    for index, output in enumerate(measurement.outputs):
+        row = start if shared else start + index * 3
+        column = columns[index] + 2 if shared else len(measurement.columns) + 1
+        _text(sheet, row, 2, "Total" if shared else f"Total · {output.label}").font = Font(bold=True)
+        _formula(sheet, row, column, f"E{outputs_header + index + 1}", "General")
+        for offset, label in ((1, "Qty C/o"), (2, "Item No.")):
+            _text(sheet, row + offset, 2, label).font = Font(italic=True)
+        if output.code in links.measured_codes:
+            cell = _text(sheet, row + 1, column, "[Measurement abstract]")
+            links.carry.append((cell, output.code))
+        item_label = f"[{output.code}]" if len(measurement.outputs) > 1 and output.code else output.code
+        cell = _text(sheet, row + 2, column, item_label)
+        links.schedule_references.append((cell, output.code))
+        for offset in (1, 2):
+            cell = sheet.cell(row + offset, column)
+            cell.font = Font(italic=True)
+            cell.alignment = Alignment(horizontal="right", vertical="top", wrap_text=True)
 
 
 def _write_fixed_table(document, sheet, section, links):
@@ -310,6 +346,10 @@ def _write_fixed_table(document, sheet, section, links):
     )
     column_by_key = {column.key: index for index, column in enumerate(columns, 1)}
     _fixed_formulas(document, sheet, section.kind, column_by_key, links)
+    if section.kind == "schedule":
+        for row_index, item in enumerate(document.schedule, 4):
+            column = column_by_key.get("code", 1)
+            links.schedule_headings.setdefault(item.code, sheet_ref(sheet, f"{get_column_letter(column)}{row_index}"))
     if section.kind not in ("abstract", "schedule"):
         if section.kind in ("resources", "resource_usage"):
             sheet.page_setup.orientation = "portrait"
@@ -434,11 +474,15 @@ def _contribution_column(sheet, header, measurement, component, links):
 def _write_measurement_abstract(document, sheet, section, links):
     """Write brought-forward entries, their worksheet links and formula totals."""
     rows, pending, totals = [], [], []
+    shown_parents = set()
     for category, items in category_groups(measured_items(document)):
         rows.append(("", category, "", ""))
         for _, measured in items:
             item = measured.item
-            rows.append((item.code, item_description(item.description, section), item.unit, ""))
+            if item.parent_code and item.parent_code not in shown_parents:
+                shown_parents.add(item.parent_code)
+                rows.append((item.parent_code, item_description(item.parent_description, section), "", ""))
+            rows.append((item.code, item_description(item.description, section), "", ""))
             links.abstract_headings.setdefault(item.code, sheet_ref(sheet, f"A{len(rows) + 3}"))
             start = len(rows) + 4
             for entry in measured.entries:

@@ -21,6 +21,24 @@ class Total:
 
 
 @dataclass(frozen=True)
+class Reference:
+    """Italic cross-reference cells aligned with the template output columns."""
+
+    values: tuple
+
+
+@dataclass(frozen=True)
+class ItemLink:
+    """A schedule item number, with the same label in screen and printed output."""
+
+    target: str
+    label: str
+
+    def html(self):
+        return f'<a href="#{text(self.target)}">{text(self.label)}</a>'
+
+
+@dataclass(frozen=True)
 class Anchor:
     """A stable destination embedded in a table cell."""
 
@@ -69,14 +87,20 @@ def table(headings, rows, numeric=(), descriptions=(), widths=(), totals=()):
                 f'<tr class="table-group"><th scope="rowgroup" colspan="{len(headings)}">{text(row.label)}</th></tr>'
             )
             continue
-        css = ' class="total-row"' if isinstance(row, Total) else ""
+        css = (
+            ' class="total-row"'
+            if isinstance(row, Total)
+            else ' class="reference-row"'
+            if isinstance(row, Reference)
+            else ""
+        )
         output.append(f"<tr{css}>")
-        if isinstance(row, Total):
+        if isinstance(row, (Total, Reference)):
             row = row.values
         for index, value in enumerate(row):
             css = "number" if index in numeric else "description" if index in descriptions else ""
             output.append(
-                f'<td class="{css}">{value.html() if isinstance(value, (Anchor, PageLink)) else text(value)}</td>'
+                f'<td class="{css}">{value.html() if isinstance(value, (Anchor, PageLink, ItemLink)) else text(value)}</td>'
             )
         output.append("</tr>")
     output.append("</tbody>")

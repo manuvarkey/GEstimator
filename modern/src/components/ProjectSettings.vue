@@ -72,67 +72,69 @@ async function save() {
   >
     <form class="project-settings" @submit.prevent="save">
       <SettingsTabs v-model="section" :tabs="sections" label="Project settings sections" :disabled="saving">
-        <template v-if="section === 'general'">
-          <label class="field"
-            >Project name<input v-model="settings.project_name" data-primary-input autofocus :disabled="saving"
-          /></label>
-          <div class="field-pair">
+        <div class="project-settings-body">
+          <template v-if="section === 'general'">
             <label class="field"
-              >Item code prefix<input v-model="settings.project_item_code" :disabled="saving"
+              >Project name<input v-model="settings.project_name" data-primary-input autofocus :disabled="saving"
             /></label>
-            <label class="field"
-              >Resource code prefix<input v-model="settings.project_resource_code" :disabled="saving"
-            /></label>
-          </div>
-          <div class="field">
-            <div class="notes-heading">
-              <span id="project-notes-label">Database notes</span>
-              <div class="notes-tabs" role="tablist" aria-label="Database notes view">
-                <button
-                  type="button"
-                  role="tab"
-                  :aria-selected="tab === 'write'"
-                  :class="{ active: tab === 'write' }"
-                  @click="tab = 'write'"
-                >
-                  Write
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  :aria-selected="tab === 'preview'"
-                  :class="{ active: tab === 'preview' }"
-                  @click="tab = 'preview'"
-                >
-                  Preview
-                </button>
-              </div>
+            <div class="field-pair">
+              <label class="field"
+                >Item code prefix<input v-model="settings.project_item_code" :disabled="saving"
+              /></label>
+              <label class="field"
+                >Resource code prefix<input v-model="settings.project_resource_code" :disabled="saving"
+              /></label>
             </div>
-            <textarea
-              v-if="tab === 'write'"
-              v-model="settings.project_metadata"
-              class="notes-editor"
-              data-multiline
-              aria-labelledby="project-notes-label"
-              :disabled="saving"
-              placeholder="# Scope&#10;Describe the source, rate basis, revision date and conventions. **Bold**, *italics*, lists and headings are supported."
-            />
-            <div
-              v-else
-              class="notes-preview markdown"
-              aria-labelledby="project-notes-label"
-              v-html="preview || '<p class=&quot;field-hint&quot;>Nothing to preview.</p>'"
-            />
-            <p class="field-hint">
-              Shown to MCP clients with this database. Markdown: # headings, **bold**, *italics*, `code`, - lists, &gt;
-              quotes.
-            </p>
-          </div>
-        </template>
-        <fieldset v-else-if="estimate" :disabled="saving">
-          <legend>Estimate and report fields</legend>
-          <EstimateFieldsEditor v-model="estimate" :defaults="programSettings?.estimate_defaults" label="Project" />
-        </fieldset>
+            <div class="field">
+              <div class="notes-heading">
+                <span id="project-notes-label">Database notes</span>
+                <div class="notes-tabs" role="tablist" aria-label="Database notes view">
+                  <button
+                    type="button"
+                    role="tab"
+                    :aria-selected="tab === 'write'"
+                    :class="{ active: tab === 'write' }"
+                    @click="tab = 'write'"
+                  >
+                    Write
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    :aria-selected="tab === 'preview'"
+                    :class="{ active: tab === 'preview' }"
+                    @click="tab = 'preview'"
+                  >
+                    Preview
+                  </button>
+                </div>
+              </div>
+              <textarea
+                v-if="tab === 'write'"
+                v-model="settings.project_metadata"
+                class="notes-editor"
+                data-multiline
+                aria-labelledby="project-notes-label"
+                :disabled="saving"
+                placeholder="# Scope&#10;Describe the source, rate basis, revision date and conventions. **Bold**, *italics*, lists and headings are supported."
+              />
+              <div
+                v-else
+                class="notes-preview markdown"
+                aria-labelledby="project-notes-label"
+                v-html="preview || '<p class=&quot;field-hint&quot;>Nothing to preview.</p>'"
+              />
+              <p class="field-hint">
+                Shown to MCP clients with this database. Markdown: # headings, **bold**, *italics*, `code`, - lists,
+                &gt; quotes.
+              </p>
+            </div>
+          </template>
+          <fieldset v-else-if="estimate" :disabled="saving">
+            <legend>Estimate and report fields</legend>
+            <EstimateFieldsEditor v-model="estimate" :defaults="programSettings?.estimate_defaults" label="Project" />
+          </fieldset>
+        </div>
       </SettingsTabs>
       <div v-if="error" class="dialog-error" role="alert">{{ error }}</div>
       <div class="dialog-footer">

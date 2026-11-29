@@ -302,3 +302,15 @@ measurement layout owns printable cross-references. The engine continues to
 own accepted quantities and rates. Stored schedule overrides retain their value
 in the workbook. Measurement formula inputs may appear beside the print area
 when an installed template's visible record precision differs from its sum inputs.
+
+## 2026-11-29 browser teardown validation limit
+
+The full Chromium run reported one `write after end` in the report busy-preview
+scenario, with its stack at `workspaceHarness.ts` writing to backend stdin.
+`useWorkspaceHarness` ends that stream in `afterEach` before the page fixture is
+closed, leaving a possible race with late frontend requests. All 18 report cases,
+including the affected scenario, passed on the subsequent focused run. This does
+not establish a clean full-suite result. Follow-up should coordinate page/request
+shutdown before backend teardown while retaining failure artifacts; no application
+behavior was changed to suppress this test error. Actual evidence is in the
+[validation log](migration/validation.md).

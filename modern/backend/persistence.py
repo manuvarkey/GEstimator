@@ -127,7 +127,7 @@ def temporary_sibling(path):
 @contextmanager
 def export_output(destination, replace_selected=False):
     """Publish a chooser-confirmed replacement only after a complete export."""
-    if replace_selected and flatpak_document(destination):
+    if replace_selected:
         staged = temporary_sibling(destination)
         try:
             yield staged

@@ -114,6 +114,13 @@ export function useWorkspaceNavigation(context: NavigationContext) {
     });
   }
 
+  function activateViewTools(view: WorkspaceView, event: Event) {
+    // React to table interaction, not automatic focus restoration after a dialog.
+    const target = event.target;
+    if (!(target instanceof Element) || !target.closest('[role="grid"]') || target.closest('[role="dialog"]')) return;
+    if (activeView.value === view) activeTab.value = view;
+  }
+
   async function switchView(view: RibbonTab) {
     if (view === "analysis" && state.value?.dirty) {
       activeView.value = "analysis";
@@ -161,6 +168,7 @@ export function useWorkspaceNavigation(context: NavigationContext) {
   return {
     activeView,
     activeTab,
+    activateViewTools,
     measurementEntry,
     inspector,
     visitedViews,
