@@ -270,6 +270,8 @@ class Service:
             return reporting.settings.read(self, p)
         if method == "report.settings.apply":
             return reporting.settings.apply(self, p)
+        if method == "report.editor.visual":
+            return reporting.markup.visual_editor(p)
         if method == "report.document":
             return reporting.document(self, p)
         if method == "report.preview":

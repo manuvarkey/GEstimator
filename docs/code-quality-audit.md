@@ -384,7 +384,7 @@ close this review.
 - **Default notes handling:** review program defaults and legacy project fallback,
   new-section defaults, empty versus nonempty legacy notes, explicit saved formats
   and report edit and undo behavior. Confirm that existing author content
-  keeps its intended format and that Markdown is the appropriate new default.
+  keeps its intended format and that rich text fits new reports.
 - **Markdown implementation:** review the custom bounded syntax parser, editing
   controls, field substitution, alignment extension, nested lists/numbering,
   tables, error handling and HTML/PDF/XLSX fidelity. Confirm the supported subset
@@ -424,3 +424,20 @@ file drop stays with the desktop shell. The report editor restores the focused
 handle across a settings refresh when that control still exists. The dated
 [validation](migration/validation.md#report-reordering-2026-11-30) records the
 Windows WebView2 comparison and browser coverage.
+
+
+## 2026-11-30 visual report editing
+
+**Pending owner review.** Review the facing-page and notes toolbar, table cell
+properties and borders, and formatting in report exports. The
+[validation log](migration/validation.md#suneditor-formatting-and-table-controls-2026-11-30)
+records the checks performed.
+
+`ReportHtmlEditor` owns source and visual mode selection. `ReportVisualEditor`
+integrates the locally bundled SunEditor toolbar and only receives HTML prepared
+by the existing backend markup validator. The table adapter removes editor
+wrappers before saving cell and column presentation as standard HTML. Custom
+layout and complex template logic use the source editor. The report's autosave and preview
+boundaries continue to govern authored content. The editor is a separate Vite
+chunk loaded when the visual field mounts. Installed WebView behavior and the
+offline Flatpak build remain outside the Chromium checks.

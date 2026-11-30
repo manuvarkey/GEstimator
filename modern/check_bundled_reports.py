@@ -85,9 +85,18 @@ def check(executable):
                 revision = call("state")["revision"]
                 specification = dict(title="Bundled PDF check", sections=[dict(id="schedule", kind="schedule")])
                 arguments = dict(revision=revision, specification=specification)
+                source = (
+                    "<h1>{{ title }}</h1>"
+                    '<p><span style="color:#174e67;background-color:#fff2ae;font-size:16pt">Report editor check</span></p>'
+                    '<table><tbody><tr><td style="border:2px solid #174e67">Item</td></tr></tbody></table>'
+                    '<hr style="border:0;border-top:1px dashed currentcolor">'
+                )
+                if call("report.editor.visual", dict(source=source)) != source:
+                    raise RuntimeError("Bundled rich text validation is unavailable")
+                specification["facing_template"] = source
                 preview = call("report.preview", arguments)
-                if not preview["pdf_available"] or "data:font/woff2;base64," not in preview["html"]:
-                    raise RuntimeError("Bundled PDF renderer or embedded report fonts are unavailable")
+                if "data:font/woff2;base64," not in preview["html"]:
+                    raise RuntimeError("Bundled report fonts are unavailable")
                 destination = root / "report.pdf"
                 result = call("report.export", dict(**arguments, format="pdf", path=str(destination)))
                 if not destination.read_bytes().startswith(b"%PDF-") or result["warnings"]:

@@ -25,11 +25,12 @@ const props = defineProps<{
 const emit = defineEmits<{ busy: [value: boolean] }>();
 const documentId = activeDocument.value;
 const session = currentBackendSession();
-type ReportMemory = { preview?: ReportPreview; previewSpec: string; format: ReportFormat };
+type ReportMemory = { preview?: ReportPreview; previewSpec: string; format: ReportFormat; settingsExpanded: boolean };
 const memory = recallTabState<ReportMemory>("report");
 const preview = ref<ReportPreview | undefined>(memory?.preview);
 const previewSpec = ref(memory?.previewSpec ?? "");
 const format = ref<ReportFormat>(memory?.format ?? "html");
+const settingsExpanded = ref(memory?.settingsExpanded ?? false);
 const generating = ref(false);
 const previewError = ref("");
 const { specification, defaults, error, warning, replacing, loading, saving, pending, commit, discard } =
@@ -142,6 +143,7 @@ onBeforeUnmount(() => {
     preview: preview.value,
     previewSpec: previewSpec.value,
     format: format.value,
+    settingsExpanded: settingsExpanded.value,
   } satisfies ReportMemory);
 });
 defineExpose({ exportWorkbook: exportReport, canExport, commit, pending });
@@ -155,9 +157,19 @@ defineExpose({ exportWorkbook: exportReport, canExport, commit, pending });
     <p v-if="stale" class="report-status" role="status">
       Preview is out of date. Generate a new preview before exporting.
     </p>
-    <div class="report-body">
+    <div class="report-body" :class="{ 'report-body-wide': settingsExpanded }">
       <aside class="report-settings" aria-label="Report settings">
-        <div class="panel-heading">Report settings</div>
+        <div class="panel-heading report-settings-heading">
+          <span>Report settings</span>
+          <button
+            type="button"
+            class="button secondary small"
+            :aria-pressed="settingsExpanded"
+            @click="settingsExpanded = !settingsExpanded"
+          >
+            {{ settingsExpanded ? "Narrow settings" : "Expand settings" }}
+          </button>
+        </div>
         <div class="report-scroll">
           <fieldset
             v-if="specification"
@@ -190,6 +202,7 @@ defineExpose({ exportWorkbook: exportReport, canExport, commit, pending });
                 <ReportFacingEditor
                   v-model:source="specification.facing_template"
                   v-model:css="specification.facing_css"
+                  :disabled="editingLocked"
                 />
               </div>
             </details>
@@ -330,6 +343,17 @@ defineExpose({ exportWorkbook: exportReport, canExport, commit, pending });
   min-height: 0;
   flex: 1;
 }
+.report-body-wide {
+  grid-template-columns: minmax(340px, min(66%, 760px)) minmax(0, 1fr);
+}
+.report-settings-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  height: auto;
+  min-block-size: 32px;
+  padding-block: 4px;
+}
 .report-settings {
   min-width: 0;
   min-height: 0;
@@ -441,6 +465,10 @@ summary small {
   .report-settings {
     block-size: min(65vh, 520px);
     flex-shrink: 0;
+  }
+  .report-body-wide .report-settings {
+    block-size: 100%;
+    min-block-size: min(65vh, 520px);
   }
   .report-preview {
     min-height: 500px;

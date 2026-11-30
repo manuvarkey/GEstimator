@@ -15,6 +15,7 @@ const reorder = useDragReorder(
   () => props.locked,
 );
 const nextKind = ref<ReportSectionKind>("narrative");
+const openedNotes = ref(new Set<string>());
 const titles: Record<ReportSectionKind, string> = {
   narrative: "Notes",
   abstract: "Abstract of estimate",
@@ -48,12 +49,23 @@ function add() {
       new_page: kind !== "signoff",
       each_item_page: kind === "analyses",
       show_name_of_work: kind !== "measurements",
-      ...(kind === "narrative" ? { body: "", body_format: defaults?.body_format ?? "markdown" } : {}),
+      ...(kind === "narrative" ? { body: "", body_format: defaults?.body_format ?? "html" } : {}),
       ...(kind === "signoff"
         ? { signoff_blocks: structuredSignoff(), signoff_intro: defaults?.signoff_intro ?? "" }
         : {}),
     },
   ];
+}
+
+function openNotes(event: Event, section: ReportSection) {
+  if (section.kind === "narrative" && (event.currentTarget as HTMLDetailsElement).open) {
+    openedNotes.value.add(section.id);
+  }
+}
+
+function remove(section: ReportSection) {
+  openedNotes.value.delete(section.id);
+  sections.value = sections.value.filter((value) => value.id !== section.id);
 }
 </script>
 <template>
@@ -69,7 +81,7 @@ function add() {
         :class="reorder.indicator(section.id)"
         :data-reorder-key="section.id"
       >
-        <details class="section-settings" name="report-settings">
+        <details class="section-settings" name="report-settings" @toggle="openNotes($event, section)">
           <summary>
             <button
               type="button"
@@ -115,7 +127,8 @@ function add() {
                 maxlength="10000"
             /></label>
             <ReportNotesEditor
-              v-if="section.kind === 'narrative'"
+              v-if="section.kind === 'narrative' && openedNotes.has(section.id)"
+              :disabled="locked"
               v-model="section.body"
               v-model:format="section.body_format"
             />
@@ -183,12 +196,7 @@ function add() {
               v-model:columns="section.columns"
               v-model:orientation="section.orientation"
             />
-            <button
-              class="button danger small"
-              type="button"
-              :disabled="locked"
-              @click="sections = sections.filter((value) => value.id !== section.id)"
-            >
+            <button class="button danger small" type="button" :disabled="locked" @click="remove(section)">
               <AppIcon name="trash" />Remove section
             </button>
           </div>

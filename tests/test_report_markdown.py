@@ -143,7 +143,7 @@ Signature
         encoded = json.loads(_encode(doc.specification))
         self.assertEqual(ReportSpec.parse(encoded), doc.specification)
         self.assertEqual(len(doc.narratives[0].pages), 2)
-        self.assertEqual(validate({})["notes_format"], "markdown")
+        self.assertEqual(validate({})["notes_format"], "html")
         self.assertEqual(validate({"notes": "# Existing literal"})["notes_format"], "plain")
         self.assertEqual(
             ReportSpec.parse(dict(sections=[dict(id="n", kind="narrative", body="# Existing literal")]))

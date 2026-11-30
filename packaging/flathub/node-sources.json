@@ -820,6 +820,13 @@
     },
     {
         "type": "file",
+        "url": "https://registry.npmjs.org/suneditor/-/suneditor-3.4.3.tgz",
+        "sha512": "8fdd873b920e363a94985c5bbbcd14d1b9a0ac9d802e6ae9cb725c817122b3ded30c09d84639170597030645ff816ca188ea012e50b592a714c4fd834c8a0817",
+        "dest": "npm-tarballs",
+        "dest-filename": "suneditor-suneditor-3.4.3.tgz"
+    },
+    {
+        "type": "file",
         "url": "https://registry.npmjs.org/tabulator-tables/-/tabulator-tables-6.7.1.tgz",
         "sha512": "e82332d7b5dd7a641a21d83504ea83e4aea7cc5db1a03e3b7913620582412be42b2d68e2eec82e9323e329762b8d17562f06c610d754b2201826b352dd77947f",
         "dest": "npm-tarballs",

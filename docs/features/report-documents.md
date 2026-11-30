@@ -160,8 +160,9 @@ Excel. Where a template has no dedicated output column, remarks use the same
 final column as the output summary.
 
 Each narrative instance owns a bounded Jinja2 template in its section `body`.
-Plain text is the default; explicitly formatted notes use the validated HTML
-subset described [below](#formatted-notes-and-custom-facing-pages). HTML escapes
+Omitted formats in the API mean plain text. New desktop defaults use rich text.
+Formatted notes use the validated presentation subset described
+[below](#formatted-notes-and-custom-facing-pages). HTML escapes
 estimate values, and Excel writes literal cells. External assets are unavailable. Notes
 and measurement settings follow the same project edit and stale-preview behavior
 as other report fields.
@@ -169,6 +170,9 @@ as other report fields.
 ## Report presentation
 
 The report sidebar uses the analysis explorer's panel colors and heading style.
+**Expand settings** widens the editor beside the preview. In narrow windows it
+gives the settings more height above the preview. **Narrow settings** restores
+the compact layout. The choice follows the open project tab.
 Report details, typography and section settings share one accordion. Each section
 keeps its inclusion badge and drag handle in the heading. The section-kind
 dropdown, Add section button and edit status follow the list in the scrollable
@@ -330,13 +334,19 @@ and the Markdown implementation remain [pending owner review](../code-quality-au
 including their default/inheritance behavior and supported syntax.
 
 [`ReportNotesEditor.vue`](../../modern/src/components/ReportNotesEditor.vue) offers
-Markdown, plain text or advanced HTML independently for each notes section.
-New program defaults and newly added notes use Markdown. Program defaults
-and legacy project defaults retain the choice as `notes_format`. Existing nonempty notes
-without a format remain plain text; explicitly saved HTML notes remain HTML.
-Formatting buttons insert editable headings, paragraphs, emphasis, numbered or
-bullet lists, tables and alignment blocks in the selected author format. The optional
-**Insert history-sheet structure** action is available on empty pages only; it
+rich text, Markdown and plain text independently for each notes section. New
+program defaults use rich text. Added notes inherit the configured notes format.
+Program and legacy project defaults retain the choice as `notes_format`.
+Existing nonempty notes without a format remain plain text. Rich text and its
+**Advanced HTML** view store the same HTML source. SunEditor provides headings,
+alignment, numbered and bulleted lists, bold, italic, underline, strikethrough,
+subscript, superscript, font size, text color, highlight, tables and horizontal
+rules. The native cell and table menus expose properties such as border edges,
+style, width and color, cell alignment and fill, and cell merging. Pasted content
+enters as plain text. Custom layouts and advanced template logic use the source
+editors.
+The optional **Insert history-sheet structure** action is available on an empty
+Markdown page or in an empty section, where it selects Markdown. It
 inserts an editable example, with no organization or project facts imposed as
 application defaults. Each HTML page must contain a complete fragment; each
 Markdown page has independent list, table and alignment syntax. **Table without
@@ -383,14 +393,22 @@ in saved definitions; only the immutable snapshot contains resolved presentation
 Excel preserves table-column and block alignment, inline emphasis and list order.
 
 [`ReportFacingEditor.vue`](../../modern/src/components/ReportFacingEditor.vue)
-provides separate HTML and CSS inputs in Reports and in program estimate defaults. The optional starter uses the current estimate fields and logo; empty
-HTML restores the standard cover. These are HTML fragments, not full documents
-or Word templates. Project edits, undo and Save preserve the source.
-The facing template replaces the cover only; contents and report sections remain.
+provides rich text and an **Advanced HTML** view with separate HTML and CSS inputs
+in Reports and program estimate defaults. The visual starter inserts common
+estimate fields. The advanced starter also includes the logo and layout CSS.
+Empty content restores the standard cover. Project edits, undo and Save preserve
+the source. The facing template replaces the cover only.
+
+The editor loads existing HTML through the read-only `report.editor.visual`
+operation. Python uses the existing presentation validator and returns canonical
+markup for the visual subset. Custom markup, CSS and template logic open in
+source mode. Changing views leaves stored source untouched. Preview and export
+resolve fields through the existing report renderer.
 
 [`markup.py`](../../modern/backend/reporting/markup.py) owns validation for
 HTML author input and Markdown-generated presentation. Supported elements are layout containers, paragraphs, headings, emphasis,
-line breaks, rules, nested lists, tables (up to twelve columns, with `colspan`)
+line breaks, rules, nested lists, tables (up to twelve columns, with captions,
+column widths, `colspan` and row-group-bounded `rowspan`)
 and the validated estimate logo. Tags must balance, with valid table/list
 structure, at most 32 nesting levels and 4,000 elements. Only class, validated
 inline style, cell span, ordered-list start and logo image attributes are accepted. Scripts, event
@@ -400,17 +418,19 @@ CSS is literal. Template errors do not change the project or publish output.
 
 CSS accepts element/class descendant or child selectors, scoped to the custom
 facing page. Its property allowlist covers typography, colors, spacing, borders,
-tables, flex layout and static/relative/absolute positioning. At-rules, pseudo
-selectors, functions, URLs, escapes, `!important` and fixed positioning are rejected.
+tables, flex layout and static/relative/absolute positioning. Literal RGB and
+RGBA colors in color and border declarations are normalized to hexadecimal.
+At-rules, pseudo selectors, other CSS functions, URLs, escapes, `!important`
+and fixed positioning are rejected.
 Numeric CSS values are bounded to magnitude 10,000. The report's iframe CSP and
 PDF data-only asset policy remain in force. The canonical property allowlist is
 `PROPERTIES` in `markup.py`; unsupported properties fail rather than disappearing.
 
 HTML and PDF share the validated layout. Excel maps headings, inline emphasis,
-paragraphs, nested lists and merged table cells to literal worksheet values.
-Long blocks continue on subsequent rows, preserving Excel cell/row limits.
-It does not reproduce browser CSS, positioning or template images. The existing
-standard cover and plain notes remain unchanged when custom formatting is absent.
+font size and color, paragraphs, nested lists, rules, and table cell spans,
+fills, alignment and common borders to worksheets. Excel supports highlighting
+whole cells. Per-word highlights appear in HTML and PDF. Long blocks continue
+on subsequent worksheet rows.
 
 Bundled Iosevka Regular/Bold faces and their OFL license live under
 [`estimator/fonts/iosevka`](../../estimator/fonts/iosevka/README.md); the frozen

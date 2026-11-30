@@ -242,10 +242,12 @@ test("reports render measurement templates and editable plain-text notes", async
     .filter({ has: page.getByLabel("Include narrative", { exact: true }) })
     .locator("summary")
     .click();
+  await report.getByLabel("Notes format", { exact: true }).selectOption("plain");
   const notes = report.getByLabel("Notes text", { exact: true });
   await notes.fill("<Notes>\n=Office reference");
   await notes.press("Enter");
   await expect(notes).toHaveValue("<Notes>\n=Office reference\n");
+  await expect(report.getByText("Report edits update the working project.", { exact: false })).toBeVisible();
   await report.getByRole("button", { name: "Generate preview", exact: true }).click();
   const preview = page.frameLocator('iframe[title="Report preview"]');
   await expect(preview.locator("#narrative")).toContainText("<Notes>");
@@ -347,6 +349,7 @@ test("report edits update project history and persist after save and reopen", as
     .filter({ has: page.getByLabel("Include narrative", { exact: true }) })
     .locator("summary")
     .click();
+  await report.getByLabel("Notes format", { exact: true }).selectOption("plain");
   await report.getByLabel("Notes text", { exact: true }).fill("Saved notes\n<Literal>");
   const schedule = report
     .locator(".report-sections > li")
@@ -819,6 +822,7 @@ test("editable history notes and custom facing templates preview, persist and re
   const report = await openReport(page);
   await report.getByLabel("Report title", { exact: true }).fill("History estimate");
   await report.getByText("Custom facing page template", { exact: true }).click();
+  await report.getByRole("button", { name: "Advanced HTML", exact: true }).click();
   await report.getByRole("button", { name: "Start from standard fields", exact: true }).click();
   const facing = report.getByRole("textbox", { name: "Facing page HTML", exact: true });
   await facing.fill(
@@ -832,16 +836,17 @@ test("editable history notes and custom facing templates preview, persist and re
     .locator(".report-sections > li")
     .filter({ has: page.getByRole("button", { name: "Include narrative", exact: true }) });
   await section.locator("summary").click();
-  await expect(section.getByLabel("Notes format", { exact: true })).toHaveValue("markdown");
+  await expect(section.getByLabel("Notes format", { exact: true })).toHaveValue("html");
   await section.getByRole("button", { name: "Insert history-sheet structure", exact: true }).click();
   await expect(section.getByLabel("Notes format", { exact: true })).toHaveValue("markdown");
   const notes = section.getByRole("textbox", { name: "Notes text", exact: true });
-  await expect(notes).toHaveValue(/## HISTORY SHEET/);
+  await expect(notes).toHaveValue(/### Design & Scope/);
   await notes.fill(
     (await notes.inputValue()).replace("Work group", "Electrical services").replace("Provision", "Lighting provision"),
   );
   await notes.press("End");
   await notes.press("Control+End");
+  await notes.press("Enter");
   await section.getByRole("button", { name: "Table without headers", exact: true }).click();
   await expect(notes).toHaveValue(/\| --- \| --- \|\n\| Label \|/);
   const generate = report.getByRole("button", { name: "Generate preview", exact: true });
@@ -850,7 +855,7 @@ test("editable history notes and custom facing templates preview, persist and re
   await expect(preview.locator(".custom-facing h1")).toHaveText("History estimate");
   await expect(preview.locator(".custom-facing h1")).toHaveCSS("text-align", "center");
   await expect(preview.locator("#narrative ol ol li")).toHaveText("Lighting provision");
-  await expect(preview.locator("#narrative table")).toHaveCount(4);
+  await expect(preview.locator("#narrative table")).toHaveCount(2);
   await expect(preview.locator("#narrative table").last().locator("th")).toHaveCount(0);
   await expect(preview.locator("#schedule > h1")).not.toHaveCSS("color", "rgb(0, 0, 128)");
   await report.locator("summary").filter({ hasText: "Report details" }).click();
@@ -865,7 +870,7 @@ test("editable history notes and custom facing templates preview, persist and re
   await expect(report.getByRole("alert")).toHaveCount(0);
   await generate.click();
   await expect(report.getByRole("button", { name: "Export…", exact: true })).toBeEnabled();
-  await preview.locator("#narrative h2").scrollIntoViewIfNeeded();
+  await preview.getByRole("heading", { name: "Design & Scope", exact: true }).scrollIntoViewIfNeeded();
   await page.screenshot({ path: "test-results/report-history-custom-light.png" });
   await page.getByRole("button", { name: "Switch to dark theme" }).click();
   await page.setViewportSize({ width: 700, height: 900 });
@@ -880,4 +885,124 @@ test("editable history notes and custom facing templates preview, persist and re
   await report.getByRole("button", { name: "Export…", exact: true }).click();
   await expect(page.getByText(`Report exported: ${destination}`, { exact: true })).toBeVisible();
   expect((await readFile(destination)).subarray(0, 2).toString()).toBe("PK");
+});
+
+test("rich report editing retains source and provides a wider working area", async ({ page }) => {
+  const report = await openReport(page);
+  const settings = report.getByRole("complementary", { name: "Report settings" });
+  const narrow = await settings.boundingBox();
+  const expand = settings.getByRole("button", { name: "Expand settings", exact: true });
+  await expand.press("Enter");
+  const collapse = settings.getByRole("button", { name: "Narrow settings", exact: true });
+  await expect(collapse).toHaveAttribute("aria-pressed", "true");
+  expect((await settings.boundingBox())!.width).toBeGreaterThan(narrow!.width + 200);
+
+  await report.getByText("Custom facing page template", { exact: true }).click();
+  await report.getByRole("button", { name: "Start from standard fields", exact: true }).click();
+  const facing = report.getByRole("textbox", { name: "Facing page text", exact: true });
+  await expect(facing.locator("h1")).toHaveText("{{ title }}");
+  await facing.fill("Office cover");
+  await facing.press("ControlOrMeta+a");
+  const coverEditor = report.locator(".facing-editor");
+  await coverEditor.getByRole("button", { name: /^Bold/ }).click();
+  await expect(facing.locator("strong, b")).toHaveText("Office cover");
+  await coverEditor.getByRole("button", { name: "Advanced HTML", exact: true }).click();
+  const source = report.getByRole("textbox", { name: "Facing page HTML", exact: true });
+  const html = await source.inputValue();
+  expect(html).toMatch(/<(strong|b)>Office cover<\/(strong|b)>/);
+  await coverEditor.getByRole("button", { name: "Rich text", exact: true }).click();
+  await expect(facing.locator("strong, b")).toHaveText("Office cover");
+  await coverEditor.getByRole("button", { name: "Advanced HTML", exact: true }).click();
+  await expect(source).toHaveValue(html);
+
+  const section = report.locator(".report-sections > li").filter({ has: page.getByLabel("Include narrative") });
+  await section.getByLabel("Include narrative").click();
+  await section.locator("summary").click();
+  await expect(section.getByLabel("Notes format")).toHaveValue("html");
+  const notes = section.getByRole("textbox", { name: "Notes text", exact: true });
+  await notes.fill("Prepared for {{ title }}");
+  await section.getByRole("button", { name: "Add notes page" }).click();
+  await section.getByRole("textbox", { name: "Notes text page 2", exact: true }).fill("Second visual page");
+  await section.getByRole("tab", { name: "Page 1" }).click();
+  await expect(notes).toHaveText("Prepared for {{ title }}");
+
+  await report.getByRole("button", { name: "Generate preview", exact: true }).click();
+  const preview = page.frameLocator('iframe[title="Report preview"]');
+  await expect(preview.locator(".custom-facing strong, .custom-facing b")).toHaveText("Office cover");
+  await expect(preview.locator("#narrative")).toContainText("Prepared for Detailed estimate");
+  await expect(preview.locator("#narrative")).toContainText("Second visual page");
+  await notes.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: "test-results/report-rich-light.png" });
+  await page.getByRole("button", { name: "Switch to dark theme" }).click();
+  await page.setViewportSize({ width: 700, height: 900 });
+  await notes.scrollIntoViewIfNeeded();
+  await expect(notes).toHaveText("Prepared for {{ title }}");
+  await page.screenshot({ path: "test-results/report-rich-dark-narrow.png" });
+  await collapse.click();
+  await expect(expand).toHaveAttribute("aria-pressed", "false");
+});
+
+test("SunEditor typography, tables, and rules survive report preview and reopening", async ({ page }) => {
+  const report = await openReport(page);
+  await report.getByRole("button", { name: "Expand settings", exact: true }).click();
+  await report.getByText("Custom facing page template", { exact: true }).click();
+  const cover = report.locator(".facing-editor");
+  const text = cover.getByRole("textbox", { name: "Facing page text" });
+  const menus = page.locator(".sun-editor-carrier-wrapper");
+  await text.fill("Styled cover");
+  await text.press("ControlOrMeta+a");
+  await cover.getByRole("button", { name: /^Strike/ }).click();
+  await expect(text.locator("del")).toHaveText("Styled cover");
+  await text.press("ControlOrMeta+a");
+  await cover.locator('button[data-command="fontSize"]').click();
+  await menus.getByRole("button", { name: "18pt", exact: true }).click();
+  await expect(text.locator("[style*='font-size:']")).toHaveCSS("font-size", "24px");
+  await text.press("ControlOrMeta+a");
+  await cover.getByRole("button", { name: /^Font color/ }).click();
+  const colors = menus.locator(".se-color-pallet button[data-value^='#']:visible");
+  await colors.first().click();
+  await expect(text.locator("[style*='color:']")).toContainText("Styled cover");
+  await text.press("ControlOrMeta+a");
+  await cover.getByRole("button", { name: /^Background color/ }).click();
+  await colors.last().click();
+  await expect(text.locator("[style*='background-color:']")).toContainText("Styled cover");
+  await text.press("End");
+  await cover.getByRole("button", { name: /^Horizontal line/ }).click();
+  await menus.getByRole("button", { name: "Dashed", exact: true }).click();
+  await expect(text.locator("hr")).toHaveCount(1);
+  await cover.getByRole("button", { name: "Table", exact: true }).click();
+  await menus.locator(".se-controller-table-picker").click({ position: { x: 25, y: 25 } });
+  await expect(text.locator("td")).toHaveCount(4);
+  const cell = text.locator("td").first();
+  await cell.click();
+  await page.keyboard.insertText("Scope item");
+  await page.getByRole("button", { name: "Cell menu", exact: true }).click();
+  await page.locator('button[data-command="openCellProperties"]:visible').click();
+  const properties = page.locator(".se-table-props:visible");
+  await properties.locator('[data-command="props_onborder_style"]').click();
+  await page.getByText("solid", { exact: true }).filter({ visible: true }).click();
+  await properties.getByPlaceholder("Color", { exact: true }).fill("#0c2238");
+  await properties.getByPlaceholder("Width", { exact: true }).fill("2");
+  await properties.getByRole("button", { name: "Submit", exact: true }).click();
+  await expect(cell).toHaveCSS("border-top-color", "rgb(12, 34, 56)");
+
+  await cover.getByRole("button", { name: "Advanced HTML", exact: true }).click();
+  await expect(cover.getByRole("textbox", { name: "Facing page HTML" })).toHaveValue(/<table[^>]*><colgroup>/);
+  await cover.getByRole("button", { name: "Rich text", exact: true }).click();
+  await expect(cell).toHaveText("Scope item");
+  await expect(cell).toHaveCSS("border-top-color", "rgb(12, 34, 56)");
+  await expect(text.locator("hr")).toHaveCSS("border-top-style", "dashed");
+  await text.locator("td").nth(1).click();
+  await page.keyboard.insertText("Cost");
+  await expect(report.getByText("Report edits update the working project.", { exact: false })).toBeVisible();
+  await report.getByRole("button", { name: "Generate preview", exact: true }).click();
+  const preview = page.frameLocator('iframe[title="Report preview"]').locator(".custom-facing");
+  const label = preview.locator("del").filter({ hasText: "Styled cover" });
+  await expect(label).toBeVisible();
+  await expect(label).toHaveCSS("font-size", "24px");
+  await expect(label).toHaveCSS("color", "rgb(239, 68, 68)");
+  await expect(preview.locator("hr")).toHaveCSS("border-top-style", "dashed");
+  await expect(preview.locator("td").first()).toHaveText("Scope item");
+  await expect(preview.locator("td").first()).toHaveCSS("border-top", "2px solid rgb(12, 34, 56)");
+  await expect(preview.locator("td").nth(1)).toHaveText("Cost");
 });

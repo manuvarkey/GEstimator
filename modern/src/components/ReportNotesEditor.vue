@@ -5,6 +5,8 @@ import AppIcon from "./AppIcon.vue";
 import SettingsTabs from "./SettingsTabs.vue";
 import { historyNotesStructure } from "../reportNoteExamples";
 import ReportMarkupEditor from "./ReportMarkupEditor.vue";
+import ReportHtmlEditor from "./ReportHtmlEditor.vue";
+defineProps<{ disabled?: boolean }>();
 const body = defineModel<string>({ default: "" });
 const format = defineModel<"plain" | "html" | "markdown">("format", { default: "plain" });
 const pages = computed(() => body.value.split("\f"));
@@ -38,15 +40,15 @@ function edit(index: number, value: string) {
   <div class="notes-pages">
     <label
       >Notes format<select v-model="format" aria-label="Notes format">
+        <option value="html">Rich text</option>
         <option value="markdown">Markdown</option>
         <option value="plain">Plain text</option>
-        <option value="html">HTML (advanced)</option>
       </select></label
     >
     <button
       class="button secondary small"
       type="button"
-      :disabled="!!pages[index]?.trim()"
+      :disabled="!!pages[index]?.trim() || (format !== 'markdown' && pages.some((page) => page.trim()))"
       @click="
         format = 'markdown';
         edit(index, historyNotesStructure);
@@ -55,9 +57,18 @@ function edit(index: number, value: string) {
       Insert history-sheet structure
     </button>
     <SettingsTabs v-model="selected" :tabs="tabs" label="Notes pages">
+      <ReportHtmlEditor
+        v-if="format === 'html'"
+        :key="index"
+        :disabled="disabled"
+        :model-value="pages[index]"
+        :label="index ? `Notes text page ${index + 1}` : 'Notes text'"
+        :source-label="index ? `Notes HTML page ${index + 1}` : 'Notes HTML'"
+        @update:model-value="edit(index, $event)"
+      />
       <ReportMarkupEditor
-        v-if="format !== 'plain'"
-        :format="format"
+        v-else-if="format === 'markdown'"
+        format="markdown"
         :model-value="pages[index]"
         :label="index ? `Notes text page ${index + 1}` : 'Notes text'"
         @update:model-value="edit(index, $event)"
@@ -83,7 +94,7 @@ function edit(index: number, value: string) {
       </div>
     </SettingsTabs>
     <p class="field-hint">
-      The optional history-sheet structure can be inserted on an empty page and edited freely. Jinja2 fields:
+      Jinja2 fields:
       <code v-pre
         >{{ name_of_work }}, {{ organization }}, {{ office }}, {{ reference }}, {{ issue_date }}, {{ estimate_total }},
         {{ title }}, {{ item_count }}, {{ category_count }}</code

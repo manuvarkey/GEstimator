@@ -6,6 +6,7 @@ import SignoffEditor from "./SignoffEditor.vue";
 import ReportNotesEditor from "./ReportNotesEditor.vue";
 import type { EstimateFields } from "../reportTypes";
 const values = defineModel<EstimateFields>({ required: true });
+defineProps<{ disabled?: boolean }>();
 const fields = [
   { key: "title", label: "Report title" },
   { key: "organization", label: "Organization" },
@@ -32,7 +33,7 @@ const fields = [
       </label>
     </div>
     <ReportLogoEditor v-model="values.logo" label="Program default logo" />
-    <ReportFacingEditor v-model:source="values.facing_template" v-model:css="values.facing_css" />
+    <ReportFacingEditor v-model:source="values.facing_template" v-model:css="values.facing_css" :disabled="disabled" />
     <details>
       <summary>Default block headings</summary>
       <div class="default-group-body">
@@ -49,7 +50,7 @@ const fields = [
     <details>
       <summary>Default notes pages</summary>
       <div class="default-group-body">
-        <ReportNotesEditor v-model="values.notes" v-model:format="values.notes_format" />
+        <ReportNotesEditor v-model="values.notes" v-model:format="values.notes_format" :disabled="disabled" />
       </div>
     </details>
     <details>

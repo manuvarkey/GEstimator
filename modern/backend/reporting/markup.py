@@ -6,49 +6,93 @@ parsing, and assets can reference only the already validated embedded logo.
 
 import re
 from dataclasses import dataclass, field
-from html import escape
+from html import escape, unescape
 from html.parser import HTMLParser
 
 import tinycss2
+from tinycss2.ast import HashToken
+from tinycss2.color3 import parse_color
 
 TAGS = set(
-    "div p span h1 h2 h3 h4 h5 h6 strong b em i u small br hr table thead tbody tfoot tr th td ul ol li img".split()
+    "div p span h1 h2 h3 h4 h5 h6 strong b em i u del s sub sup small br hr "
+    "table caption colgroup col thead tbody tfoot tr th td ul ol li img".split()
 )
-VOID = {"br", "hr", "img"}
+VOID = {"br", "col", "hr", "img"}
+VISUAL_TAGS = TAGS - {"small", "img"}
+VISUAL_STYLES = {
+    "text-align",
+    "text-decoration",
+    "list-style-type",
+    "font-size",
+    "color",
+    "background-color",
+    "vertical-align",
+}
+TABLE_TAGS = {"table", "caption", "colgroup", "col", "thead", "tbody", "tfoot", "tr", "th", "td"}
+TABLE_STYLES = set(
+    "width height float table-layout border border-top border-bottom border-left border-right border-color "
+    "border-style border-width caption-side font-weight font-style".split()
+)
+COLOR_PROPERTIES = {
+    "color",
+    "background-color",
+    "border",
+    "border-color",
+    "border-top",
+    "border-bottom",
+    "border-left",
+    "border-right",
+}
 PROPERTIES = set(
     "color background-color font-family font-size font-weight font-style text-align text-decoration "
     "line-height letter-spacing white-space vertical-align width max-width min-width height min-height max-height "
     "margin margin-top margin-bottom margin-left margin-right padding padding-top padding-bottom padding-left "
-    "padding-right border border-top border-bottom border-left border-right border-collapse border-spacing "
+    "padding-right border border-top border-bottom border-left border-right border-color border-style border-width "
+    "border-collapse border-spacing caption-side float "
     "display flex-direction justify-content align-items gap flex table-layout list-style-type "
     "break-before break-after break-inside position top bottom left right".split()
 )
 
 
 def declarations(source):
-    """Allow ordinary presentation values, excluding URLs, functions and CSS escapes."""
+    """Allow ordinary presentation values and canonicalize RGB colors emitted by the editor."""
     result = []
     for declaration in tinycss2.parse_declaration_list(source, skip_whitespace=True, skip_comments=True):
         if declaration.type != "declaration" or declaration.lower_name not in PROPERTIES or declaration.important:
             raise ValueError("Unsupported template CSS property or declaration")
+        tokens = declaration.value
+        if declaration.lower_name in COLOR_PROPERTIES:
+            tokens = [_color_token(token) for token in tokens]
         if any(
             token.type not in {"ident", "dimension", "number", "percentage", "hash", "whitespace", "literal", "string"}
-            for token in declaration.value
+            for token in tokens
         ):
             raise ValueError("Template CSS cannot load assets or use functions")
         if any(
             abs(getattr(token, "value", 0)) > 10000
-            for token in declaration.value
+            for token in tokens
             if token.type in {"number", "dimension", "percentage"}
         ):
             raise ValueError("Template CSS numbers must be between -10000 and 10000")
-        value = tinycss2.serialize(declaration.value).strip()
+        value = tinycss2.serialize(tokens).strip()
         if not value or any(char in value for char in "<>\\"):
             raise ValueError("Invalid template CSS value")
         if declaration.lower_name == "position" and value not in {"static", "relative", "absolute"}:
             raise ValueError("Template positioning supports static, relative and absolute only")
         result.append(f"{declaration.lower_name}:{value}")
     return ";".join(result)
+
+
+def _color_token(token):
+    """Replace only literal RGB/RGBA functions with equivalent hexadecimal colors."""
+    if token.type != "function" or token.lower_name not in {"rgb", "rgba"}:
+        return token
+    color = parse_color(token)
+    if color is None:
+        return token
+    channels = color[:3] if color.alpha == 1 else color
+    value = "".join(f"{round(max(0, min(1, channel)) * 255):02x}" for channel in channels)
+    return HashToken(token.source_line, token.source_column, value, False)
 
 
 def stylesheet(source):
@@ -81,6 +125,44 @@ class Element:
         return f"<{self.tag}{attrs}>" + ("" if self.tag in VOID else body + f"</{self.tag}>")
 
 
+def table_layout(table):
+    """Map cell spans to column positions, preserving independent widths for unmerged rows."""
+    direct = [child for child in table.children if isinstance(child, Element)]
+    columns = sum(isinstance(col, Element) for child in direct if child.tag == "colgroup" for col in child.children)
+    if columns > 12:
+        raise ValueError("Formatted report tables support up to twelve columns")
+    # Walk direct rows and row groups in document order, including mixed legacy tables.
+    grouped = []
+    for child in direct:
+        if child.tag == "tr":
+            if not grouped or grouped[-1][0] != "tr":
+                grouped.append(("tr", []))
+            grouped[-1][1].append(child)
+        elif child.tag in {"thead", "tbody", "tfoot"}:
+            grouped.append((child.tag, [row for row in child.children if isinstance(row, Element)]))
+
+    layout = []
+    for _, rows in grouped:
+        occupied = [0] * 12
+        for index, row in enumerate(rows):
+            cells, column = [], 0
+            for cell in (child for child in row.children if isinstance(child, Element)):
+                while column < 12 and occupied[column] > index:
+                    column += 1
+                end = column + int(cell.attrs.get("colspan", 1))
+                row_end = index + int(cell.attrs.get("rowspan", 1))
+                if end > 12 or any(expiry > index for expiry in occupied[column:end]):
+                    raise ValueError("Formatted report tables support up to twelve columns with non-overlapping cells")
+                if row_end > len(rows):
+                    raise ValueError("A formatted report cell cannot span beyond its row group")
+                occupied[column:end] = [row_end] * (end - column)
+                cells.append((cell, column, end, row_end - index))
+                column = end
+            width = max((i + 1 for i, expiry in enumerate(occupied) if expiry > index), default=0)
+            layout.append((width, cells))
+    return layout
+
+
 class _Parser(HTMLParser):
     """Reject unsupported markup explicitly instead of silently stripping author work."""
 
@@ -103,10 +185,14 @@ class _Parser(HTMLParser):
             "thead": {"table"},
             "tbody": {"table"},
             "tfoot": {"table"},
+            "caption": {"table"},
+            "colgroup": {"table"},
+            "col": {"colgroup"},
             "li": {"ol", "ul"},
         }
         children = {
-            "table": {"thead", "tbody", "tfoot", "tr"},
+            "table": {"caption", "colgroup", "thead", "tbody", "tfoot", "tr"},
+            "colgroup": {"col"},
             "tr": {"td", "th"},
             "thead": {"tr"},
             "tbody": {"tr"},
@@ -127,6 +213,8 @@ class _Parser(HTMLParser):
             elif key == "start" and tag == "ol" and value.isdecimal() and 1 <= int(value) <= 10000:
                 values[key] = value
             elif key == "colspan" and tag in {"td", "th"} and value.isdecimal() and 1 <= int(value) <= 12:
+                values[key] = value
+            elif key == "rowspan" and tag in {"td", "th"} and value.isdecimal() and 1 <= int(value) <= 4000:
                 values[key] = value
             elif tag == "img" and key == "alt":
                 values[key] = value
@@ -151,18 +239,12 @@ class _Parser(HTMLParser):
     def handle_endtag(self, tag):
         if len(self.stack) == 1 or self.stack[-1].tag != tag:
             raise ValueError("Template HTML tags must be balanced and properly nested")
-        if (
-            tag == "tr"
-            and sum(
-                int(child.attrs.get("colspan", 1)) for child in self.stack[-1].children if isinstance(child, Element)
-            )
-            > 12
-        ):
-            raise ValueError("Formatted report tables support up to twelve columns")
+        if tag == "table":
+            table_layout(self.stack[-1])
         self.stack.pop()
 
     def handle_data(self, data):
-        if data.strip() and self.stack[-1].tag in {"table", "thead", "tbody", "tfoot", "tr", "ul", "ol"}:
+        if data.strip() and self.stack[-1].tag in {"table", "colgroup", "thead", "tbody", "tfoot", "tr", "ul", "ol"}:
             raise ValueError("Place template text inside table cells or list items")
         self.stack[-1].children.append(data)
 
@@ -186,4 +268,37 @@ def parse(source, logo=""):
 def render_html(source, logo=""):
     """Escape text leaves and emit only validated HTML elements and attributes."""
     root = parse(source, logo)
+    return "".join(child.html() if isinstance(child, Element) else escape(child) for child in root.children)
+
+
+def visual_editor(params):
+    """Return canonical, display-safe markup for basic templates, or None for source mode."""
+    source = params.get("source")
+    if not isinstance(source, str) or len(source) > 60000:
+        raise ValueError("Invalid report editor source")
+    # Preserve advanced syntax and encoded braces that would become active
+    # template fields after the browser rewrites the edited HTML.
+    remaining = unescape(re.sub(r"\{\{\s*[a-z_]+\s*\}\}", "", source))
+    if "<!--" in source or any(marker in remaining for marker in ("{%", "{#", "{{")):
+        return None
+    try:
+        root = parse(source)
+    except ValueError:
+        return None
+    pending = list(root.children)
+    while pending:
+        node = pending.pop()
+        if isinstance(node, Element):
+            if node.tag not in VISUAL_TAGS or node.attrs.keys() - {"style", "start", "colspan", "rowspan"}:
+                return None
+            allowed_styles = VISUAL_STYLES
+            if node.tag in TABLE_TAGS:
+                allowed_styles = allowed_styles | TABLE_STYLES
+            elif node.tag == "hr":
+                allowed_styles = allowed_styles | {"border", "border-top"}
+            if any(
+                d.lower_name not in allowed_styles for d in tinycss2.parse_declaration_list(node.attrs.get("style", ""))
+            ):
+                return None
+            pending.extend(node.children)
     return "".join(child.html() if isinstance(child, Element) else escape(child) for child in root.children)

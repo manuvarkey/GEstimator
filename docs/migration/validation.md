@@ -3188,3 +3188,63 @@ preserve the destination.
   successful PDF output, a missing renderer in the export worker, and renderer
   launch failure. Frontend type checking/build, changed-file quality, document
   links and diff checks passed. Vite retained its existing large-chunk warning.
+
+
+## Visual report editing and wider settings (2026-11-30)
+
+SunEditor 3.4.3 supplies the visual toolbar for the facing page and HTML notes.
+Rich text and advanced HTML share the same source. Python prepares previously
+saved basic markup through the report validator. CSS layouts, tables and complex
+template syntax stay in the source editor. New shipped notes use rich text, and
+saved notes retain their format. The sidebar expands beside preview and gives
+the settings more height in narrow windows.
+
+- On Windows, the full Python suite ran 320 tests with two skips. The test
+  process excluded inherited `GIT_CONFIG_*` overrides after those overrides
+  broke a Git subprocess in the first run. The focused Python test covers
+  canonical markup, simple estimate fields, and source-only content.
+- `npm ci --prefix modern`, the production build, changed-file quality checks,
+  documentation link checks and `git diff --check` passed. The separate visual
+  editor chunk is approximately 155 kB gzip. Vite flags it and the main app
+  chunk under its existing size check. The offline Flathub npm source list was
+  regenerated from the lockfile.
+- The frozen Windows backend passed `bundle:backend`, including rich-text
+  preparation, embedded fonts and a real PDF export without a host renderer
+  on PATH. The first smoke run exposed an obsolete `pdf_available` lookup from
+  before on-demand previews. The check now verifies the actual export.
+- The Chromium report scenarios verified visual formatting, toggling HTML
+  source without rewriting it, notes pagination and field substitution,
+  advanced facing CSS, and the expanded layout in light and narrow dark views.
+  The history-sheet test now checks the sample already shipped at branch head.
+  The full Chromium run on port 1425 passed 134 tests with one skip and one
+  failure. The plain-text notes case clicked Generate preview as autosave
+  started. It passed on port 1427 after waiting for the visible autosave
+  completion status. All 20 report cases passed across the two runs.
+- Installed WebView and Flatpak runs were outside this verification.
+
+
+## SunEditor formatting and table controls (2026-11-30)
+
+The facing page and notes use SunEditor's built-in typography, paragraph,
+table and horizontal-rule controls. The editor adapter translates table
+wrappers and rule markers into report HTML. The backend normalizes literal RGB
+colors and validates the table grid before preview or export. Excel maps text
+size, color and emphasis, cell spans, fills, alignment and common borders.
+Per-word highlights are retained in HTML and PDF.
+
+- The full Windows Python suite ran 321 tests with two skips. The report
+  template regression verifies color normalization, inline font attributes,
+  worksheet rule borders, and merged, filled and bordered table cells.
+- The focused Chromium scenario used the native font, color, highlight,
+  rule and table menus. It set a 2 px colored border through Cell properties,
+  reopened the source in the visual editor, edited another cell and checked
+  that the border, rule and text formatting appeared in preview.
+- The full Chromium run with three workers passed 131 tests, including all
+  21 report scenarios. It skipped the optional performance case. Five workspace
+  tests timed out while connecting the engine or switching to the database
+  ribbon. All five passed on single-worker targeted reruns.
+- The production build, changed-file quality checks, documentation links
+  and diff checks passed. Vite retained its large-chunk warning. The lazy
+  editor JavaScript is approximately 189 kB gzip with the additional plugins.
+- The isolated Windows sidecar smoke passed with a styled facing page,
+  embedded fonts and PDF export without a host renderer on PATH.

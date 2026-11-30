@@ -4,7 +4,7 @@ from pathlib import Path
 
 from ..persistence import export_output
 from ..validation import text
-from . import export_jobs, settings
+from . import export_jobs, markup, settings
 from .document import build_document
 from .html import render_html
 from .pdf import find_renderer, render_pdf

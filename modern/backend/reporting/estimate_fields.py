@@ -40,7 +40,7 @@ def defaults():
         signoff_intro="",
         headings=TITLES.copy(),
         notes="",
-        notes_format="markdown",
+        notes_format="html",
         facing_template="",
         facing_css="",
         signoff_blocks=signoff_defaults(),

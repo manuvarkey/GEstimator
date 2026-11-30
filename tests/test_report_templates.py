@@ -12,7 +12,7 @@ from estimator.undo import Stack
 from modern.backend.reporting import ReportSpec, build_document
 from modern.backend.reporting.estimate_fields import default_specification, validate
 from modern.backend.reporting.html import render_html
-from modern.backend.reporting.markup import parse, stylesheet
+from modern.backend.reporting.markup import parse, stylesheet, visual_editor
 from modern.backend.reporting.markup import render_html as markup_html
 from modern.backend.reporting.settings import _encode
 from modern.backend.reporting.workbook import write_workbook
@@ -32,6 +32,57 @@ class ReportTemplates(unittest.TestCase):
 
     def document(self, **spec):
         return build_document(self.db, 1, ReportSpec.parse(spec))
+
+    def test_visual_editor_preserves_fields_and_leaves_advanced_source_in_source_mode(self):
+        basic = '<h1 style="text-align: center;">{{ title }}</h1><p>A &amp; B</p>'
+        self.assertEqual(
+            visual_editor({"source": basic}), '<h1 style="text-align:center">{{ title }}</h1><p>A &amp; B</p>'
+        )
+        for source in (
+            '<div class="identity">Office</div>',
+            '<p style="position:absolute">Office</p>',
+            '<p style="text-align:url(example)">Office</p>',
+            "{% if title %}<p>{{ title }}</p>{% endif %}",
+            "<p>{{ title | upper }}</p>",
+            "<p>&#123;&#123; title &#125;&#125;</p>",
+            '<table class="custom"><tr><td>Office</td></tr></table>',
+            '<p onclick="invalid">Office</p>',
+        ):
+            with self.subTest(source=source):
+                self.assertIsNone(visual_editor({"source": source}))
+
+    def test_visual_table_and_text_styles_round_trip_to_report_formats(self):
+        source = (
+            '<p><del><sub><span style="font-size:18pt;color:rgb(12, 34, 56);'
+            'background-color:rgba(255, 255, 0, 0.5)">Label</span></sub></del><sup>2</sup></p>'
+            '<hr style="border:0;border-top:1px dashed currentcolor">'
+            '<table><caption>Rates</caption><colgroup><col style="width:30%"><col></colgroup>'
+            '<tbody><tr><td rowspan="2" style="border:2px solid rgb(12, 34, 56);'
+            'background-color:#ffee00;vertical-align:middle;text-align:right">Item</td><td>One</td></tr>'
+            "<tr><td>Two</td></tr></tbody></table>"
+        )
+        canonical = visual_editor({"source": source})
+        self.assertIsNotNone(canonical)
+        self.assertIn("color:#0c2238;background-color:#ffff0080", canonical)
+        document = self.document(facing_template=source)
+        self.assertIn(canonical, render_html(document))
+        destination = Path(self.temp.name) / "styled.xlsx"
+        write_workbook(document, destination)
+        workbook = load_workbook(destination, rich_text=True)
+        self.addCleanup(workbook.close)
+        cover = workbook["Cover"]
+        run, exponent = cover["A1"].value
+        self.assertEqual((run.font.strike, run.font.vertAlign, run.font.sz), (True, "subscript", 18))
+        self.assertEqual(run.font.color.rgb, "FF0C2238")
+        self.assertEqual(exponent.font.vertAlign, "superscript")
+        self.assertEqual(cover["A2"].border.bottom.style, "dashed")
+        self.assertEqual(str(cover["A3"].value), "Rates")
+        self.assertIn("A4:F5", str(cover.merged_cells))
+        self.assertEqual(str(cover["G5"].value), "Two")
+        cell = cover["A4"]
+        self.assertEqual((cell.alignment.horizontal, cell.alignment.vertical), ("right", "center"))
+        self.assertEqual(cell.fill.fgColor.rgb, "FFFFEE00")
+        self.assertEqual((cell.border.left.style, cell.border.left.color.rgb), ("medium", "FF0C2238"))
 
     def test_facing_and_notes_escape_fields_keep_structure_and_write_literal_excel(self):
         source = "<h1>{{ title }}</h1><p>{{ name_of_work }}</p><table><tr><th>Cost</th><td>{{ estimate_total }}</td></tr></table>"
@@ -88,6 +139,8 @@ class ReportTemplates(unittest.TestCase):
             "<table><p>lost text</p></table>",
             "<tr><td>x</td></tr>",
             "<table><tr>" + "<td>x</td>" * 13 + "</tr></table>",
+            '<table><tr><td rowspan="2">x</td></tr></table>',
+            '<table><tr><td rowspan="2">x</td></tr><tr><td colspan="12">y</td></tr></table>',
         ):
             with self.subTest(source=source), self.assertRaises(ValueError):
                 markup_html(source)
@@ -121,7 +174,7 @@ class ReportTemplates(unittest.TestCase):
 
         normalized = ReportSpec.parse(json.loads(_encode(spec)))
         self.assertEqual(spec, normalized)
-        self.assertEqual(validate({})["notes_format"], "markdown")
+        self.assertEqual(validate({})["notes_format"], "html")
         self.assertEqual(validate({"notes": "Existing notes"})["notes_format"], "plain")
         with self.assertRaises(ValueError):
             self.document(sections=[dict(id="s", kind="schedule", body_format="html")])

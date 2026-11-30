@@ -213,6 +213,8 @@ GEstimator embeds the image so it stays available
 when the project moves. The sidebar opens one group at a time. Number badges
 toggle inclusion. Drag section and column handles to reorder them, or focus a
 handle and press Alt+Up/Down. An insertion line shows the drop position.
+Choose **Expand settings** for more editing room, then **Narrow settings** to
+return to the compact sidebar.
 Use **Add page or section** below the list to add
 another section.
 
@@ -221,6 +223,15 @@ section headings, notes and signature blocks for new reports. Edit the issue
 date and the rest of the report in **Reports**. Project settings includes an
 **Open Reports** shortcut. If an older project has report defaults of its own,
 Reports uses them when there is no saved report.
+
+Open **Custom facing page template** to design a cover with the rich text
+toolbar. **Start from standard fields** inserts editable estimate placeholders.
+Use the toolbar to change font size or color, highlight text, or insert tables
+and horizontal rules. To format a table cell, click the cell, open **Cell menu**
+and choose **Cell properties** for alignment, fill, and borders.
+For a custom layout, use **Advanced HTML** to edit the HTML and facing-page CSS.
+Notes also support rich text, with Markdown, plain text and advanced HTML
+available for source editing.
 
 Notes and signature blocks have up to six numbered tabs each. You can add a tab
 or remove the selected tab after the first. Notes and the text before signature
