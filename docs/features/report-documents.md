@@ -44,7 +44,7 @@ IDs are local to the current project, so callers must not reuse them across file
 
 The response contains `schema_version`, `revision`, `project`, the normalized
 `specification`, `schedule`, `abstract`, `total`, `analyses`, `resources`,
-`resource_usage`, `measurements`, resolved `narratives` and resolved `facing` HTML. Disabled optional datasets are empty lists. Financial values are decimal
+`resource_usage`, `measurements`, `estimate_subtotal`, `estimate_adjustments`, resolved `narratives` and resolved `facing` HTML. Disabled optional datasets are empty lists. Financial values are decimal
 strings. Schedule rows include stable item/category IDs, parent ID, category,
 code, description, unit, quantity, stored rate, amount and remarks. Parent code
 and description are included for child context in measurement reports. Heading
@@ -54,10 +54,34 @@ Rows use project category and parent/child order. SUB ANALYSIS dependencies are
 excluded from both sections, even if their stored quantity is nonzero. A heading
 is included only when selected; selecting a child does not implicitly select its
 parent. Headings have no amount. Each payable amount uses the engine's
-`Currency(rate * quantity)` rounding, then category and grand totals sum those
-amounts. Stored schedule rates remain authoritative even if analysis results
+`Currency(rate * quantity)` rounding, then the category totals and schedule subtotal sum those amounts. Stored schedule rates remain authoritative even if analysis results
 differ. Categories with no selected payable rows have no abstract row.
 Section visibility/order never changes the shared selected dataset or totals.
+
+### Estimate adjustments
+
+The project can apply an ordered series of analysis operations to its schedule
+subtotal. The starting base and running total both equal the schedule subtotal.
+
+| Operation | Effect |
+| --- | --- |
+| Percentage addition | Add the entered percentage of the current base to the running total. Negative percentages deduct. |
+| Subtotal | Use the running total as the base for subsequent percentages and multipliers. |
+| Multiply | Multiply the current base and use the result as both the base and the running total. |
+| Round | Round the running total using the analysis rounding convention. A later Subtotal uses the rounded amount as its base. |
+
+For example, on a 1,000 subtotal, a 5% contingency adds 50. Insert a
+Subtotal before an 18% tax to apply the tax to 1,050. The adjusted estimate
+total is 1,239. A final percentage row contributes to the total even without
+a following Subtotal.
+
+The Schedule displays the adjusted total across the whole project. For a report
+with an item or category selection, the same operations apply to the selected
+schedule subtotal. Abstract and Schedule report sections show the adjustment
+breakdown when rows exist. Report XLSX and the Schedule workbook export use
+formulas linked to the applicable subtotal. The `estimate_total` template field
+uses the adjusted report total.
+
 
 ## Ownership and preservation
 

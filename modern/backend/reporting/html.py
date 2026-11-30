@@ -2,6 +2,7 @@
 
 from decimal import Decimal
 
+from ..estimate_adjustments import LABELS
 from .datasets import resource_description
 from .document import ReportDocument
 from .fonts import DEFAULT_FONT, bundled_css
@@ -248,12 +249,32 @@ def _analysis_description(row, numbers):
     )
 
 
+def _estimate_breakdown(document, numbers):
+    """Render the schedule base and each accepted operation before the estimate total."""
+    output = [f"<p>Schedule subtotal: {_text(numbers.format(document.estimate_subtotal))}</p>"]
+    output.append(
+        '<table aria-label="Estimate adjustments"><thead><tr>'
+        "<th>Adjustment</th><th>Operation</th><th>Value</th><th>Amount</th>"
+        "</tr></thead><tbody>"
+    )
+    for row in document.estimate_adjustments:
+        label = LABELS[row.kind]
+        value = row.value + ("%" if row.kind == "Weight" else "")
+        output.append(
+            f"<tr><td>{_text(row.description)}</td><td>{label}</td>"
+            f'<td class="number">{_text(value)}</td><td class="number">{_text(numbers.format(row.amount))}</td></tr>'
+        )
+    return "".join(output) + "</tbody></table>"
+
+
 def _section_body(document, section, numbers):
     """Render one dataset without extending the document shell."""
     output = []
     if section.kind in COLUMNS:
         output.append(_fixed_table(document, section, numbers))
         if section.kind in ("abstract", "schedule"):
+            if document.estimate_adjustments:
+                output.append(_estimate_breakdown(document, numbers))
             output.append(f'<p class="total">Estimate total: {_text(numbers.format(document.total))}</p>')
     elif section.kind == "analyses":
         output.append(_analyses(document, section, numbers))

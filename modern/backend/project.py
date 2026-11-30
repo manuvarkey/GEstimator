@@ -9,10 +9,19 @@ from uuid import uuid4
 from estimator import misc
 from estimator.data.schedule import ScheduleItemModel
 
-from . import libraries, library_import, measurements, project_edits, project_reports, project_tables
+from . import (
+    estimate_adjustments,
+    libraries,
+    library_import,
+    measurements,
+    project_edits,
+    project_reports,
+    project_tables,
+)
 from .insertion import keep_sub_analysis_last
 from .persistence import export_output
 from .reporting.estimate_fields import update_project
+from .reporting.workbook import write_estimate_adjustments
 from .validation import text
 
 
@@ -903,7 +912,15 @@ class ProjectEditor:
 
             sheet = misc.Spreadsheet()
             progress("Exporting schedule")
-            self.db.export_sch_spreadsheet(sheet, p.get("break_lines", False))
+            adjustments = estimate_adjustments.load(self.db.get_project_settings())
+            _, breakdown = estimate_adjustments.evaluate(0, adjustments)
+
+            def write_adjustments(worksheet, base_row):
+                write_estimate_adjustments(worksheet, breakdown, base_row, label_column=2, amount_column=6)
+
+            self.db.export_sch_spreadsheet(
+                sheet, p.get("break_lines", False), write_adjustments=write_adjustments if adjustments else None
+            )
             progress("Exporting resources")
             self.db.export_res_spreadsheet(sheet)
             progress("Exporting measurements")

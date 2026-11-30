@@ -3922,6 +3922,30 @@ test("schedule overall estimate total stays visible across search edits and undo
   await expect(total).not.toBeVisible();
 });
 
+test("schedule estimate adjustments chain percentages and support undo", async ({ page }) => {
+  await refinementFixture(page);
+  const total = page.getByRole("status", { name: "Overall estimate total" });
+  await page.getByRole("button", { name: "Estimate adjustments", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Estimate adjustments" });
+  const add = dialog.getByRole("button", { name: "Add adjustment" });
+  await add.click();
+  await dialog.getByRole("group", { name: "Adjustment 1" }).getByLabel("Description").fill("Contingencies");
+  await dialog.getByRole("group", { name: "Adjustment 1" }).getByLabel("Percentage", { exact: true }).fill("20");
+  await add.click();
+  const second = dialog.getByRole("group", { name: "Adjustment 2" });
+  await second.getByRole("combobox", { name: "Operation" }).click();
+  await page.getByRole("listbox").getByRole("option", { name: "Subtotal", exact: true }).click();
+  await add.click();
+  await dialog.getByRole("group", { name: "Adjustment 3" }).getByLabel("Percentage", { exact: true }).fill("10");
+  await dialog.getByRole("button", { name: "Apply adjustments" }).click();
+  await expect(dialog).not.toBeVisible();
+  await expect(total).toContainText("33.00");
+  await page.locator(".titlebar").getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(total).toContainText("25.00");
+  await page.locator(".titlebar").getByRole("button", { name: "Redo", exact: true }).click();
+  await expect(total).toContainText("33.00");
+});
+
 test("keyboard shortcut help groups commands into accessible categories", async ({ page }) => {
   await page.getByRole("button", { name: "Keyboard shortcuts", exact: true }).click();
   const help = page.getByRole("dialog", { name: "Keyboard shortcuts", exact: true });

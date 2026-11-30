@@ -13,6 +13,7 @@ from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.page import PageMargins
 from openpyxl.worksheet.pagebreak import Break
 
+from ..estimate_adjustments import LABELS
 from .document import ReportDocument
 from .fonts import DEFAULT_FONT
 from .groups import category_groups
@@ -385,14 +386,43 @@ def _write_fixed_table(document, sheet, section, links):
     keys = [column.key for column in columns]
     amount_column = max(2, keys.index("amount") + 1) if "amount" in keys else 2
     label_column = 2 if section.kind == "schedule" and section.columns is None else 1
-    _text(sheet, len(rows) + 5, label_column, "Estimate total")
+    _text(
+        sheet, len(rows) + 5, label_column, "Schedule subtotal" if document.estimate_adjustments else "Estimate total"
+    )
     sum_column = column_by_key.get("amount")
     total_row = len(rows) + 5
     if sum_column and rows:
         letter = get_column_letter(sum_column)
         _formula(sheet, total_row, amount_column, f"SUM({letter}4:{letter}{len(rows) + 3})")
     else:
-        sheet.cell(total_row, amount_column, Decimal(document.total)).number_format = "#,##0.00"
+        sheet.cell(
+            total_row, amount_column, Decimal(document.estimate_subtotal or document.total)
+        ).number_format = "#,##0.00"
+
+    if document.estimate_adjustments:
+        write_estimate_adjustments(sheet, document.estimate_adjustments, total_row, label_column, amount_column)
+
+
+def write_estimate_adjustments(sheet, adjustments, base_row, label_column, amount_column):
+    """Seed the analysis formulas from the schedule subtotal cell."""
+    amount_letter = get_column_letter(amount_column)
+    base = f"{amount_letter}{base_row}"
+    factor_column = max(label_column, amount_column) + 1
+    tracker = AnalysisFormulas(
+        previous=base, total=[base], amount_column=amount_letter, factor_column=get_column_letter(factor_column)
+    )
+    for index, row in enumerate(adjustments, base_row + 1):
+        label = LABELS[row.kind]
+        _text(sheet, index, label_column, f"{row.description} ({label})" if row.description else label)
+        if row.value:
+            value = Decimal(row.value)
+            cell = sheet.cell(index, factor_column, value.scaleb(-2) if row.kind == "Weight" else value)
+            if row.kind == "Weight":
+                cell.number_format = "0.############%"
+        _formula(sheet, index, amount_column, tracker.amount(row.kind, index, row.value))
+    total_row = base_row + len(adjustments) + 1
+    _text(sheet, total_row, label_column, "Estimate total")
+    _formula(sheet, total_row, amount_column, f"ROUND({tracker.amount('Subtotal', total_row, '')},2)")
 
 
 def _workbook_links(document, destinations):

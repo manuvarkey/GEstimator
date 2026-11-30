@@ -2,6 +2,7 @@
 
 import json
 
+from .. import estimate_adjustments
 from ..validation import text
 from .logo import logo_data
 from .markup import stylesheet
@@ -160,11 +161,13 @@ def project_settings(db):
 def update_project(db, changes):
     """Validate the whole edit before the existing ProjectEditor transaction writes it."""
     allowed = {"project_name", "project_item_code", "project_resource_code", "project_metadata"}
-    if not isinstance(changes, dict) or set(changes) - allowed:
+    if not isinstance(changes, dict) or set(changes) - allowed - {estimate_adjustments.KEY}:
         raise ValueError("Invalid project setting")
     settings = db.get_project_settings()
     for key, value in changes.items():
-        if key == "project_metadata":
+        if key == estimate_adjustments.KEY:
+            settings[key] = json.dumps(estimate_adjustments.validate(value), ensure_ascii=False)
+        elif key == "project_metadata":
             if not isinstance(value, str) or len(value) > 100000:
                 raise ValueError("Database notes must be text of at most 100,000 characters")
             settings[key] = value

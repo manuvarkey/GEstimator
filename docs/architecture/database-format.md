@@ -191,3 +191,13 @@ report metadata, templates, notes and signoff. Reports reads it when a project
 lacks a saved report definition. New projects use program defaults until a
 report edit creates `project_report_specification`. General project settings,
 ordinary saves and recovery retain the legacy key. See the [report contract](../features/report-documents.md#estimate-defaults-signature-blocks-and-notes-templates).
+
+
+### Estimate adjustment rows
+
+`project_estimate_adjustments` is an optional JSON array in ProjectTable. Each
+row stores its operation kind, description and normalized numeric value as
+text. Calculated amounts are derived on read. An absent key means an empty
+sequence and requires no migration. Schedule edits to this setting use the
+existing revision check and project undo/redo transaction. See the
+[estimate adjustment contract](../features/report-documents.md#estimate-adjustments).

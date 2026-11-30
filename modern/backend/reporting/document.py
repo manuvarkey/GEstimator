@@ -6,6 +6,8 @@ from decimal import Decimal
 from estimator import misc
 from estimator.data.schedule import Currency
 
+from .. import estimate_adjustments
+from ..estimate_adjustments import Adjustment
 from .datasets import Analysis, ResourceRow, UsageRow, build_datasets
 from .measurements import MeasurementSheet, build_measurements
 from .narrative import Narrative, build_facing, build_narratives
@@ -57,6 +59,8 @@ class ReportDocument:
 
     narratives: tuple[Narrative, ...] = ()
     facing: str = ""
+    estimate_subtotal: str = ""
+    estimate_adjustments: tuple[Adjustment, ...] = ()
 
     def to_dict(self):
         """Return independent JSON-compatible containers and decimal strings."""
@@ -101,7 +105,8 @@ def _schedule_document(db, revision, specification):
     with db.database.atomic():
         categories = list(db.ScheduleCategoryTable.select().order_by(db.ScheduleCategoryTable.order).dicts())
         items = list(db.ScheduleTable.select().order_by(db.ScheduleTable.order, db.ScheduleTable.suborder).dicts())
-        project = db.get_project_settings().get("project_name", "")
+        settings = db.get_project_settings()
+        project = settings.get("project_name", "")
     selected_items = _selection(specification.item_ids, items, "schedule item")
     selected_categories = _selection(specification.category_ids, categories, "category")
     roots = {}
@@ -134,8 +139,18 @@ def _schedule_document(db, revision, specification):
         if count:
             totals.append(CategoryTotal(str(identity), name, str(Currency(amount))))
     # Step 3: freeze primitives so later project/draft edits cannot alter a preview.
-    total = Currency(sum((Decimal(row.amount) for row in totals), Decimal(0)))
-    return ReportDocument(revision, project, specification, tuple(rows), tuple(totals), str(total))
+    subtotal = Currency(sum((Decimal(row.amount) for row in totals), Decimal(0)))
+    total, adjustments = estimate_adjustments.evaluate(subtotal, estimate_adjustments.load(settings))
+    return ReportDocument(
+        revision,
+        project,
+        specification,
+        tuple(rows),
+        tuple(totals),
+        total,
+        estimate_subtotal=str(subtotal),
+        estimate_adjustments=adjustments,
+    )
 
 
 def _selection(identities, records, label):

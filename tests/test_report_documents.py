@@ -8,10 +8,14 @@ from dataclasses import FrozenInstanceError
 from decimal import Decimal
 from pathlib import Path
 
+from openpyxl import load_workbook
+
 from estimator import misc
 from estimator.data.schedule import ScheduleDatabase, ScheduleItemModel
 from estimator.undo import Stack
 from modern.backend.reporting import ReportSpec, build_document
+from modern.backend.reporting.html import render_html
+from modern.backend.reporting.workbook import write_workbook
 from modern.backend.service import Service
 
 
@@ -87,6 +91,74 @@ class ReportDocuments(unittest.TestCase):
         self.assertEqual(result["total"], view["grand_total"])
         self.assertEqual(before, self.state())
         json.dumps(result, allow_nan=False)
+
+    def test_estimate_adjustments_chain_round_trip_and_exports(self):
+        service = self.service
+        rows = [
+            dict(kind="Weight", description="Contingencies", value="20/2"),
+            dict(kind="Weight", description="Discount", value="-5"),
+            dict(kind="Subtotal", description="Before tax", value=""),
+            dict(kind="Weight", description="<Tax>", value="20"),
+            dict(kind="Subtotal", description="With tax", value=""),
+            dict(kind="Multiply", description="Multiplier", value="2"),
+            dict(kind="Round", description="Rounded", value="0"),
+        ]
+
+        def edit(operations):
+            return service.call(
+                "project.settings.edit",
+                dict(revision=service.revision, settings=dict(project_estimate_adjustments=operations)),
+            )
+
+        edit(rows)
+        view = service.call("schedule.editor.state", {})
+        report = self.report()
+        self.assertEqual(view["estimate_subtotal"], "14.28")
+        self.assertEqual(view["grand_total"], "36.00")
+        self.assertEqual(view["estimate_adjustments"], report["estimate_adjustments"])
+        self.assertEqual(report["total"], "36.00")
+        self.assertEqual(
+            [row["amount"] for row in report["estimate_adjustments"]],
+            ["1.43", "-0.71", "15.00", "3.00", "18.00", "36.00", "36"],
+        )
+        self.assertEqual(self.report(dict(item_ids=[self.identity("C")]))["total"], "36.00")
+        self.assertEqual(self.report(dict(item_ids=[]))["total"], "0.00")
+        with self.assertRaises(ValueError):
+            edit([*rows, dict(kind="Multiply", description="", value="1/0")])
+        self.assertEqual(self.report()["estimate_adjustments"], report["estimate_adjustments"])
+
+        document = build_document(service.db, service.revision, ReportSpec.parse({}))
+        rendered = render_html(document)
+        self.assertIn("&lt;Tax&gt;", rendered)
+        self.assertIn("Estimate total: 36.00", rendered)
+        output = Path(self.temp.name) / "adjustments.xlsx"
+        write_workbook(document, output)
+        workbook = load_workbook(output)
+        abstract = workbook["Abstract of estimate"]
+        amounts = {label.value: amount.value for label, amount in abstract.iter_rows(min_col=1, max_col=2)}
+        self.assertEqual(amounts["Schedule subtotal"], "=SUM(B4:B5)")
+        self.assertEqual(amounts["Contingencies (Percentage addition)"], "=ROUND(C8*B7,2)")
+        self.assertEqual(amounts["Estimate total"], "=ROUND(B14,2)")
+        workbook.close()
+
+        legacy = Path(self.temp.name) / "schedule.xlsx"
+        service.call("project.export_xlsx", dict(path=str(legacy)))
+        workbook = load_workbook(legacy)
+        schedule = workbook["Schedule"]
+        self.assertTrue(any(cell.value == "Estimate total" for cell in schedule["B"]))
+        base = next(cell.row for cell in schedule["B"] if cell.value == "Schedule subtotal")
+        dependency = next(cell.row for cell in schedule["A"] if cell.value == "D")
+        self.assertNotIn(f"F{dependency}", schedule[f"F{base}"].value)
+        workbook.close()
+
+        service.call("project.undo", dict(revision=service.revision))
+        self.assertEqual(self.report()["total"], "14.28")
+        service.call("project.redo", dict(revision=service.revision))
+        self.assertEqual(self.report()["total"], "36.00")
+        destination = Path(self.temp.name) / "round-trip.eproj"
+        service.call("project.save_copy", dict(path=str(destination)))
+        service.call("project.open", dict(path=str(destination)))
+        self.assertEqual(self.report()["estimate_adjustments"], report["estimate_adjustments"])
 
     def test_selection_intersection_order_and_empty_selection(self):
         work = self.service.db.ScheduleCategoryTable.get(description="Work")

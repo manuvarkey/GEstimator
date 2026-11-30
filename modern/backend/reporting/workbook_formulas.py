@@ -18,10 +18,13 @@ class AnalysisFormulas:
     previous: str = "0"
     total: list[str] = field(default_factory=list)
     resource_start: int = 0
+    amount_column: str = "F"
+    factor_column: str = "D"
 
     def amount(self, kind, row, factor):
         """Translate each flat analysis step using the same accumulator rules as the engine."""
-        address = f"F{row}"
+        address = f"{self.amount_column}{row}"
+        factor_address = f"{self.factor_column}{row}"
         if kind == "Group":
             self.resource_start = row + 1
             return None
@@ -36,7 +39,7 @@ class AnalysisFormulas:
             self.previous, self.total = address, [address]
             return formula
         if kind in ("Weight", "Multiply"):
-            formula = f"ROUND(D{row}*{self.previous},2)"
+            formula = f"ROUND({factor_address}*{self.previous},2)"
             if kind == "Multiply":
                 self.previous, self.total = address, [address]
             else:
@@ -52,7 +55,7 @@ class AnalysisFormulas:
             if interval:
                 step = Decimal(interval).scaleb(-precision)
                 return f"ROUND(ROUND(({total})/({step}),0)*({step}),{precision})"
-            return f"ROUND({total},D{row})"
+            return f"ROUND({total},{factor_address})"
         raise ValueError("Unknown report analysis row")
 
     def _sum(self):

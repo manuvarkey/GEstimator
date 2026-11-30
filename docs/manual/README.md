@@ -119,6 +119,13 @@ GEstimator copies each item with its rate analysis, the resources the analysis u
 - **Renumber schedule…** renumbers item codes in order; **Row colour** highlights rows; **Rate discrepancies** lists items whose stored rate differs from their analysis.
 
 The **Overall estimate total** below the table always covers the whole project, whatever the search or filter shows.
+Open **Estimate adjustments** next to it to add percentage components, subtotals,
+multipliers and rounding in calculation order. Enter `5` for a 5% addition. To
+calculate another percentage on a total that includes earlier additions, insert
+a **Subtotal** first. Select **Apply adjustments** to update the working project,
+then save the project to keep the changes. See the
+[operation rules and example](../features/report-documents.md#estimate-adjustments).
+
 
 ## 5. Check and edit rate analyses
 

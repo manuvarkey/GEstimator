@@ -3290,3 +3290,20 @@ while connecting the calculation engine. The test passed on rerun.
 
 The number badge follow-up adds an accent fill and border for included
 sections. The focused light and dark theme test and formatting checks passed.
+
+## Estimate adjustments (2026-11-30)
+
+- The full Python suite passed all 315 tests. The adjustment regression covers
+  chained percentages and subtotals, multiplication, rounding, invalid input,
+  undo/redo, save/reopen, and the report and Schedule workbook exports.
+- The production Vue build and changed-file quality checks passed. Vite
+  retained its chunk-size warning. Chromium passed 137 workflows with the
+  opt-in performance profile skipped. The browser suite used the Python bridge.
+- The shared accumulator produced matching analysis rows and rates for 3,208
+  DSR2023 and 2,124 DSREM2025 analyses compared with the branch baseline.
+  Schedule and report totals agreed on all three bundled databases, including
+  DSR2025HORTI, which has no analyses.
+- Headless LibreOffice recalculated a 14.28 schedule subtotal to an adjusted
+  estimate total of 36.00 in the report Abstract and Schedule worksheets and
+  the Schedule workbook export. Installed native WebView testing was outside
+  this run.

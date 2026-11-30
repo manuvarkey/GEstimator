@@ -175,6 +175,8 @@ export function useProjectGrid(context: ProjectGridContext) {
           redo: next.redo,
           enrichment: next.enrichment,
           grand_total: next.grand_total,
+          estimate_subtotal: next.estimate_subtotal,
+          estimate_adjustments: next.estimate_adjustments,
         });
         await mainTable.value?.patchRows(next.updates);
       } else state.value = next;

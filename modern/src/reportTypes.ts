@@ -1,3 +1,5 @@
+import type { EstimateAdjustment } from "./projectViewTypes";
+
 export interface SignoffBlock {
   caption: string;
   body: string;
@@ -96,6 +98,8 @@ export interface ReportDocument {
     remarks: string;
   }[];
   abstract: { category_id: string; category: string; amount: string }[];
+  estimate_subtotal: string;
+  estimate_adjustments: EstimateAdjustment[];
   total: string;
   narratives: { id: string; pages: string[] }[];
   facing: string;
