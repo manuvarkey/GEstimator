@@ -15,21 +15,6 @@ function visualStarter() {
 <p>{{ organization }}</p>
 <p>{{ office }}</p>`;
 }
-
-function sourceStarter() {
-  source.value = `<div class="facing">
-  {% if logo %}<img src="{{ logo }}" alt="Office logo">{% endif %}
-  <h1>{{ title }}</h1>
-  <h2>{{ name_of_work }}</h2>
-  {% if reference %}<p>Reference: {{ reference }}</p>{% endif %}
-  {% if issue_date %}<p>Issued: {{ issue_date }}</p>{% endif %}
-  <div class="identity"><p>{{ organization }}</p><p>{{ office }}</p></div>
-</div>`;
-  css.value = `.facing { position:relative; height:250mm; padding-top:1px; }
-img { max-width:48mm; max-height:30mm; }
-h1 { margin-top:20mm; }
-.identity { position:absolute; bottom:0; left:0; }`;
-}
 </script>
 <template>
   <details class="facing-editor" @toggle="open = ($event.currentTarget as HTMLDetailsElement).open">
@@ -53,21 +38,12 @@ h1 { margin-top:20mm; }
             Start from standard fields
           </button>
         </template>
-        <template #source-actions>
-          <button
-            class="button secondary small"
-            type="button"
-            :disabled="disabled || !!source || !!css"
-            @click="sourceStarter"
-          >
-            Start from standard fields
-          </button>
-        </template>
         <template #source-options>
           <label
             >Facing page CSS<textarea
               v-model="css"
               aria-label="Facing page CSS"
+              :disabled="disabled"
               rows="8"
               maxlength="10000"
               data-multiline

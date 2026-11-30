@@ -97,7 +97,12 @@ class Section:
         if body and kind != "narrative":
             raise ValueError("Only narrative sections accept body text")
         body_format = value.get("body_format", "plain")
-        if body_format not in ("plain", "html", "markdown") or (body_format != "plain" and kind != "narrative"):
+        if kind == "narrative":
+            # A missing marker on a populated older section means literal text.
+            if body_format != "html" and (body or body_format != "plain"):
+                raise ValueError("Report notes require HTML")
+            body_format = "html"
+        elif body_format != "plain":
             raise ValueError("Formatted body text applies only to notes")
         columns = parse_columns(kind, value.get("columns"))
         orientation = value.get("orientation", "auto")

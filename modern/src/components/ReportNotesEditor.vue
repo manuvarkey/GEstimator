@@ -1,14 +1,12 @@
 <script setup lang="ts">
-/** Author one to six notes pages as Markdown, plain text or validated presentation HTML. */
+/** Author one to six notes pages using the shared rich-text editor. */
 import { computed, ref, watch } from "vue";
 import AppIcon from "./AppIcon.vue";
 import SettingsTabs from "./SettingsTabs.vue";
 import { historyNotesStructure } from "../reportNoteExamples";
-import ReportMarkupEditor from "./ReportMarkupEditor.vue";
 import ReportHtmlEditor from "./ReportHtmlEditor.vue";
 defineProps<{ disabled?: boolean }>();
 const body = defineModel<string>({ default: "" });
-const format = defineModel<"plain" | "html" | "markdown">("format", { default: "plain" });
 const pages = computed(() => body.value.split("\f"));
 const selected = ref("0");
 const index = computed(() => Number(selected.value));
@@ -38,57 +36,31 @@ function edit(index: number, value: string) {
 </script>
 <template>
   <div class="notes-pages">
-    <label
-      >Notes format<select v-model="format" aria-label="Notes format">
-        <option value="html">Rich text</option>
-        <option value="markdown">Markdown</option>
-        <option value="plain">Plain text</option>
-      </select></label
-    >
-    <button
-      class="button secondary small"
-      type="button"
-      :disabled="!!pages[index]?.trim() || (format !== 'markdown' && pages.some((page) => page.trim()))"
-      @click="
-        format = 'markdown';
-        edit(index, historyNotesStructure);
-      "
-    >
-      Insert history-sheet structure
-    </button>
     <SettingsTabs v-model="selected" :tabs="tabs" label="Notes pages">
       <ReportHtmlEditor
-        v-if="format === 'html'"
         :key="index"
         :disabled="disabled"
         :model-value="pages[index]"
         :label="index ? `Notes text page ${index + 1}` : 'Notes text'"
         :source-label="index ? `Notes HTML page ${index + 1}` : 'Notes HTML'"
         @update:model-value="edit(index, $event)"
-      />
-      <ReportMarkupEditor
-        v-else-if="format === 'markdown'"
-        format="markdown"
-        :model-value="pages[index]"
-        :label="index ? `Notes text page ${index + 1}` : 'Notes text'"
-        @update:model-value="edit(index, $event)"
-      />
-      <label v-else
-        >Notes page {{ index + 1 }}
-        <textarea
-          :value="pages[index]"
-          :aria-label="index ? `Notes text page ${index + 1}` : 'Notes text'"
-          maxlength="20000"
-          rows="16"
-          data-multiline
-          @input="edit(index, ($event.target as HTMLTextAreaElement).value)"
-        />
-      </label>
+      >
+        <template #visual-actions>
+          <button
+            class="button secondary small"
+            type="button"
+            :disabled="disabled || !!pages[index]?.trim()"
+            @click="edit(index, historyNotesStructure)"
+          >
+            Insert history-sheet structure
+          </button>
+        </template>
+      </ReportHtmlEditor>
       <div class="editor-page-actions">
-        <button class="button secondary small" type="button" :disabled="pages.length >= 6" @click="add">
+        <button class="button secondary small" type="button" :disabled="disabled || pages.length >= 6" @click="add">
           <AppIcon name="plus" />Add notes page
         </button>
-        <button class="button danger small" type="button" :disabled="index === 0" @click="remove">
+        <button class="button danger small" type="button" :disabled="disabled || index === 0" @click="remove">
           <AppIcon name="trash" />Remove current page
         </button>
       </div>
@@ -104,15 +76,6 @@ function edit(index: number, value: string) {
   </div>
 </template>
 <style scoped>
-label {
-  display: grid;
-  gap: 6px;
-  margin-block: 12px;
-}
-textarea {
-  min-height: 280px;
-  resize: vertical;
-}
 .field-hint {
   color: var(--muted);
   font-size: var(--text-size-small);

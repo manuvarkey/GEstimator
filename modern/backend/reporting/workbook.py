@@ -164,19 +164,8 @@ def _write_section(document, sheet, section, links):
         for index, body in enumerate(narrative.pages):
             if index:
                 sheet.row_breaks.append(Break(id=position - 1))
-            if section.body_format != "plain":
-                position = write_markup(sheet, body, position, document.specification.logo) + 1
-                continue
-            # Separate short literal rows avoid Excel's 32767-character cell limit
-            # and maximum wrapped-row height silently hiding a long notes page.
-            values = [
-                (line[start : start + 100],) for line in body.split("\n") for start in range(0, max(1, len(line)), 100)
-            ]
-            _table(sheet, ("Notes",), values, start_row=position)
-            for row in range(position + 1, position + len(values) + 1):
-                sheet.row_dimensions[row].height = 28
-            position += len(values) + 2
-        sheet.column_dimensions["A"].width = 8 if section.body_format != "plain" else 100
+            position = write_markup(sheet, body, position, document.specification.logo) + 1
+        sheet.column_dimensions["A"].width = 8
         # Centering a wide single-column notes sheet can clip its left edge in Calc.
         sheet.print_options.horizontalCentered = False
     elif kind == "measurements":
@@ -257,11 +246,7 @@ def _write_analyses(document, sheet, section, links):
                 for row in item.rows
             ]
             _table(
-                sheet,
-                ("Code", "Description", "Unit", "Qty", "Rate", "Amount"),
-                rows,
-                (4, 5, 6),
-                start_row=position + 1,
+                sheet, ("Code", "Description", "Unit", "Qty", "Rate", "Amount"), rows, (4, 5, 6), start_row=position + 1
             )
             formulas = AnalysisFormulas()
             for row_index, row in enumerate(item.rows, position + 2):

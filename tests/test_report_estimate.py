@@ -207,15 +207,20 @@ class EstimateReports(unittest.TestCase):
         workbook.close()
 
     def test_templated_notes_pages_and_literal_output(self):
-        source = "Work: {{ name_of_work }}\n{{ organization | upper }}\n{{ estimate_total }}\f{% if reference %}Ref: {{ reference }}{% endif %}"
-        doc = self.document(sections=[dict(id="notes", kind="narrative", body=source)])
-        self.assertEqual(doc.narratives[0].pages, ("Work: Test work\nOFFICE\n60.00", "Ref: REF"))
+        source = (
+            "<p>Work: {{ name_of_work }}</p><p>{{ organization | upper }}</p><p>{{ estimate_total }}</p>"
+            "\f{% if reference %}<p>Ref: {{ reference }}</p>{% endif %}"
+        )
+        doc = self.document(sections=[dict(id="notes", kind="narrative", body=source, body_format="html")])
+        self.assertEqual(
+            doc.narratives[0].pages, ("<p>Work: Test work</p><p>OFFICE</p><p>60.00</p>", "<p>Ref: REF</p>")
+        )
         self.assertEqual(doc.specification.sections[0].body, source)
         path = Path(self.temp.name) / "notes.xlsx"
         write_workbook(doc, path)
         workbook = load_workbook(path)
         self.assertEqual(
-            [workbook.worksheets[2][f"A{row}"].value for row in (4, 5, 6)], doc.narratives[0].pages[0].split("\n")
+            [workbook.worksheets[2][f"A{row}"].value for row in (3, 4, 5)], ["Work: Test work", "OFFICE", "60.00"]
         )
         self.assertEqual(len(workbook.worksheets[2].row_breaks.brk), 1)
         workbook.close()
@@ -239,16 +244,16 @@ class EstimateReports(unittest.TestCase):
 
     def test_long_notes_are_not_truncated_by_excel_cell_limits(self):
         body = "x" * 40000
-        document = self.document(sections=[dict(id="notes", kind="narrative", body=body)])
+        document = self.document(sections=[dict(id="notes", kind="narrative", body=body, body_format="html")])
         path = Path(self.temp.name) / "long-notes.xlsx"
         write_workbook(document, path)
         with closing(load_workbook(path)) as workbook:
             sheet = workbook.worksheets[2]
-            restored = "".join(sheet.cell(row, 1).value or "" for row in range(4, sheet.max_row + 1))
+            restored = "".join(sheet.cell(row, 1).value or "" for row in range(3, sheet.max_row + 1))
             self.assertEqual(restored, body)
-            self.assertTrue(all(len(sheet.cell(row, 1).value or "") <= 100 for row in range(4, sheet.max_row + 1)))
+            self.assertTrue(all(len(sheet.cell(row, 1).value or "") <= 32767 for row in range(3, sheet.max_row + 1)))
         six = "\f".join("abcdef")
-        section = dict(id="notes", kind="narrative", body=six)
+        section = dict(id="notes", kind="narrative", body=six, body_format="html")
         self.assertEqual(ReportSpec.parse(dict(sections=[section])).sections[0].body, six)
         with self.assertRaises(ValueError):
             ReportSpec.parse(dict(sections=[{**section, "body": six + "\fg"}]))

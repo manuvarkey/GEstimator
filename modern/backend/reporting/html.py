@@ -20,8 +20,6 @@ STYLE = """
 .rich-notes { overflow-wrap:anywhere; }
 .rich-notes p { white-space:pre-wrap; }
 .rich-notes ol ol { list-style-type:lower-alpha; }
-.markdown-notes td,.markdown-notes th { padding:3px 5px; }
-.markdown-notes > div { break-inside:avoid; }
 .rich-notes table { margin-block:1em; }
 .rich-notes h1,.rich-notes h2,.rich-notes h3 { color:inherit; }
 .custom-facing { min-height:257mm; overflow-wrap:anywhere; }
@@ -262,12 +260,7 @@ def _section_body(document, section, numbers):
     elif section.kind == "narrative":
         narrative = next(item for item in document.narratives if item.id == section.id)
         for page in narrative.pages:
-            classes = "note-page rich-notes" + (" markdown-notes" if section.body_format == "markdown" else "")
-            output.append(
-                f'<div class="{classes}">{page}</div>'
-                if section.body_format != "plain"
-                else f'<div class="note-page"><p class="description">{_text(page)}</p></div>'
-            )
+            output.append(f'<div class="note-page rich-notes">{page}</div>')
     elif section.kind == "measurements":
         output.append(measurements(document, section, numbers))
     elif section.kind == "measurement_abstract":

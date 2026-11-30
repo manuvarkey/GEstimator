@@ -78,10 +78,8 @@ def validate(value, *, project=False):
     for key in (*FACING_FIELDS, "signoff_intro"):
         base[key] = text(base[key])
     base["notes"] = notes(base["notes"])
-    if "notes_format" not in value and base["notes"]:
-        base["notes_format"] = "plain"
-    if base["notes_format"] not in ("plain", "html", "markdown"):
-        raise ValueError("Choose Markdown, plain text or HTML for notes")
+    if base["notes_format"] != "html" or (base["notes"] and "notes_format" not in value):
+        raise ValueError("Estimate notes require HTML")
     for key in ("facing_template", "facing_css"):
         base[key] = text(base[key])
     stylesheet(base["facing_css"])

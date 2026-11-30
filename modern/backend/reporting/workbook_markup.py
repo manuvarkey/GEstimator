@@ -198,7 +198,7 @@ def write_markup(sheet, source, start=1, logo=""):
 
 
 def _alignment(node, fallback="left"):
-    """Preserve explicit Markdown paragraph and table column alignment in Excel."""
+    """Preserve explicit paragraph and table column alignment in Excel."""
     value = _styles(node).get("text-align", fallback).strip()
     return value if value in {"left", "center", "right", "justify"} else fallback
 

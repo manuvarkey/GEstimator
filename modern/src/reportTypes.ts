@@ -12,7 +12,7 @@ export interface EstimateFields {
   signoff_intro: string;
   headings: Partial<Record<ReportSectionKind, string>>;
   notes: string;
-  notes_format?: "plain" | "html" | "markdown";
+  notes_format?: "html";
   facing_template?: string;
   facing_css?: string;
   signoff_blocks: SignoffBlock[];
@@ -46,7 +46,8 @@ export interface ReportSection {
   title: string;
   enabled: boolean;
   body?: string;
-  body_format?: "plain" | "html" | "markdown";
+  /** Non-narrative sections can carry the legacy wire marker "plain". */
+  body_format?: "html" | "plain";
   columns?: ReportColumnKey[] | null;
   orientation?: "auto" | "portrait" | "landscape";
   new_page?: boolean;

@@ -31,8 +31,8 @@ the typography inputs. The version-one specification accepts only:
 
 Each section has a unique `id` matching `[A-Za-z][A-Za-z0-9_-]{0,63}`, a supported
 `kind` (`abstract`, `schedule`, `analyses`, `resources`, `resource_usage`, `measurement_abstract`, `measurements`, `narrative`, `signoff`), optional plain-text `title`, and optional
-boolean `enabled` (default true). Narrative sections also accept a `body` with up to six pages and optional
-`body_format` (`plain` when omitted for compatibility, `markdown`, or `html`). Signoff sections accept an optional Jinja2 `signoff_intro`
+boolean `enabled` (default true). Narrative sections accept a `body` with up to six HTML pages.
+A nonempty body requires `body_format: "html"`. Signoff sections accept an optional Jinja2 `signoff_intro`
 of up to 10,000 characters. Instances retain their IDs, order and enabled
 state, including repeated kinds with distinct IDs. Sections also accept the bounded
 column/orientation settings described below. Templates are restricted to the facing page, notes and signoff fields below.
@@ -159,9 +159,8 @@ appear in italics below their corresponding column captions in preview, PDF and
 Excel. Where a template has no dedicated output column, remarks use the same
 final column as the output summary.
 
-Each narrative instance owns a bounded Jinja2 template in its section `body`.
-Omitted formats in the API mean plain text. New desktop defaults use rich text.
-Formatted notes use the validated presentation subset described
+Each narrative instance owns a bounded HTML and Jinja2 template in its section
+`body`. Notes use the validated presentation subset described
 [below](#formatted-notes-and-custom-facing-pages). HTML escapes
 estimate values, and Excel writes literal cells. External assets are unavailable. Notes
 and measurement settings follow the same project edit and stale-preview behavior
@@ -171,10 +170,13 @@ as other report fields.
 
 The report sidebar uses the analysis explorer's panel colors and heading style.
 **Expand settings** widens the editor beside the preview. In narrow windows it
-gives the settings more height above the preview. **Narrow settings** restores
-the compact layout. The choice follows the open project tab.
+gives the settings more height above the preview. Clicking inside a rich-text
+field also expands the settings. Use **Narrow settings** to restore the compact
+layout. The choice follows the open project tab.
 Report details, typography and section settings share one accordion. Each section
-keeps its inclusion badge and drag handle in the heading. The section-kind
+keeps its inclusion badge and drag handle in the heading. Included headings use
+the standard text color and an accent-filled number badge. Excluded headings use
+muted text and a neutral badge. The section-kind
 dropdown, Add section button and edit status follow the list in the scrollable
 area. Preview and export controls stay at the bottom of the sidebar.
 Notes and signoff editors share equal-width Add/Remove actions in every host;
@@ -321,81 +323,32 @@ imports, includes and arithmetic are rejected. Undefined fields/template errors
 fail visibly. Note source is bounded to six pages, 120,005 characters total and 60,000
 characters per page to retain older long pages. The editor caps new page input
 at 20,000 characters. Templates allow 2,000 AST nodes and at most 100,000
-resolved characters per page or signoff introduction. Plain-note and signoff values are plain text, escaped in HTML and written
-literally in Excel. HTML-template substitutions are escaped before validating
+resolved characters per signoff introduction. Signoff introductions are escaped in HTML and written literally in Excel. HTML-template substitutions are escaped before validating
 the author markup; project values cannot introduce markup. Formatted output is
 bounded to 1,000,000 characters per page to accommodate an embedded logo. Raw template
 source stays in the saved definition. Project field values remain primitive text; only the allowlisted notes AST is compiled by Jinja.
 
 ### Formatted notes and custom facing pages
 
-**Review status (2026-11-30):** facing sheets are accepted. Default notes handling
-and the Markdown implementation remain [pending owner review](../code-quality-audit.md#pending-notes-review--2026-11-30),
-including their default/inheritance behavior and supported syntax.
+Notes and custom facing pages share the rich-text toolbar and an **Advanced HTML**
+view in Reports and program estimate defaults. Both views edit the same HTML
+source. The advanced editor provides direct source entry. The facing page also
+provides a separate CSS field.
 
-[`ReportNotesEditor.vue`](../../modern/src/components/ReportNotesEditor.vue) offers
-rich text, Markdown and plain text independently for each notes section. New
-program defaults use rich text. Added notes inherit the configured notes format.
-Program and legacy project defaults retain the choice as `notes_format`.
-Existing nonempty notes without a format remain plain text. Rich text and its
-**Advanced HTML** view store the same HTML source. SunEditor provides headings,
-alignment, numbered and bulleted lists, bold, italic, underline, strikethrough,
-subscript, superscript, font size, text color, highlight, tables and horizontal
-rules. The native cell and table menus expose properties such as border edges,
-style, width and color, cell alignment and fill, and cell merging. Pasted content
-enters as plain text. Custom layouts and advanced template logic use the source
-editors.
-The optional **Insert history-sheet structure** action is available on an empty
-Markdown page or in an empty section, where it selects Markdown. It
-inserts an editable example, with no organization or project facts imposed as
-application defaults. Each HTML page must contain a complete fragment; each
-Markdown page has independent list, table and alignment syntax. **Table without
-headers** inserts a separator-first pipe table. Start with a line such as
-`| :--- | ---: |`, then add body rows like `| Work | {{ estimate_total }} |`.
-The separator defines alignment and renders no cells.
+New notes use rich text. **Insert history-sheet structure** inserts editable
+headings, lists, a table and estimate placeholders on an empty rich-text page.
+Saved report definitions with Markdown or plain-text notes are unsupported.
+Reports preserves the stored definition until the user explicitly replaces it.
 
-[`markdown.py`](../../modern/backend/reporting/markdown.py) maps the notes subset
-to the same presentation tree used by HTML/PDF and Excel, without adding a runtime
-dependency. It supports `#` through `######` headings, paragraphs with preserved
-line breaks, bold, italics, inline code, nested numbered/bullet lists and pipe
-tables with a `---` delimiter row. Delimiter colons select left, center or right
-column alignment. Tables require consistent widths and at most twelve columns.
-Lists nest by indentation; blank lines between items preserve numbering. An
-explicit ordered-list start from 1 through 10,000 is retained. Blank lines
-separate paragraphs and tables.
-
-The Center and Right buttons insert an alignment extension:
-
-```text
-::: center
-## HISTORY SHEET OF ESTIMATE
-{{ organization }}
-:::
-
-::: right
-Name
-Designation
-:::
-```
-
-`left` is also accepted. Alignment blocks must close and may nest at most sixteen
-levels. Raw HTML is displayed literally; links, images and advanced Markdown
-extensions are not interpreted. HTML authors can keep the advanced HTML format.
-Merged cells and exact browser positioning remain HTML-template features.
-The complete history-sheet example is editable in the notes source; its headings
-and field labels do not constrain actual reports.
-
-Existing estimate fields, filters and conditionals apply before Markdown parsing.
-Expression results are encoded during syntax recognition and decoded only in
-text leaves. A work name containing pipes, stars, heading markers or line breaks
-therefore stays literal and cannot create Markdown structure. Source is retained
-in saved definitions; only the immutable snapshot contains resolved presentation.
-Excel preserves table-column and block alignment, inline emphasis and list order.
+SunEditor provides headings, alignment, lists, emphasis, font size, color,
+highlight, tables and horizontal rules. The table and cell menus provide border
+styles, alignment, fill and cell merging. The editor pastes clipboard content
+as plain text. Each HTML page must contain a complete fragment.
 
 [`ReportFacingEditor.vue`](../../modern/src/components/ReportFacingEditor.vue)
 provides rich text and an **Advanced HTML** view with separate HTML and CSS inputs
 in Reports and program estimate defaults. The visual starter inserts common
-estimate fields. The advanced starter also includes the logo and layout CSS.
+estimate fields.
 Empty content restores the standard cover. Project edits, undo and Save preserve
 the source. The facing template replaces the cover only.
 
@@ -406,7 +359,7 @@ source mode. Changing views leaves stored source untouched. Preview and export
 resolve fields through the existing report renderer.
 
 [`markup.py`](../../modern/backend/reporting/markup.py) owns validation for
-HTML author input and Markdown-generated presentation. Supported elements are layout containers, paragraphs, headings, emphasis,
+author HTML. Supported elements are layout containers, paragraphs, headings, emphasis,
 line breaks, rules, nested lists, tables (up to twelve columns, with captions,
 column widths, `colspan` and row-group-bounded `rowspan`)
 and the validated estimate logo. Tags must balance, with valid table/list

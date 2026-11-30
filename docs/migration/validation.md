@@ -3248,3 +3248,45 @@ Per-word highlights are retained in HTML and PDF.
   editor JavaScript is approximately 189 kB gzip with the additional plugins.
 - The isolated Windows sidecar smoke passed with a styled facing page,
   embedded fonts and PDF export without a host renderer on PATH.
+
+### Shared report rich-text editor (2026-11-30)
+
+- The production frontend build passed with the existing Vite chunk-size
+  warning. All 321 Python tests, changed-file formatting checks, and
+  documentation link checks passed.
+- Focused Chromium coverage verified aligned default-heading captions, the
+  shared editors in Program Settings and Reports, direct Advanced HTML entry,
+  the rich-text history-sheet starter, notes pagination, legacy Markdown
+  editing, and report preview and save/reopen behavior. Reviewed the report
+  editor in desktop light and narrow dark layouts.
+- The full Chromium run passed 136 tests and skipped the opt-in performance
+  case. The legacy Markdown regression was added after that run started and
+  passed separately alongside the templated notes workflow.
+
+### HTML-only report notes and sidebar expansion (2026-11-30)
+
+- All 314 Python tests and all 21 focused report browser tests passed. The
+  regressions cover the HTML preview and Excel path, preservation of unsupported
+  report definitions through unrelated saves, click-to-expand for facing and
+  notes fields, and manual narrowing.
+- The production build, changed-file formatting checks and documentation link
+  checks passed. Vite retained its existing chunk-size warning.
+- The full Chromium run passed 135 tests and skipped the opt-in performance
+  case. The measurement properties workflow timed out waiting for its numeric
+  validation alert and then passed three consecutive focused reruns.
+
+### Report section inclusion styling (2026-11-30)
+
+The report browser suite passed 20 tests. The new styling assertion initially
+failed because its locator could not find the heading, then passed on a focused
+rerun with the corrected locator. It verifies that toggling inclusion changes
+the heading styling in light and dark themes. Reviewed both themes, including
+the narrow dark layout. The production build, changed-file formatting checks
+and documentation checks passed. Vite retained its existing chunk-size warning.
+
+The text-only styling follow-up passed the production build and the focused
+light and dark theme toggle test. The initial browser attempt timed out
+while connecting the calculation engine. The test passed on rerun.
+
+The number badge follow-up adds an accent fill and border for included
+sections. The focused light and dark theme test and formatting checks passed.

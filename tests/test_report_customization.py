@@ -52,8 +52,13 @@ class ReportCustomization(unittest.TestCase):
         self.spec = dict(
             sections=[
                 dict(id="measurements", kind="measurements"),
-                dict(id="notes", kind="narrative", body="=Notes\n<script>alert(1)</script>"),
-                dict(id="other", kind="narrative", body="Other notes"),
+                dict(
+                    id="notes",
+                    kind="narrative",
+                    body="<p>=Notes</p><p>&lt;script&gt;alert(1)&lt;/script&gt;</p>",
+                    body_format="html",
+                ),
+                dict(id="other", kind="narrative", body="<p>Other notes</p>", body_format="html"),
             ]
         )
 
@@ -110,7 +115,7 @@ class ReportCustomization(unittest.TestCase):
         self.assertIn("&lt;Linked sheet&gt;", html)
         self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", html)
         self.assertNotIn("<script>", html)
-        self.assertIn('<div class="note-page"><p class="description">Other notes', html)
+        self.assertIn('<div class="note-page rich-notes"><p>Other notes', html)
         self.assertIn('class="section" id="measurements"', html)
         self.assertIn(">Sl. No.</th>", html)
         self.assertIn('L1<em class="column-remark">Length</em>', html)
@@ -132,10 +137,10 @@ class ReportCustomization(unittest.TestCase):
         workbook = load_workbook(path, rich_text=True)
         self.addCleanup(workbook.close)
         self.assertEqual(
-            [workbook.worksheets[3][f"A{row}"].value for row in (4, 5)], ["=Notes", "<script>alert(1)</script>"]
+            [str(workbook.worksheets[3][f"A{row}"].value) for row in (3, 4)], ["=Notes", "<script>alert(1)</script>"]
         )
-        self.assertEqual(workbook.worksheets[3]["A4"].data_type, "s")
-        self.assertEqual(workbook.worksheets[4]["A4"].value, "Other notes")
+        self.assertEqual(workbook.worksheets[3]["A3"].data_type, "s")
+        self.assertEqual(str(workbook.worksheets[4]["A3"].value), "Other notes")
         cells = [cell for sheet in workbook for row in sheet for cell in row]
         self.assertTrue(any(cell.data_type == "f" and "SUM(" in cell.value for cell in cells))
         self.assertTrue(any(cell.value == "=Literal" for cell in cells))
@@ -198,7 +203,7 @@ class ReportCustomization(unittest.TestCase):
     def test_body_validation_and_dirty_draft_protection(self):
         for body in (None, 1, "x" * 60001):
             with self.subTest(body_type=type(body)), self.assertRaises(ValueError):
-                ReportSpec.parse(dict(sections=[dict(id="notes", kind="narrative", body=body)]))
+                ReportSpec.parse(dict(sections=[dict(id="notes", kind="narrative", body=body, body_format="html")]))
         with self.assertRaisesRegex(ValueError, "Only narrative"):
             ReportSpec.parse(dict(sections=[dict(id="s", kind="schedule", body="Text")]))
         editor = self.service.project_editor

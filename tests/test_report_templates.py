@@ -117,13 +117,17 @@ class ReportTemplates(unittest.TestCase):
         self.assertIsNone(notes.freeze_panes)
         self.assertEqual(before, list(self.db.database.connection().iterdump()))
 
-    def test_plain_notes_and_standard_cover_remain_default_and_empty_custom_restores_cover(self):
-        document = self.document(sections=[dict(id="notes", kind="narrative", body="<h1>Literal</h1>")])
+    def test_html_notes_keep_literal_text_and_empty_custom_restores_standard_cover(self):
+        document = self.document(
+            sections=[
+                dict(id="notes", kind="narrative", body="<p>&lt;h1&gt;Literal&lt;/h1&gt;</p>", body_format="html")
+            ]
+        )
         html = render_html(document)
         self.assertIn('class="cover"', html)
         self.assertIn("&lt;h1&gt;Literal&lt;/h1&gt;", html)
         self.assertNotIn('class="custom-facing', html)
-        self.assertEqual(document.specification.sections[0].body_format, "plain")
+        self.assertEqual(document.specification.sections[0].body_format, "html")
 
     def test_reject_active_content_external_assets_css_escape_and_bad_structure(self):
         for source in (
@@ -175,7 +179,9 @@ class ReportTemplates(unittest.TestCase):
         normalized = ReportSpec.parse(json.loads(_encode(spec)))
         self.assertEqual(spec, normalized)
         self.assertEqual(validate({})["notes_format"], "html")
-        self.assertEqual(validate({"notes": "Existing notes"})["notes_format"], "plain")
+        for legacy in ({}, {"notes_format": "plain"}):
+            with self.subTest(legacy=legacy), self.assertRaisesRegex(ValueError, "Estimate notes require HTML"):
+                validate({"notes": "Existing notes", **legacy})
         with self.assertRaises(ValueError):
             self.document(sections=[dict(id="s", kind="schedule", body_format="html")])
 

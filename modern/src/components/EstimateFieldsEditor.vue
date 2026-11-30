@@ -12,6 +12,12 @@ const fields = [
   { key: "organization", label: "Organization" },
   { key: "reference", label: "Estimate reference" },
 ] as const;
+function headingCaption(kind: string) {
+  return kind
+    .split("_")
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
+}
 </script>
 <template>
   <div class="estimate-fields">
@@ -37,11 +43,11 @@ const fields = [
     <details>
       <summary>Default block headings</summary>
       <div class="default-group-body">
-        <label v-for="(_, kind) in values.headings" :key="kind" class="estimate-field">
-          {{ kind.replaceAll("_", " ") }}
+        <label v-for="(_, kind) in values.headings" :key="kind" class="heading-field">
+          <span>{{ headingCaption(kind) }}</span>
           <input
             v-model="values.headings[kind]"
-            :aria-label="kind.replaceAll('_', ' ') + ' default heading'"
+            :aria-label="headingCaption(kind) + ' default heading'"
             maxlength="10000"
           />
         </label>
@@ -50,7 +56,7 @@ const fields = [
     <details>
       <summary>Default notes pages</summary>
       <div class="default-group-body">
-        <ReportNotesEditor v-model="values.notes" v-model:format="values.notes_format" :disabled="disabled" />
+        <ReportNotesEditor v-model="values.notes" :disabled="disabled" />
       </div>
     </details>
     <details>
@@ -79,6 +85,15 @@ label {
 }
 .estimate-field {
   margin: 0;
+}
+.heading-field {
+  grid-template-columns: minmax(0, 11rem) minmax(0, 1fr);
+  align-items: center;
+  column-gap: 12px;
+}
+.heading-field input {
+  min-inline-size: 0;
+  inline-size: 100%;
 }
 .default-group-body {
   padding-block: 8px 12px;

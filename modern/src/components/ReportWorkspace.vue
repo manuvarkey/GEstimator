@@ -146,6 +146,12 @@ onBeforeUnmount(() => {
     settingsExpanded: settingsExpanded.value,
   } satisfies ReportMemory);
 });
+function expandForRichText(event: MouseEvent) {
+  if (event.target instanceof Element && event.target.closest('.report-visual-editor [contenteditable="true"]')) {
+    settingsExpanded.value = true;
+  }
+}
+
 defineExpose({ exportWorkbook: exportReport, canExport, commit, pending });
 </script>
 
@@ -170,7 +176,7 @@ defineExpose({ exportWorkbook: exportReport, canExport, commit, pending });
             {{ settingsExpanded ? "Narrow settings" : "Expand settings" }}
           </button>
         </div>
-        <div class="report-scroll">
+        <div class="report-scroll" @click="expandForRichText">
           <fieldset
             v-if="specification"
             ref="composition"

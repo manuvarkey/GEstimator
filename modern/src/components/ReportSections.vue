@@ -49,7 +49,7 @@ function add() {
       new_page: kind !== "signoff",
       each_item_page: kind === "analyses",
       show_name_of_work: kind !== "measurements",
-      ...(kind === "narrative" ? { body: "", body_format: defaults?.body_format ?? "html" } : {}),
+      ...(kind === "narrative" ? { body: "", body_format: "html" } : {}),
       ...(kind === "signoff"
         ? { signoff_blocks: structuredSignoff(), signoff_intro: defaults?.signoff_intro ?? "" }
         : {}),
@@ -81,12 +81,16 @@ function remove(section: ReportSection) {
         :class="reorder.indicator(section.id)"
         :data-reorder-key="section.id"
       >
-        <details class="section-settings" name="report-settings" @toggle="openNotes($event, section)">
+        <details
+          class="section-settings"
+          :class="{ 'section-included': section.enabled }"
+          name="report-settings"
+          @toggle="openNotes($event, section)"
+        >
           <summary>
             <button
               type="button"
               class="section-badge"
-              :class="{ included: section.enabled }"
               :aria-label="`Include ${label(section.kind)}`"
               :aria-pressed="section.enabled"
               :disabled="locked"
@@ -130,7 +134,6 @@ function remove(section: ReportSection) {
               v-if="section.kind === 'narrative' && openedNotes.has(section.id)"
               :disabled="locked"
               v-model="section.body"
-              v-model:format="section.body_format"
             />
             <SignoffEditor
               v-if="section.kind === 'signoff' && section.signoff_blocks"
@@ -255,10 +258,10 @@ li {
   border: 1px solid var(--line);
   border-radius: 6px;
 }
-.section-badge.included {
-  color: var(--text);
+.section-included .section-badge {
+  color: var(--panel);
+  background: var(--accent);
   border-color: var(--accent);
-  background: var(--panel);
 }
 .drag-handle {
   cursor: grab;
@@ -274,6 +277,12 @@ summary {
   gap: 8px;
   cursor: pointer;
   padding: 8px 0;
+}
+.section-settings > summary {
+  color: var(--muted);
+}
+.section-included > summary {
+  color: var(--text);
 }
 summary small {
   display: block;

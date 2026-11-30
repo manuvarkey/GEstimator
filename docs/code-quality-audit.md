@@ -363,37 +363,13 @@ uses its existing real-backend fixture and report navigation helper; it keeps
 one complete author-template workflow together rather than duplicating the
 harness in a new test owner.
 
-### Markdown history notes follow-up
-
-Report Markdown has a bounded Python owner (`reporting/markdown.py`) and emits
-the existing presentation tree; it does not introduce a second HTML sanitizer
-or a runtime package. Raw Markdown HTML stays text. Field output is protected
-during Markdown syntax recognition, preserving literal project strings. HTML
-facing templates retain their existing path. Old plain/HTML notes retain their
-stored formats; new defaults use Markdown. The workbook adapter carries block
-and table alignment across the shared structure. The supported syntax is an
-explicit notes subset, not a complete CommonMark implementation.
-
-
 ## Pending notes review — 2026-11-30
 
-The facing-sheet implementation is accepted. The following notes work is committed
-for further review, as requested by the owner; passing automated checks does not
-close this review.
-
-- **Default notes handling:** review program defaults and legacy project fallback,
-  new-section defaults, empty versus nonempty legacy notes, explicit saved formats
-  and report edit and undo behavior. Confirm that existing author content
-  keeps its intended format and that rich text fits new reports.
-- **Markdown implementation:** review the custom bounded syntax parser, editing
-  controls, field substitution, alignment extension, nested lists/numbering,
-  tables, error handling and HTML/PDF/XLSX fidelity. Confirm the supported subset
-  and its limitations meet actual history-sheet authoring needs.
-
-Keep these items open until the owner completes that review. See the
-[implemented contract](features/report-documents.md#formatted-notes-and-custom-facing-pages)
-and [validation evidence](migration/validation.md#markdown-history-notes-follow-up--2026-11-29).
-
+Report notes use the shared rich-text and Advanced HTML editor. Review the
+default notes and inheritance workflow against the
+[implemented contract](features/report-documents.md#formatted-notes-and-custom-facing-pages).
+The [historical validation record](migration/validation.md#markdown-history-notes-follow-up--2026-11-29)
+describes the earlier Markdown implementation.
 
 ## 2026-11-30 report settings consolidation
 

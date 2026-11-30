@@ -78,8 +78,7 @@ function change(html: string) {
         This content uses custom markup or styles. Edit it in the advanced editor.
       </p>
       <p v-if="error" class="error" role="alert">{{ error }}</p>
-      <slot name="source-actions" />
-      <ReportMarkupEditor v-model="source" :label="sourceLabel" :maxlength="maxlength" />
+      <ReportMarkupEditor v-model="source" :label="sourceLabel" :maxlength="maxlength" :disabled="disabled" />
       <slot name="source-options" />
     </template>
     <template v-else>

@@ -123,11 +123,13 @@ class ReportRefinements(unittest.TestCase):
             parent_code="1",
             parent_description="Parent analysis",
         )
-        notes = ReportSpec.parse(dict(sections=[dict(id="notes", kind="narrative", body="Text")])).sections[0]
+        notes = ReportSpec.parse(
+            dict(sections=[dict(id="notes", kind="narrative", body="<p>Text</p>", body_format="html")])
+        ).sections[0]
         document = replace(
             document,
             analyses=(analysis,),
-            narratives=(Narrative("notes", ("Text",)),),
+            narratives=(Narrative("notes", ("<p>Text</p>",)),),
             specification=replace(document.specification, sections=(*document.specification.sections, notes)),
         )
         with tempfile.TemporaryDirectory() as directory:

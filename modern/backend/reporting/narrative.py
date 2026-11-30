@@ -5,7 +5,6 @@ from dataclasses import dataclass
 from jinja2 import StrictUndefined, TemplateError, nodes
 from jinja2.sandbox import ImmutableSandboxedEnvironment
 
-from .markdown import render as render_markdown
 from .markup import render_html
 
 ALLOWED = (
@@ -46,16 +45,13 @@ class Narrative:
     pages: tuple[str, ...]
 
 
-def render(source, context, *, html=False, markdown=False):
+def render(source, context, *, html=False):
     """Allow substitution, conditionals and small text filters; reject calls/loops/imports.
 
     Parsing the allowlisted AST before compilation prevents repeated expansion or
     arbitrary computation. Only primitive estimate strings enter the environment.
     """
     environment = ImmutableSandboxedEnvironment(undefined=StrictUndefined, autoescape=html)
-    if markdown:
-        # Encode expression output before Markdown recognizes author syntax.
-        environment.finalize = lambda value: "".join(f"&#{ord(char)};" for char in str(value))
     environment.globals.clear()
     environment.filters = {key: environment.filters[key] for key in ("upper", "lower", "title", "trim", "default")}
     try:
@@ -70,7 +66,7 @@ def render(source, context, *, html=False, markdown=False):
         result, size = [], 0
         for chunk in environment.from_string(tree).generate(context):
             size += len(chunk)
-            maximum = 1000000 if html or markdown else 100000
+            maximum = 1000000 if html else 100000
             if size > maximum:
                 raise ValueError(f"Rendered template exceeds {maximum} characters")
             result.append(chunk)
@@ -107,11 +103,9 @@ def context(document):
     )
 
 
-def _narrative_page(source, format, values, logo):
-    resolved = render(source, values, html=format == "html", markdown=format == "markdown")
-    if format == "markdown":
-        return render_markdown(resolved)
-    return render_html(resolved, logo) if format == "html" else resolved
+def _narrative_page(source, values, logo):
+    """Resolve and validate the HTML shared by all report outputs."""
+    return render_html(render(source, values, html=True), logo)
 
 
 def validate_sources(spec, project_name):
@@ -126,7 +120,7 @@ def validate_sources(spec, project_name):
     for section in spec.sections:
         if section.enabled and section.kind == "narrative":
             for source in section.body.split("\f"):
-                _narrative_page(source, section.body_format, values, spec.logo)
+                _narrative_page(source, values, spec.logo)
         if section.enabled and section.kind == "signoff" and section.signoff_intro:
             render(section.signoff_intro, values)
 
@@ -143,12 +137,7 @@ def build_narratives(document):
     values = context(document)
 
     return tuple(
-        Narrative(
-            section.id,
-            tuple(
-                _narrative_page(source, section.body_format, values, spec.logo) for source in section.body.split("\f")
-            ),
-        )
+        Narrative(section.id, tuple(_narrative_page(source, values, spec.logo) for source in section.body.split("\f")))
         if section.kind == "narrative"
         else Narrative(section.id, (render(section.signoff_intro, values),))
         for section in spec.sections

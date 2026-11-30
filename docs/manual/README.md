@@ -214,15 +214,29 @@ when the project moves. The sidebar opens one group at a time. Number badges
 toggle inclusion. Drag section and column handles to reorder them, or focus a
 handle and press Alt+Up/Down. An insertion line shows the drop position.
 Choose **Expand settings** for more editing room, then **Narrow settings** to
-return to the compact sidebar.
+return to the compact sidebar. Clicking inside a report rich-text field also
+expands settings.
 Use **Add page or section** below the list to add
 another section.
 
-**Estimate defaults** in Program settings sets the office, logo, report title,
-section headings, notes and signature blocks for new reports. Edit the issue
-date and the rest of the report in **Reports**. Project settings includes an
-**Open Reports** shortcut. If an older project has report defaults of its own,
-Reports uses them when there is no saved report.
+Open **Application menu → Program settings → Estimate defaults** to set the
+report title, organization, office, reference, logo, default block headings,
+custom facing page, notes and signoff blocks. Click **Save program settings**.
+Reports uses these values when there is no saved report definition or older
+project-specific estimate defaults.
+
+For one project, open **Reports** and edit **Report details**, **Page and
+typography**, and the section settings. Click a numbered section badge to
+include or exclude that section. Open the section to edit its checkboxes,
+orientation or columns where available. Save the project to keep those
+choices. The starting inclusion is Abstract, Schedule and Signoff, plus Notes
+when default notes contain content. Program settings has no global section
+or layout checkbox overrides.
+
+For other application defaults, use the **General**, **Appearance**,
+**Default analysis template**, and **Library Modify & Add** tabs. **Restore
+shipped defaults** loads the shipped values into the dialog. Click **Save
+program settings** to apply them, or **Cancel** to keep the saved preferences.
 
 Open **Custom facing page template** to design a cover with the rich text
 toolbar. **Start from standard fields** inserts editable estimate placeholders.
@@ -230,8 +244,7 @@ Use the toolbar to change font size or color, highlight text, or insert tables
 and horizontal rules. To format a table cell, click the cell, open **Cell menu**
 and choose **Cell properties** for alignment, fill, and borders.
 For a custom layout, use **Advanced HTML** to edit the HTML and facing-page CSS.
-Notes also support rich text, with Markdown, plain text and advanced HTML
-available for source editing.
+Notes use the same rich-text and **Advanced HTML** editor.
 
 Notes and signature blocks have up to six numbered tabs each. You can add a tab
 or remove the selected tab after the first. Notes and the text before signature
@@ -239,8 +252,7 @@ blocks can use Jinja2 fields such as `{{ name_of_work }}`, `{{ office }}` or
 `{{ estimate_total }}`, with simple conditions and text filters. Signoff follows
 the schedule abstract by default. Saved report definitions retain their chosen order.
 Enable **Start signoff on a separate page** to print it
-separately. In Markdown notes, **Table without headers** inserts a layout table.
-Its first line defines column alignment and the lines below it supply the cells.
+separately.
 
 The cover and linked contents are included automatically. Schedule shows category
 subtotals and an estimate total. Resources and resource usage are grouped by

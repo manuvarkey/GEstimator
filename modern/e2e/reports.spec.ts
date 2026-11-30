@@ -233,7 +233,7 @@ test("reports include analyses, resources and usage with shared engine values", 
   await page.screenshot({ path: "test-results/report-analyses.png", animations: "disabled" });
 });
 
-test("reports render measurement templates and editable plain-text notes", async ({ page }) => {
+test("reports render measurement templates and editable rich-text notes", async ({ page }) => {
   const report = await openReport(page, true);
   await report.getByLabel("Include measurements", { exact: true }).click();
   await report.getByLabel("Include narrative", { exact: true }).click();
@@ -242,11 +242,10 @@ test("reports render measurement templates and editable plain-text notes", async
     .filter({ has: page.getByLabel("Include narrative", { exact: true }) })
     .locator("summary")
     .click();
-  await report.getByLabel("Notes format", { exact: true }).selectOption("plain");
   const notes = report.getByLabel("Notes text", { exact: true });
   await notes.fill("<Notes>\n=Office reference");
   await notes.press("Enter");
-  await expect(notes).toHaveValue("<Notes>\n=Office reference\n");
+  await expect(notes).toContainText("=Office reference");
   await expect(report.getByText("Report edits update the working project.", { exact: false })).toBeVisible();
   await report.getByRole("button", { name: "Generate preview", exact: true }).click();
   const preview = page.frameLocator('iframe[title="Report preview"]');
@@ -259,7 +258,7 @@ test("reports render measurement templates and editable plain-text notes", async
   await expect(report.getByRole("button", { name: "Export…", exact: true })).toBeDisabled();
   await page.locator("#view-schedule").click();
   await page.locator("#view-reports").click();
-  await expect(notes).toHaveValue("Updated notes");
+  await expect(notes).toHaveText("Updated notes");
   await report.getByRole("button", { name: "Generate preview", exact: true }).click();
   await expect(preview.locator("#narrative")).toContainText("Updated notes");
   await report.getByLabel("Output format").selectOption("xlsx");
@@ -349,7 +348,6 @@ test("report edits update project history and persist after save and reopen", as
     .filter({ has: page.getByLabel("Include narrative", { exact: true }) })
     .locator("summary")
     .click();
-  await report.getByLabel("Notes format", { exact: true }).selectOption("plain");
   await report.getByLabel("Notes text", { exact: true }).fill("Saved notes\n<Literal>");
   const schedule = report
     .locator(".report-sections > li")
@@ -388,7 +386,7 @@ test("report edits update project history and persist after save and reopen", as
     .filter({ has: page.getByLabel("Include narrative", { exact: true }) })
     .locator("summary")
     .click();
-  await expect(report.getByLabel("Notes text", { exact: true })).toHaveValue("Saved notes\n<Literal>");
+  await expect(report.getByLabel("Notes text", { exact: true })).toContainText("<Literal>");
   await schedule.locator("summary").click();
   await expect(schedule.getByLabel("schedule page orientation", { exact: true })).toHaveValue("landscape");
   await expect(schedule.getByLabel("Include schedule Rate column", { exact: true })).not.toBeChecked();
@@ -550,8 +548,21 @@ test("program estimate defaults seed Reports and Project settings links to the r
   });
   await expect(program.getByRole("img", { name: "Selected report logo" })).toBeVisible();
   await program.getByText("Default block headings", { exact: true }).click();
-  await program.getByLabel("schedule default heading", { exact: true }).fill("Schedule of work");
+  await program.getByLabel("Schedule default heading", { exact: true }).fill("Schedule of work");
+  const heading = program.getByText("Resource Usage", { exact: true });
+  const headingInput = program.getByLabel("Resource Usage default heading", { exact: true });
+  const captionBox = (await heading.boundingBox())!;
+  const inputBox = (await headingInput.boundingBox())!;
+  expect(inputBox.x).toBeGreaterThanOrEqual(captionBox.x + captionBox.width);
+  expect(Math.abs(inputBox.y + inputBox.height / 2 - captionBox.y - captionBox.height / 2)).toBeLessThan(2);
+  const facing = program.locator(".facing-editor");
+  await facing.getByText("Custom facing page template", { exact: true }).click();
+  await expect(facing.getByRole("textbox", { name: "Facing page text" })).toHaveAttribute("contenteditable", "true");
+  await facing.getByRole("button", { name: "Advanced HTML", exact: true }).click();
+  await expect(facing.getByRole("textbox", { name: "Facing page HTML" })).toBeVisible();
+  await expect(facing.getByRole("button")).toHaveText(["Rich text"]);
   await program.getByText("Default notes pages", { exact: true }).click();
+  await expect(program.getByLabel("Notes format", { exact: true })).toHaveCount(0);
   await expect(program.getByRole("button", { name: "Remove current page" })).toBeDisabled();
   const addPage = program.getByRole("button", { name: "Add notes page" });
   for (let index = 2; index <= 6; index++) await addPage.click();
@@ -807,6 +818,24 @@ test("project notes and report section controls remain spaced and accessible", a
   await page.screenshot({ path: "test-results/project-settings-general-spacing.png" });
   await expect(project.getByRole("tab", { name: "Report", exact: true })).toHaveCount(0);
   await project.getByRole("button", { name: "Open Reports", exact: true }).click();
+  const schedule = report.getByRole("button", { name: "Include schedule", exact: true });
+  const heading = schedule.locator("..");
+  await expect(schedule).toHaveCSS("border-top-color", "rgb(146, 64, 14)");
+  await expect(schedule).toHaveCSS("background-color", "rgb(146, 64, 14)");
+  await expect(heading).toHaveCSS("color", "rgb(42, 42, 49)");
+  await expect(heading).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await schedule.click();
+  await expect(schedule).toHaveAttribute("aria-pressed", "false");
+  await expect(schedule).toHaveCSS("border-top-color", "rgb(212, 212, 216)");
+  await expect(heading).toHaveCSS("color", "rgb(95, 95, 101)");
+  await expect(heading).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await page.getByRole("button", { name: "Switch to dark theme" }).click();
+  await schedule.click();
+  await expect(schedule).toHaveAttribute("aria-pressed", "true");
+  await expect(schedule).toHaveCSS("border-top-color", "rgb(251, 191, 36)");
+  await expect(schedule).toHaveCSS("background-color", "rgb(251, 191, 36)");
+  await expect(heading).toHaveCSS("color", "rgb(237, 235, 232)");
+  await expect(heading).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   const add = report.getByRole("button", { name: "Add section", exact: true });
   await add.scrollIntoViewIfNeeded();
   expect(await add.innerText()).toBe("");
@@ -823,7 +852,7 @@ test("editable history notes and custom facing templates preview, persist and re
   await report.getByLabel("Report title", { exact: true }).fill("History estimate");
   await report.getByText("Custom facing page template", { exact: true }).click();
   await report.getByRole("button", { name: "Advanced HTML", exact: true }).click();
-  await report.getByRole("button", { name: "Start from standard fields", exact: true }).click();
+  await expect(report.locator(".facing-editor").getByRole("button")).toHaveText(["Rich text"]);
   const facing = report.getByRole("textbox", { name: "Facing page HTML", exact: true });
   await facing.fill(
     '<h1 class="custom-title">{{ title }}</h1><p>{{ name_of_work }}</p><table><tr><td>Reference</td><td>{{ reference }}</td></tr></table>',
@@ -836,26 +865,17 @@ test("editable history notes and custom facing templates preview, persist and re
     .locator(".report-sections > li")
     .filter({ has: page.getByRole("button", { name: "Include narrative", exact: true }) });
   await section.locator("summary").click();
-  await expect(section.getByLabel("Notes format", { exact: true })).toHaveValue("html");
+  await expect(section.getByLabel("Notes format", { exact: true })).toHaveCount(0);
   await section.getByRole("button", { name: "Insert history-sheet structure", exact: true }).click();
-  await expect(section.getByLabel("Notes format", { exact: true })).toHaveValue("markdown");
   const notes = section.getByRole("textbox", { name: "Notes text", exact: true });
-  await expect(notes).toHaveValue(/### Design & Scope/);
-  await notes.fill(
-    (await notes.inputValue()).replace("Work group", "Electrical services").replace("Provision", "Lighting provision"),
-  );
-  await notes.press("End");
-  await notes.press("Control+End");
-  await notes.press("Enter");
-  await section.getByRole("button", { name: "Table without headers", exact: true }).click();
-  await expect(notes).toHaveValue(/\| --- \| --- \|\n\| Label \|/);
+  await expect(notes.getByRole("heading", { name: "Design & Scope", exact: true })).toBeVisible();
   const generate = report.getByRole("button", { name: "Generate preview", exact: true });
   await generate.click();
   const preview = page.frameLocator('iframe[title="Report preview"]');
   await expect(preview.locator(".custom-facing h1")).toHaveText("History estimate");
   await expect(preview.locator(".custom-facing h1")).toHaveCSS("text-align", "center");
-  await expect(preview.locator("#narrative ol ol li")).toHaveText("Lighting provision");
-  await expect(preview.locator("#narrative table")).toHaveCount(2);
+  await expect(preview.locator("#narrative ol ol li")).toHaveText("Provision");
+  await expect(preview.locator("#narrative table")).toHaveCount(1);
   await expect(preview.locator("#narrative table").last().locator("th")).toHaveCount(0);
   await expect(preview.locator("#schedule > h1")).not.toHaveCSS("color", "rgb(0, 0, 128)");
   await report.locator("summary").filter({ hasText: "Report details" }).click();
@@ -892,15 +912,16 @@ test("rich report editing retains source and provides a wider working area", asy
   const settings = report.getByRole("complementary", { name: "Report settings" });
   const narrow = await settings.boundingBox();
   const expand = settings.getByRole("button", { name: "Expand settings", exact: true });
-  await expand.press("Enter");
   const collapse = settings.getByRole("button", { name: "Narrow settings", exact: true });
-  await expect(collapse).toHaveAttribute("aria-pressed", "true");
-  expect((await settings.boundingBox())!.width).toBeGreaterThan(narrow!.width + 200);
 
   await report.getByText("Custom facing page template", { exact: true }).click();
   await report.getByRole("button", { name: "Start from standard fields", exact: true }).click();
   const facing = report.getByRole("textbox", { name: "Facing page text", exact: true });
   await expect(facing.locator("h1")).toHaveText("{{ title }}");
+  await expect(expand).toBeVisible();
+  await facing.click();
+  await expect(collapse).toHaveAttribute("aria-pressed", "true");
+  expect((await settings.boundingBox())!.width).toBeGreaterThan(narrow!.width + 200);
   await facing.fill("Office cover");
   await facing.press("ControlOrMeta+a");
   const coverEditor = report.locator(".facing-editor");
@@ -918,8 +939,13 @@ test("rich report editing retains source and provides a wider working area", asy
   const section = report.locator(".report-sections > li").filter({ has: page.getByLabel("Include narrative") });
   await section.getByLabel("Include narrative").click();
   await section.locator("summary").click();
-  await expect(section.getByLabel("Notes format")).toHaveValue("html");
+  await expect(section.getByLabel("Notes format")).toHaveCount(0);
   const notes = section.getByRole("textbox", { name: "Notes text", exact: true });
+  await expect(collapse).toBeVisible();
+  await collapse.click();
+  await expect(expand).toBeVisible();
+  await notes.click();
+  await expect(collapse).toBeVisible();
   await notes.fill("Prepared for {{ title }}");
   await section.getByRole("button", { name: "Add notes page" }).click();
   await section.getByRole("textbox", { name: "Notes text page 2", exact: true }).fill("Second visual page");

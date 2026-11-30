@@ -44,7 +44,7 @@ class ReportSettings(unittest.TestCase):
             font_family="DejaVu Serif",
             font_scale=1.25,
             sections=[
-                dict(id="notes", kind="narrative", body="=Notes\n<Literal>"),
+                dict(id="notes", kind="narrative", body="<p>=Notes</p><p>&lt;Literal&gt;</p>", body_format="html"),
                 dict(id="schedule", kind="schedule", columns=["quantity", "description"], orientation="landscape"),
                 dict(
                     id="other", kind="narrative", body="<h2>Independent notes</h2>", body_format="html", enabled=False
@@ -108,7 +108,13 @@ class ReportSettings(unittest.TestCase):
         self.assertEqual(before, self.snapshot())
 
     def test_invalid_or_future_definitions_survive_reads_unrelated_edits_and_saves(self):
-        for index, raw in enumerate(("{broken", '{"schema_version":99,"office":"future"}', "null", "x" * 1_000_001)):
+        legacy = tuple(
+            json.dumps({"sections": [{"id": "notes", "kind": "narrative", "body": "Saved notes", **marker}]})
+            for marker in ({}, {"body_format": "plain"})
+        )
+        for index, raw in enumerate(
+            (*legacy, "{broken", '{"schema_version":99,"office":"future"}', "null", "x" * 1_000_001)
+        ):
             with self.subTest(index=index):
                 settings = self.service.db.get_project_settings()
                 settings[KEY] = raw
@@ -143,7 +149,10 @@ class ReportSettings(unittest.TestCase):
             {**self.spec, "category_ids": []},
             {**self.spec, "facing_template": '<p onclick="alert(1)">Invalid</p>'},
             dict(
-                sections=[dict(id=f"n{i}", kind="narrative", title="😀" * 10000, body="😀" * 10000) for i in range(20)]
+                sections=[
+                    dict(id=f"n{i}", kind="narrative", title="😀" * 10000, body="😀" * 10000, body_format="html")
+                    for i in range(20)
+                ]
             ),
         ):
             with self.subTest(spec_type=type(spec)), self.assertRaises(ValueError):
