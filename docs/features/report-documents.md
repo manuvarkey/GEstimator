@@ -576,7 +576,9 @@ Generating a preview uses the PDF export renderer in the background and leaves
 project files and export destinations untouched.
 The standard or custom cover and the contents are always included. Analyses add per-item nested
 contents links. The cover and contents use portrait pages. Repeated table headings and caption
-break controls keep multi-page reports readable.
+break controls keep multi-page reports readable. A long data row can start in
+the space after the previous row and continue below the repeated heading on
+the next page.
 Changing the definition or project revision visibly marks the preview stale and
 disables export until regenerated. Section order controls both output order and
 contents links. Python retains selection, rounding and validation authority.

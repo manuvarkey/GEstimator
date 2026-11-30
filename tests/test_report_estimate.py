@@ -2,6 +2,8 @@
 
 import base64
 import json
+import shutil
+import subprocess
 import tempfile
 import unittest
 from contextlib import closing
@@ -16,6 +18,7 @@ from modern.backend.reporting import ReportSpec, build_document
 from modern.backend.reporting.estimate_fields import KEY, default_specification, validate
 from modern.backend.reporting.html import render_html
 from modern.backend.reporting.narrative import render
+from modern.backend.reporting.pdf import find_renderer, render_pdf
 from modern.backend.reporting.settings import KEY as REPORT_KEY
 from modern.backend.reporting.workbook import write_workbook
 from modern.backend.service import Service
@@ -224,6 +227,28 @@ class EstimateReports(unittest.TestCase):
                     self.assertEqual(sheet.cell(final_row, 6).data_type, "f")
                     for row in sheet.iter_rows(min_row=final_row + 1, max_row=second_row - 1):
                         self.assertTrue(all(cell.value is None for cell in row))
+
+    def test_long_schedule_row_starts_on_the_previous_rows_page(self):
+        renderer = find_renderer()
+        pdftotext = shutil.which("pdftotext")
+        if not renderer or not pdftotext:
+            self.skipTest("The PDF renderer and pdftotext are required")
+        for index in range(16):
+            self.db.insert_item(
+                ScheduleItemModel(f"R{index:02}", f"Filler row {index:02}", "m", 1, 1, category="Civil")
+            )
+        description = "\n".join(f"Continuation line {index:02}" for index in range(34))
+        self.db.insert_item(ScheduleItemModel("LONG", description, "m", 1, 1, category="Civil"))
+        document = self.document(sections=[dict(id="work", kind="schedule", columns=["code", "description"])])
+        rendered, _ = render_pdf(render_html(document), renderer)
+        path = Path(self.temp.name) / "rows.pdf"
+        path.write_bytes(rendered)
+        pages = subprocess.check_output([pdftotext, "-layout", str(path), "-"], encoding="utf-8").split("\f")
+        preceding = next(page for page in pages if "Filler row 15" in page)
+        continuation = next(page for page in pages if "Continuation line 33" in page)
+        self.assertIn("Continuation line 00", preceding)
+        self.assertNotIn("Continuation line 33", preceding)
+        self.assertIn("Description", continuation)
 
     def test_inline_and_separate_editable_signoffs_and_work_name(self):
         sections = [

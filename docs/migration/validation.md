@@ -3377,3 +3377,12 @@ sections. The focused light and dark theme test and formatting checks passed.
   workflow verifies left-to-right footer placement and undo/redo.
 - The production build, changed-file formatting and documentation checks
   passed. Vite retained its chunk-size warning.
+
+## Report row pagination (2026-12-01)
+
+- A rendered schedule reproduced a long row starting on page 4 when
+  page 3 had space. The regression confirms that the row now starts on
+  page 3 and continues under the repeated table heading on page 4.
+- All 320 Python tests passed, including the PDF pagination regression.
+  Both focused Chromium preview and export workflows passed. Changed-file
+  formatting and documentation checks passed.

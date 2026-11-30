@@ -74,7 +74,9 @@ tfoot { display:table-row-group; }
 table { border-collapse:collapse; width:100%; font-size:0.9rem; table-layout:fixed; }
 thead { display:table-header-group; }
 th,td { border-bottom:1px solid #ccd6dc; padding:6px 5px; text-align:left; vertical-align:top; overflow-wrap:anywhere; }
-th,th.number { background:#e4eef2; overflow-wrap:anywhere; hyphens:auto; } tr { break-inside:avoid; }
+th,th.number { background:#e4eef2; overflow-wrap:anywhere; hyphens:auto; }
+thead,.table-group,.total-row,.reference-row { break-inside:avoid; }
+tbody td { orphans:1; widows:1; }
 .number { text-align:right; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
 .report-footer { position:running(report-footer); font-size:0.8rem; white-space:nowrap; overflow:hidden; }
 @media screen {
