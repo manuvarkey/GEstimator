@@ -3322,3 +3322,46 @@ sections. The focused light and dark theme test and formatting checks passed.
 - A locally rendered PDF confirmed right-aligned totals and inline signatures
   after Notes and after Abstract. Desktop and narrow Chromium report previews
   were inspected. Installed native WebView testing was outside this run.
+
+## Shared Auto orientation and print preview (2026-11-30)
+
+- The full Python suite passed 317 tests. A mixed-orientation PDF confirmed
+  portrait and landscape page sizes and that the inline Signoff shared its
+  landscape Schedule page. Excel tests covered the same Auto and explicit rules.
+- Chromium passed 134 workflows before the initial run was interrupted. The
+  remaining four workflows passed in a separate batch, with the opt-in
+  performance profile skipped. The final print-preview workflow also passed
+  against the production assets with the desktop content security policy.
+  It covered the narrow layout, section navigation, zoom, reopen in dark mode,
+  and PDF export directly after reviewing the print preview.
+- Production Vue build, format and documentation checks passed. Vite reported
+  its chunk-size warning. The regenerated Flatpak npm source list matched the
+  package lock. Installed native WebView and Flatpak package checks were outside
+  this run.
+
+### Portrait defaults and print preview controls
+
+- The shared Auto default now resolves to portrait for every section in both
+  formats. The full Python suite passed 317 tests, and a rendered PDF confirmed
+  portrait Schedule and Analyses pages and landscape inheritance for an
+  inline signoff after an explicitly landscape section.
+- Chromium verified the dedicated Print preview row, the page outline, and
+  explicit orientation controls. The Reports suite passed 21 workflows.
+  The typography workflow timed out waiting for autosave during that run
+  and passed in its focused rerun. The production build and documentation
+  checks passed.
+
+## Scrolling report pages (2026-12-01)
+
+- Generate preview now opens the PDF page stack in Reports. Chromium verified
+  visible page borders, lazy canvas rendering, Fit page, zoom, section jumps,
+  PDF contents links, and export from the in-pane preview.
+- The full Python suite passed 318 tests, including the HTML fallback when the
+  PDF renderer is unavailable. All 22 Reports workflows passed against the
+  production assets with the desktop content security policy. The remaining
+  116 Chromium workflows passed in a separate batch, with the opt-in
+  performance profile skipped. The final Fit page default passed targeted
+  browser checks and desktop and narrow previews were inspected.
+- The production build, changed-file formatting and documentation checks
+  passed. Vite emitted its chunk-size warning. Installed native WebView
+  verification remains open.

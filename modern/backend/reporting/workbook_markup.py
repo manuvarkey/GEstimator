@@ -192,7 +192,6 @@ def write_markup(sheet, source, start=1, logo=""):
     sheet.sheet_properties.pageSetUpPr.fitToPage = True
     sheet.page_setup.fitToWidth = 1
     sheet.page_setup.fitToHeight = 0
-    sheet.page_setup.orientation = "portrait"
     sheet.freeze_panes = None
     return _blocks(sheet, root.children, start)
 

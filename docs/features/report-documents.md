@@ -254,11 +254,9 @@ unrecognized template labels. No values or estimate calculations change.
 
 Each section accepts `orientation`: `auto` (the default), `portrait` or
 `landscape`. Explicit settings control that section's A4 PDF pages and Excel
-worksheet orientation. Standalone HTML uses the same print CSS; the continuous
-screen preview does not simulate paper dimensions. Cover and contents retain
-their fixed layout. Auto uses portrait for all PDF sections. In Excel, resources, usage,
-measurements and the measurement abstract also default to portrait. Other
-Excel sections retain their table-width defaults.
+worksheet orientation. Standalone HTML uses the same print CSS and a compact cover on screen. Cover and Contents
+print in portrait. Auto uses portrait for all sections in both formats. Inline
+signoff inherits the preceding included section's orientation in both formats.
 
 The fixed tables accept `columns`, an ordered, nonempty list of unique keys:
 
@@ -468,17 +466,15 @@ and dated [validation evidence](../migration/validation.md) for preservation sco
 
 ## Preview and export operations
 
-`report.preview` accepts the same revision/specification inputs and returns
-`document` and escaped standalone `html`. The desktop calls it only when
-**Generate preview** is clicked. Settings and project changes mark the existing
-preview stale. A fixed
-Python layout uses standard HTML escaping at output; project strings never become
-HTML, CSS or template source. The layout accepts the validated embedded logo, bounded text templates and
-validated author presentation markup. The
-complete generated HTML is limited to 10 MB. The desktop displays it in an iframe
-with an empty sandbox and a restrictive document CSP. A preview-only `about:srcdoc`
-base keeps internal links within the iframe without enabling scripts. Preview is continuous;
-PDF provides final page numbers and contents targets.
+`report.preview` returns the captured document and escaped standalone HTML
+for callers that need HTML. **Generate preview** uses `report.preview.start`
+to capture the current revision and render with the PDF export renderer.
+Polling the background job returns the PDF, section destinations and diagnostic
+warnings. The desktop loads the viewer on demand and rasterizes pages near the
+scroll viewport. When the renderer is unavailable, the preview uses sandboxed
+HTML so HTML and Excel exports remain available. Generated HTML has a 10 MB
+limit. Changes to the report definition, project revision or number locale
+mark the preview stale.
 
 `report.export` accepts those inputs plus `format` (`html`, `xlsx`, `pdf`), a
 native-selected `path` with matching extension, and the existing
@@ -569,7 +565,13 @@ The shell forwards Reports navigation through the existing draft guard and
 retains native destination selection in the desktop adapter.
 
 Users edit facing fields, enable/rename/reorder and repeat section instances and
-manually generate a preview. The standard or custom cover and the contents are always included. Analyses add per-item nested
+manually generate a preview. The Reports pane shows bordered PDF pages in a
+single scrolling stack. The initial **Fit page** setting fits every sheet at one scale. **Fit width**
+fits the widest sheet, preserving the proportions of mixed orientations.
+**Jump to section** and internal report links scroll to the PDF destination.
+Generating a preview uses the PDF export renderer in the background and leaves
+project files and export destinations untouched.
+The standard or custom cover and the contents are always included. Analyses add per-item nested
 contents links. The cover and contents use portrait pages. Repeated table headings and caption
 break controls keep multi-page reports readable.
 Changing the definition or project revision visibly marks the preview stale and

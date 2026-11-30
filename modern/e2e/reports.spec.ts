@@ -58,6 +58,31 @@ s.close_database()
   return page.getByRole("region", { name: "Report workspace" });
 }
 
+const htmlDocuments = new WeakMap<Page, Page>();
+
+async function inspectHtml(page: Page) {
+  const report = page.getByRole("region", { name: "Report workspace" });
+  await expect(report.getByRole("button", { name: "Export…", exact: true })).toBeEnabled({ timeout: 25000 });
+  const captured = frontendCalls.filter((entry) => entry.method === "report.preview.start").at(-1)!;
+  const { result } = await call("report.preview", captured.params, captured.session);
+  let view = htmlDocuments.get(page);
+  if (!view) {
+    view = await page.context().newPage();
+    htmlDocuments.set(page, view);
+  }
+  await view.setContent('<iframe title="HTML report" sandbox="" style="width:100%;height:90vh"></iframe>');
+  await view.locator("iframe").evaluate((frame: HTMLIFrameElement, html: string) => {
+    frame.srcdoc = html.replace("<head>", '<head><base href="about:srcdoc">');
+  }, result.html as string);
+  await page.bringToFront();
+  return view.frameLocator('iframe[title="HTML report"]');
+}
+
+async function generatePreview(page: Page, button: Locator) {
+  await button.click();
+  if (htmlDocuments.has(page)) await inspectHtml(page);
+}
+
 test("reports compose ordered sections and export HTML, Excel and PDF", async ({ page }) => {
   test.setTimeout(90000);
   const report = await openReport(page);
@@ -69,8 +94,8 @@ test("reports compose ordered sections and export HTML, Excel and PDF", async ({
   const reorderSchedule = report.getByRole("button", { name: "Reorder schedule", exact: true });
   await reorderSchedule.press("Alt+ArrowUp");
   await reorderSchedule.press("Alt+ArrowUp");
-  await report.getByRole("button", { name: "Generate preview", exact: true }).click();
-  const preview = page.frameLocator('iframe[title="Report preview"]');
+  await generatePreview(page, report.getByRole("button", { name: "Generate preview", exact: true }));
+  const preview = await inspectHtml(page);
   await expect(preview.getByRole("heading", { name: "<Project report>" })).toBeVisible();
   await expect(preview.locator("section h1")).toHaveText(["Schedule", "Abstract of estimate"]);
   await expect(preview.locator("section").first()).toContainText("20.00");
@@ -110,23 +135,64 @@ test("reports compose ordered sections and export HTML, Excel and PDF", async ({
   await page.screenshot({ path: "test-results/report-workspace-dark-narrow.png", animations: "disabled" });
 });
 
+test("report preview scrolls through bordered PDF pages and jumps to Schedule", async ({ page }) => {
+  await page.setViewportSize({ width: 700, height: 740 });
+  const report = await openReport(page);
+  await expect(report.getByRole("button", { name: "Print preview", exact: true })).toHaveCount(0);
+  await generatePreview(page, report.getByRole("button", { name: "Generate preview", exact: true }));
+  const pages = report.getByRole("region", { name: "Report pages" });
+  const fallback = report.getByRole("status").filter({ hasText: "The PDF renderer is unavailable" });
+  await expect(pages.or(fallback)).toBeVisible({ timeout: 25000 });
+  test.skip(await fallback.isVisible(), "WeasyPrint is unavailable");
+  const cover = pages.getByRole("img", { name: "Page 1", exact: true });
+  await expect(cover).toBeVisible();
+  const papers = pages.locator("[data-page]");
+  await expect(papers).toHaveCount(4);
+  await expect(papers.first()).toHaveCSS("outline-style", "solid");
+  await expect(papers.last().locator("canvas")).toHaveCount(0);
+  await report.getByLabel("Jump to section").click();
+  await page.getByRole("listbox").getByRole("option", { name: "Schedule", exact: true }).click();
+  const schedule = papers.last().getByRole("img");
+  await expect(schedule).toBeVisible();
+  await expect(cover).toHaveCount(0);
+  const [width, height] = await schedule.evaluate((canvas: HTMLCanvasElement) => [canvas.width, canvas.height]);
+  expect(width).toBeLessThan(height);
+  const zoom = report.getByLabel("Zoom");
+  await expect(zoom).toHaveValue("page");
+  const fittedWidth = (await schedule.boundingBox())!.width;
+  await zoom.selectOption("2");
+  await expect.poll(async () => (await schedule.boundingBox())!.width).toBeGreaterThan(fittedWidth);
+  await zoom.selectOption("page");
+  await expect
+    .poll(async () => (await schedule.boundingBox())!.height)
+    .toBeLessThanOrEqual((await pages.boundingBox())!.height);
+
+  await report.getByLabel("Output format").selectOption("pdf");
+  const output = resolve(directory, "report-pages.pdf");
+  nativeDialogResults.push(output);
+  await report.getByRole("button", { name: "Export…", exact: true }).click();
+  await expect
+    .poll(async () => (await readFile(output).catch(() => undefined))?.subarray(0, 5).toString())
+    .toBe("%PDF-");
+});
+
 test("reports preserve settings across views, reject stale previews and replace confirmed exports", async ({
   page,
 }) => {
   const report = await openReport(page);
   const generate = report.getByRole("button", { name: "Generate preview", exact: true });
   const exportButton = report.getByRole("button", { name: "Export…", exact: true });
-  const previewRequests = () => frontendCalls.filter((entry) => entry.method === "report.preview");
+  const previewRequests = () => frontendCalls.filter((entry) => entry.method === "report.preview.start");
   await expect(generate).toBeEnabled();
   await expect(report.locator("iframe")).toHaveCount(0);
   expect(previewRequests()).toHaveLength(0);
-  await generate.click();
+  await generatePreview(page, generate);
   await expect(exportButton).toBeEnabled();
   await report.getByLabel("Reference", { exact: true }).fill("REF-1");
   await expect(report.getByRole("status").filter({ hasText: "Preview is out of date" })).toBeVisible();
   await expect(exportButton).toBeDisabled();
   expect(previewRequests()).toHaveLength(1);
-  await generate.click();
+  await generatePreview(page, generate);
   await expect(exportButton).toBeEnabled();
   await page.locator("#view-schedule").click();
   const quantity = page
@@ -141,7 +207,7 @@ test("reports preserve settings across views, reject stale previews and replace 
   await expect(report.getByRole("status").filter({ hasText: "Preview is out of date" })).toBeVisible();
   await expect(exportButton).toBeDisabled();
   expect(previewRequests()).toHaveLength(2);
-  await generate.click();
+  await generatePreview(page, generate);
   await expect(report.locator(".report-summary")).toContainText("60.00");
   const path = resolve(directory, "existing.html");
   await writeFile(path, "original");
@@ -160,8 +226,8 @@ test("reports preserve settings across views, reject stale previews and replace 
 test("reports handle busy previews and keep composition local to a project tab", async ({ page }) => {
   const report = await openReport(page);
   await report.getByLabel("Report title", { exact: true }).fill("First project report");
-  const resume = await holdNextRequest(page, "report.preview");
-  await report.getByRole("button", { name: "Generate preview", exact: true }).click();
+  const resume = await holdNextRequest(page, "report.preview.start");
+  await generatePreview(page, report.getByRole("button", { name: "Generate preview", exact: true }));
   await expect(report.getByLabel("Report title", { exact: true })).toBeDisabled();
   await expect(report.getByRole("button", { name: "Generate preview", exact: true })).toBeDisabled();
   await resume();
@@ -182,8 +248,8 @@ test("reports include analyses, resources and usage with shared engine values", 
   for (const label of ["Include analyses", "Include resources", "Include resource usage"]) {
     await report.getByLabel(label, { exact: true }).click();
   }
-  await report.getByRole("button", { name: "Generate preview", exact: true }).click();
-  const preview = page.frameLocator('iframe[title="Report preview"]');
+  await generatePreview(page, report.getByRole("button", { name: "Generate preview", exact: true }));
+  const preview = await inspectHtml(page);
   await expect(preview.locator("section > h1")).toHaveText([
     "Abstract of estimate",
     "Schedule",
@@ -246,8 +312,8 @@ test("reports render measurement templates and editable rich-text notes", async 
   await notes.press("Enter");
   await expect(notes).toContainText("=Office reference");
   await expect(report.getByText("Report edits update the working project.", { exact: false })).toBeVisible();
-  await report.getByRole("button", { name: "Generate preview", exact: true }).click();
-  const preview = page.frameLocator('iframe[title="Report preview"]');
+  await generatePreview(page, report.getByRole("button", { name: "Generate preview", exact: true }));
+  const preview = await inspectHtml(page);
   await expect(preview.locator("#narrative")).toContainText("<Notes>");
   await expect(preview.locator("#narrative script")).toHaveCount(0);
   await expect(preview.locator("#measurements")).toContainText("Sl. No.");
@@ -258,7 +324,7 @@ test("reports render measurement templates and editable rich-text notes", async 
   await page.locator("#view-schedule").click();
   await page.locator("#view-reports").click();
   await expect(notes).toHaveText("Updated notes");
-  await report.getByRole("button", { name: "Generate preview", exact: true }).click();
+  await generatePreview(page, report.getByRole("button", { name: "Generate preview", exact: true }));
   await expect(preview.locator("#narrative")).toContainText("Updated notes");
   await report.getByLabel("Output format").selectOption("xlsx");
   const path = resolve(directory, "notes.xlsx");
@@ -290,8 +356,8 @@ test("reports customize column order and page orientation without changing total
     targetPosition: { x: 5, y: 1 },
   });
   await schedule.getByLabel("schedule page orientation", { exact: true }).selectOption("landscape");
-  await report.getByRole("button", { name: "Generate preview", exact: true }).click();
-  const preview = page.frameLocator('iframe[title="Report preview"]');
+  await generatePreview(page, report.getByRole("button", { name: "Generate preview", exact: true }));
+  const preview = await inspectHtml(page);
   await expect(preview.locator("#schedule thead th")).toHaveText(["Amount", "Description", "Quantity", "Remarks"]);
   await expect(preview.locator("#schedule")).toHaveClass("section wide");
   await expect(report.locator(".report-summary")).toContainText("20.00");
@@ -315,7 +381,7 @@ test("reports customize column order and page orientation without changing total
   await page.locator("#view-schedule").click();
   await page.locator("#view-reports").click();
   await expect(schedule.getByLabel("schedule page orientation", { exact: true })).toHaveValue("portrait");
-  await report.getByRole("button", { name: "Generate preview", exact: true }).click();
+  await generatePreview(page, report.getByRole("button", { name: "Generate preview", exact: true }));
   await expect(preview.locator("#schedule")).toHaveClass("section portrait");
   await expect(preview.locator("#schedule thead th")).toHaveText(["Amount", "Description", "Quantity", "Remarks"]);
   await schedule.scrollIntoViewIfNeeded();
@@ -325,7 +391,7 @@ test("reports customize column order and page orientation without changing total
   await schedule.scrollIntoViewIfNeeded();
   await page.screenshot({ path: "test-results/report-layout-dark-narrow.png", animations: "disabled" });
   await schedule.getByLabel("schedule custom columns", { exact: true }).uncheck();
-  await report.getByRole("button", { name: "Generate preview", exact: true }).click();
+  await generatePreview(page, report.getByRole("button", { name: "Generate preview", exact: true }));
   await expect(preview.locator("#schedule thead th")).toHaveText([
     "Code",
     "Description",
@@ -355,7 +421,7 @@ test("report edits update project history and persist after save and reopen", as
   await schedule.getByLabel("schedule page orientation", { exact: true }).selectOption("landscape");
   await schedule.getByLabel("schedule custom columns", { exact: true }).check();
   await schedule.getByLabel("Include schedule Rate column", { exact: true }).uncheck();
-  await report.getByRole("button", { name: "Generate preview", exact: true }).click();
+  await generatePreview(page, report.getByRole("button", { name: "Generate preview", exact: true }));
   await expect(report.getByRole("button", { name: "Export…", exact: true })).toBeEnabled();
   expect(await readFile(path)).toEqual(original);
   await expect.poll(async () => (await call("state")).result.workspace_dirty).toBe(true);
@@ -389,8 +455,8 @@ test("report edits update project history and persist after save and reopen", as
   await schedule.locator("summary").click();
   await expect(schedule.getByLabel("schedule page orientation", { exact: true })).toHaveValue("landscape");
   await expect(schedule.getByLabel("Include schedule Rate column", { exact: true })).not.toBeChecked();
-  await report.getByRole("button", { name: "Generate preview", exact: true }).click();
-  await expect(page.frameLocator('iframe[title="Report preview"]').locator("#narrative")).toContainText("<Literal>");
+  await generatePreview(page, report.getByRole("button", { name: "Generate preview", exact: true }));
+  await expect((await inspectHtml(page)).locator("#narrative")).toContainText("<Literal>");
   await page.screenshot({ path: "test-results/report-saved-settings.png", animations: "disabled" });
 });
 
@@ -411,7 +477,7 @@ test("reports preserve unreadable future settings until explicitly replaced", as
   await page.locator("#view-reports").click();
   const report = page.getByRole("region", { name: "Report workspace" });
   await expect(report.getByRole("alert")).toContainText("remain unchanged");
-  await report.getByRole("button", { name: "Generate preview", exact: true }).click();
+  await generatePreview(page, report.getByRole("button", { name: "Generate preview", exact: true }));
   await expect(report.getByRole("button", { name: "Export…", exact: true })).toBeEnabled();
   expect(await readFile(path)).toEqual(original);
   await expect(report.getByLabel("Report title", { exact: true })).toBeDisabled();
@@ -436,11 +502,11 @@ test("report typography uses installed fonts, persists and invalidates previews"
   const selected = fonts.find((value) => value === "DejaVu Serif") ?? fonts[1]!;
   await font.selectOption(selected);
   await typography.getByLabel("Font scale (%)", { exact: true }).fill("125");
-  await report.getByRole("button", { name: "Generate preview", exact: true }).click();
-  const preview = page.frameLocator('iframe[title="Report preview"]');
+  await generatePreview(page, report.getByRole("button", { name: "Generate preview", exact: true }));
+  const preview = await inspectHtml(page);
   await expect(preview.locator("body")).toHaveCSS("font-size", "16.6667px");
   await expect(preview.locator("body")).toHaveCSS("font-family", new RegExp(selected));
-  const current = frontendCalls.filter((entry) => entry.method === "report.preview").at(-1)!;
+  const current = frontendCalls.filter((entry) => entry.method === "report.preview.start").at(-1)!;
   expect(current.params.specification).toMatchObject({ font_family: selected, font_scale: 1.25 });
   await typography.getByLabel("Font scale (%)", { exact: true }).fill("110");
   await expect(report.getByRole("button", { name: "Export…", exact: true })).toBeDisabled();
@@ -526,8 +592,8 @@ test("reports edit templated pages, repeat signoffs, group items and reorder by 
   await expect(
     report.locator(".report-sections > li").nth(1).getByRole("button", { name: "Include abstract", exact: true }),
   ).toBeVisible();
-  await report.getByRole("button", { name: "Generate preview", exact: true }).click();
-  const preview = page.frameLocator('iframe[title="Report preview"]');
+  await generatePreview(page, report.getByRole("button", { name: "Generate preview", exact: true }));
+  const preview = await inspectHtml(page);
   await expect(preview.locator("#narrative")).toContainText("OFFICE REFERENCE");
   await expect(preview.locator("#narrative .note-page")).toHaveCount(2);
   await expect(preview.locator("#narrative > h1, #signoff > h1, #notes-signoff > h1")).toHaveCount(0);
@@ -611,8 +677,8 @@ test("program estimate defaults seed Reports and Project settings links to the r
   await expect(signoff.getByLabel("Signoff signature block 1 caption", { exact: true })).toHaveValue("Office engineer");
   await expect(report.getByLabel("Report title", { exact: true })).toBeHidden();
   await expect(report.locator("details[open]")).toHaveCount(1);
-  await report.getByRole("button", { name: "Generate preview", exact: true }).click();
-  const preview = page.frameLocator('iframe[title="Report preview"]');
+  await generatePreview(page, report.getByRole("button", { name: "Generate preview", exact: true }));
+  const preview = await inspectHtml(page);
   await expect(preview.getByRole("img", { name: "Office logo" })).toBeVisible();
   await expect(preview.locator(".cover-office")).toContainText("Engineering Division");
   await expect(preview.locator("#signoff")).toContainText("Certified by Default office");
@@ -627,8 +693,8 @@ test("report export keeps the workspace interactive and measurement sections cro
   );
   await report.getByLabel("Include measurement abstract", { exact: true }).click();
   await report.getByLabel("Include measurements", { exact: true }).click();
-  await report.getByRole("button", { name: "Generate preview", exact: true }).click();
-  const preview = page.frameLocator('iframe[title="Report preview"]');
+  await generatePreview(page, report.getByRole("button", { name: "Generate preview", exact: true }));
+  const preview = await inspectHtml(page);
   await expect(preview.locator('#measurement_abstract a[href="#measurements:measurement:0"]')).toBeVisible();
   await expect(preview.locator('#measurements a[href="#measurement_abstract:item:0"]')).toBeVisible();
 
@@ -638,7 +704,7 @@ test("report export keeps the workspace interactive and measurement sections cro
   await report.getByRole("button", { name: "Export…", exact: true }).click();
   await expect(report.getByRole("progressbar", { name: "Exporting report" })).toBeVisible();
   await page.waitForFunction(() => typeof Reflect.get(window, "resumeHeldRequest") === "function");
-  await expect(report.getByRole("button", { name: "Generate preview", exact: true })).toBeEnabled();
+  await expect(report.getByRole("button", { name: "Generate preview", exact: true })).toBeDisabled();
   await page.locator("#view-schedule").click();
   await expect(page.locator("#view-schedule")).toHaveAttribute("aria-selected", "true");
   await resume();
@@ -646,21 +712,22 @@ test("report export keeps the workspace interactive and measurement sections cro
   expect(await readFile(path, "utf8")).toContain("Qty C/o Page No.");
 });
 
-test("report preview contents and measurement links stay inside the report", async ({ page }) => {
+test("report preview contents links navigate within the PDF page stack", async ({ page }) => {
   const report = await openReport(page, true);
-  for (const kind of ["measurement abstract", "measurements"]) {
-    await report.getByRole("button", { name: `Include ${kind}`, exact: true }).click();
-  }
-  await report.getByRole("button", { name: "Generate preview", exact: true }).click();
-  const preview = page.frameLocator('iframe[title="Report preview"]');
-  const schedule = preview.locator('.toc a[href="#schedule"]');
-  await schedule.click();
-  await expect(preview.locator("#schedule")).toBeVisible();
-  await expect(preview.locator("body")).toContainText("Measured foundation");
-  await preview.locator('#measurements .reference-row a[href^="#measurement_abstract:"]').click();
-  await expect(preview.locator("#measurement_abstract")).toBeVisible();
-  await preview.locator('#measurements .reference-row a[href^="#schedule:"]').click();
-  await expect(preview.locator("#schedule")).toBeVisible();
+  await report.getByRole("button", { name: "Include measurements", exact: true }).click();
+  await generatePreview(page, report.getByRole("button", { name: "Generate preview", exact: true }));
+  const pages = report.getByRole("region", { name: "Report pages" });
+  const fallback = report.getByRole("status").filter({ hasText: "The PDF renderer is unavailable" });
+  await expect(pages.or(fallback)).toBeVisible({ timeout: 25000 });
+  test.skip(await fallback.isVisible(), "WeasyPrint is unavailable");
+  const contents = pages.locator('[data-page="2"]');
+  await contents.scrollIntoViewIfNeeded();
+  const link = contents.getByRole("link", { name: "Go to linked report location" }).first();
+  await link.scrollIntoViewIfNeeded();
+  const before = await pages.evaluate((region) => region.scrollTop);
+  await link.click();
+  await expect.poll(() => pages.evaluate((region) => region.scrollTop)).toBeGreaterThan(before);
+  await expect(pages.locator('[data-page="3"] canvas')).toBeVisible();
   await expect(report.getByRole("button", { name: "Export…", exact: true })).toBeEnabled();
 });
 
@@ -786,8 +853,8 @@ test("measurements truncate captions and add item gaps only on continuous pages"
   await section.locator("summary").click();
   await expect(section.getByLabel("measurements show name of work", { exact: true })).not.toBeChecked();
   await section.getByLabel("Maximum description words (0 for all)", { exact: true }).fill("1");
-  await report.getByRole("button", { name: "Generate preview", exact: true }).click();
-  const preview = page.frameLocator('iframe[title="Report preview"]');
+  await generatePreview(page, report.getByRole("button", { name: "Generate preview", exact: true }));
+  const preview = await inspectHtml(page);
   const items = preview.locator("#measurements .measurement-item");
   await expect(items).toHaveCount(2);
   await expect(items.first().locator(".item-heading")).toContainText("Measured …");
@@ -806,7 +873,7 @@ test("measurements truncate captions and add item gaps only on continuous pages"
   await expect(items.nth(1)).toHaveCSS("margin-top", "45.3543px");
   await section.getByLabel("measurements separate item pages", { exact: true }).check();
   await showDescriptions.uncheck();
-  await report.getByRole("button", { name: "Generate preview", exact: true }).click();
+  await generatePreview(page, report.getByRole("button", { name: "Generate preview", exact: true }));
   await expect(preview.locator("#measurements")).toHaveAttribute("data-item-pages", "separate");
   await expect(items.nth(1)).toHaveCSS("margin-top", "0px");
   await expect(descriptions).toHaveCount(0);
@@ -879,8 +946,8 @@ test("editable history notes and custom facing templates preview, persist and re
   const notes = section.getByRole("textbox", { name: "Notes text", exact: true });
   await expect(notes.getByRole("heading", { name: "Design & Scope", exact: true })).toBeVisible();
   const generate = report.getByRole("button", { name: "Generate preview", exact: true });
-  await generate.click();
-  const preview = page.frameLocator('iframe[title="Report preview"]');
+  await generatePreview(page, generate);
+  const preview = await inspectHtml(page);
   await expect(preview.locator(".custom-facing h1")).toHaveText("History estimate");
   await expect(preview.locator(".custom-facing h1")).toHaveCSS("text-align", "center");
   await expect(preview.locator("#narrative ol ol li")).toHaveText("Provision");
@@ -897,7 +964,7 @@ test("editable history notes and custom facing templates preview, persist and re
   await report.getByRole("button", { name: "Discard pending edits", exact: true }).click();
   await expect(facing).toHaveValue(custom);
   await expect(report.getByRole("alert")).toHaveCount(0);
-  await generate.click();
+  await generatePreview(page, generate);
   await expect(report.getByRole("button", { name: "Export…", exact: true })).toBeEnabled();
   await preview.getByRole("heading", { name: "Design & Scope", exact: true }).scrollIntoViewIfNeeded();
   await page.screenshot({ path: "test-results/report-history-custom-light.png" });
@@ -961,8 +1028,8 @@ test("rich report editing retains source and provides a wider working area", asy
   await section.getByRole("tab", { name: "Page 1" }).click();
   await expect(notes).toHaveText("Prepared for {{ title }}");
 
-  await report.getByRole("button", { name: "Generate preview", exact: true }).click();
-  const preview = page.frameLocator('iframe[title="Report preview"]');
+  await generatePreview(page, report.getByRole("button", { name: "Generate preview", exact: true }));
+  const preview = await inspectHtml(page);
   await expect(preview.locator(".custom-facing strong, .custom-facing b")).toHaveText("Office cover");
   await expect(preview.locator("#narrative")).toContainText("Prepared for Detailed estimate");
   await expect(preview.locator("#narrative")).toContainText("Second visual page");
@@ -1030,8 +1097,8 @@ test("SunEditor typography, tables, and rules survive report preview and reopeni
   await text.locator("td").nth(1).click();
   await page.keyboard.insertText("Cost");
   await expect(report.getByText("Report edits update the working project.", { exact: false })).toBeVisible();
-  await report.getByRole("button", { name: "Generate preview", exact: true }).click();
-  const preview = page.frameLocator('iframe[title="Report preview"]').locator(".custom-facing");
+  await generatePreview(page, report.getByRole("button", { name: "Generate preview", exact: true }));
+  const preview = (await inspectHtml(page)).locator(".custom-facing");
   const label = preview.locator("del").filter({ hasText: "Styled cover" });
   await expect(label).toBeVisible();
   await expect(label).toHaveCSS("font-size", "24px");

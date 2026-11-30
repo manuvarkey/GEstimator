@@ -71,6 +71,17 @@ class ReportExports(unittest.TestCase):
         self.assertEqual(before, list(self.service.db.database.connection().iterdump()))
         self.assertEqual(self.service.revision, revision)
 
+    def test_paginated_preview_falls_back_to_html_when_renderer_is_unavailable(self):
+        revision = self.service.revision
+        with patch("modern.backend.reporting.find_renderer", return_value=None):
+            token = self.call("report.preview.start")["token"]
+            jobs[token].result(timeout=5)
+            preview = self.service.call("report.export.status", dict(token=token))["result"]
+        self.assertEqual(preview["kind"], "html")
+        self.assertEqual(preview["total"], "14.26")
+        self.assertEqual(preview["html"], self.call("report.preview")["html"])
+        self.assertEqual(self.service.revision, revision)
+
     def test_excel_recalculates_amounts_and_preserves_literal_author_text(self):
         self.export("xlsx")
         workbook = load_workbook(self.root / "report.xlsx")

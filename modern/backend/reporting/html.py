@@ -11,6 +11,7 @@ from .html_measurements import measurement_abstract, measurements
 from .html_tables import Anchor, Heading, Total
 from .html_tables import table as _table
 from .html_tables import text as _text
+from .layout import section_layouts
 from .markup import stylesheet
 from .regional import NumberFormat
 from .tables import COLUMNS, column_widths, table_values
@@ -34,9 +35,7 @@ STYLE = """
 }
 @page:first { @bottom-left { content:none; border:none; } @bottom-right { content:none; border:none; } }
 @page report-wide { size:A4 landscape; }
-@page report-portrait { size:A4 portrait; }
 .wide { page:report-wide; }
-.portrait { page:report-portrait; }
 h1,h2,h3 { break-after:avoid; }
 .keep-together { break-inside:avoid; }
 tbody tr:nth-child(even) { background:#fafbfc; }
@@ -78,7 +77,12 @@ th,td { border-bottom:1px solid #ccd6dc; padding:6px 5px; text-align:left; verti
 th,th.number { background:#e4eef2; overflow-wrap:anywhere; hyphens:auto; } tr { break-inside:avoid; }
 .number { text-align:right; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
 .report-footer { position:running(report-footer); font-size:0.8rem; white-space:nowrap; overflow:hidden; }
-@media screen { .report-footer { position:static; border-bottom:1px solid #729fcf; padding-bottom:8px; } }
+@media screen {
+  .report-footer { position:static; border-bottom:1px solid #729fcf; padding-bottom:8px; }
+  .cover,.custom-facing { min-height:0; }
+  .cover { padding:24px 0; }
+  .cover-identity { padding-top:8px; }
+}
 .description { white-space:pre-wrap; } .total { font-weight:bold; text-align:right; }
 .signatures { display:flex; gap:24px; margin-top:60px; }
 .signature { flex:1; border-top:1px solid; padding-top:8px; }
@@ -116,7 +120,7 @@ def _presentation_style(spec):
 def render_html(document: ReportDocument, numbers: NumberFormat = NumberFormat()) -> str:
     """Render the standard or custom cover, linked contents and ordered sections."""
     spec = document.specification
-    sections = [section for section in spec.sections if section.enabled]
+    layouts = tuple(section_layouts(spec.sections))
     footer_label = spec.organization or document.project or spec.title
     output = [
         '<!doctype html><html lang="en"><head><meta charset="utf-8">',
@@ -125,26 +129,23 @@ def render_html(document: ReportDocument, numbers: NumberFormat = NumberFormat()
         f"<title>{_text(spec.title)} — {_text(document.project)}</title><style>{STYLE}{_presentation_style(spec)}</style></head><body>",
         f'<div class="report-footer">{_text(footer_label)} · GEstimator</div>',
         _facing(document),
-        '<nav class="section" aria-label="Contents"><h1>Contents</h1><ol class=toc>',
+        '<nav id="report:contents" class="section" aria-label="Contents"><h1>Contents</h1><ol class=toc>',
     ]
-    for section in sections:
+    for section, _, _ in layouts:
         output.append(f'<li><a href="#{section.id}">{_text(section.title)}</a>')
         if section.kind in ("analyses", "measurements"):
             output.append(_item_contents(document, section))
         output.append("</li>")
     output.append("</ol></nav>")
     # Each renderer consumes the same captured amounts; rendering never calculates.
-    for section in sections:
-        orientation = section.orientation
-        css = (
-            "section wide"
-            if orientation == "landscape"
-            else "section portrait"
-            if orientation == "portrait"
-            else "section"
-        )
-        if not section.new_page:
-            css = "section inline"
+    for section, orientation, inline in layouts:
+        css = "section"
+        if orientation == "landscape":
+            css += " wide"
+        elif not inline and section.orientation == "portrait":
+            css += " portrait"
+        if inline:
+            css += " inline"
         item_pages = "separate" if section.each_item_page else "continuous"
         layout = f' data-item-pages="{item_pages}"' if section.kind in ("analyses", "measurements") else ""
         output.append(f'<section{layout} class="{css}" id="{section.id}">')
@@ -169,13 +170,13 @@ def _facing(document):
             "<style>"
             + stylesheet(spec.facing_css)
             + "</style>"
-            + '<header class="custom-facing rich-notes">'
+            + '<header id="report:cover" class="custom-facing rich-notes">'
             + document.facing
             + "</header>"
         )
     return "".join(
         [
-            '<header class="cover">',
+            '<header id="report:cover" class="cover">',
             f'<img class="cover-logo" src="{_text(spec.logo)}" alt="Office logo">' if spec.logo else "",
             f"<h1>{_text(spec.title)}</h1>",
             f'<h2 class="work-name">{_text(document.project)}</h2>' if document.project else "",

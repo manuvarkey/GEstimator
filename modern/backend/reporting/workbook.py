@@ -17,6 +17,7 @@ from ..estimate_adjustments import LABELS
 from .document import ReportDocument
 from .fonts import DEFAULT_FONT
 from .groups import category_groups
+from .layout import section_layouts
 from .measurement_abstract import item_description, measured_items, measurement_context
 from .tables import COLUMNS, column_widths, table_values
 from .workbook_formulas import AnalysisFormulas, WorkbookLinks, adjusted_rate, sheet_ref
@@ -82,7 +83,6 @@ def _table(sheet, headings, rows, numeric=(), start_row=3, numeric_format=None):
     sheet.print_title_rows = "1:3"
     sheet.freeze_panes = "A4"
     sheet.sheet_properties.pageSetUpPr.fitToPage = True
-    sheet.page_setup.orientation = "landscape" if len(headings) > 3 else "portrait"
     sheet.page_setup.paperSize = sheet.PAPERSIZE_A4
     sheet.page_setup.fitToWidth = 1
     sheet.page_setup.fitToHeight = 0
@@ -94,6 +94,7 @@ def write_workbook(document: ReportDocument, destination):
     workbook = Workbook()
     cover = workbook.active
     cover.title = "Cover"
+    cover.page_setup.orientation = "portrait"
     spec = document.specification
     for index, value in enumerate(
         (spec.title, document.project, spec.organization, spec.reference, spec.issue_date), 1
@@ -107,15 +108,16 @@ def write_workbook(document: ReportDocument, destination):
         cover.column_dimensions["A"].width = 8
         write_markup(cover, document.facing, logo=spec.logo)
     contents = workbook.create_sheet("Contents")
+    contents.page_setup.orientation = "portrait"
     _text(contents, 1, 1, "Contents")
-    sections = [section for section in spec.sections if section.enabled]
     # Allocate every destination before filling tables so formulas can reference
     # a sheet regardless of the order of report sections.
     destinations = []
-    for index, section in enumerate(sections, 1):
-        inline = section.kind == "signoff" and not section.new_page and len(workbook.worksheets) > 2
+    for section, orientation, inline in section_layouts(spec.sections):
         sheet = workbook.worksheets[-1] if inline else workbook.create_sheet(_sheet_title(section, workbook))
         destinations.append((section, sheet, inline))
+        if not inline:
+            sheet.page_setup.orientation = orientation
     links = _workbook_links(document, destinations)
     for index, (section, sheet, inline) in enumerate(destinations, 1):
         # Allocate sanitized names before formulas and contents links are written.
@@ -147,8 +149,6 @@ def write_workbook(document: ReportDocument, destination):
             _heading(sheet, work_row, document.project, width)
         if section.kind in ("narrative", "measurements", "analyses"):
             sheet.freeze_panes = None
-        if section.orientation != "auto" and not inline:
-            sheet.page_setup.orientation = section.orientation
     links.finish()
     contents.column_dimensions["A"].width = 60
     untitled = {sheet for section, sheet, inline in destinations if not inline and not section.show_title}
@@ -334,7 +334,6 @@ def _write_measurements(document, sheet, section, links):
             position += 0 if section.each_item_page else 2
             count += 1
     sheet.print_title_rows = "1:2"
-    sheet.page_setup.orientation = "portrait"
 
 
 def _measurement_column_remarks(sheet, row, measurement):
@@ -386,8 +385,6 @@ def _write_fixed_table(document, sheet, section, links):
             column = column_by_key.get("code", 1)
             links.schedule_headings.setdefault(item.code, sheet_ref(sheet, f"{get_column_letter(column)}{row_index}"))
     if section.kind not in ("abstract", "schedule"):
-        if section.kind in ("resources", "resource_usage"):
-            sheet.page_setup.orientation = "portrait"
         return
     # The total remains a separate summary even when Amount is hidden or first.
     keys = [column.key for column in columns]
@@ -563,7 +560,6 @@ def _write_measurement_abstract(document, sheet, section, links):
         links.forward.append((sheet.cell(row, 2), sheet.cell(row, 4), index, output))
     for row, first, last in totals:
         _formula(sheet, row, 4, f"SUM(D{first}:D{last})", "General")
-    sheet.page_setup.orientation = "portrait"
 
 
 def _presentation(sheet, document):

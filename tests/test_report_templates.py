@@ -95,7 +95,7 @@ class ReportTemplates(unittest.TestCase):
             sections=[dict(id="notes", kind="narrative", body=body, body_format="html")],
         )
         html = render_html(document)
-        self.assertIn('<header class="custom-facing rich-notes">', html)
+        self.assertIn('<header id="report:cover" class="custom-facing rich-notes">', html)
         self.assertIn(".custom-facing h1{color:navy}", html)
         self.assertIn("&lt;b&gt;Work &amp;", html)
         self.assertNotIn("<b>Work", html)

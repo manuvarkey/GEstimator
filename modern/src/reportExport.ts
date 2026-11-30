@@ -18,13 +18,16 @@ type ReportExportRequest = {
 
 export async function renderReportExport(params: ReportExportRequest, session: string) {
   const { token } = await request<{ token: string }>("report.export.start", params, session);
+  const result = await waitReportJob<ReportExportResult>(token);
+  notify("Report exported: " + result.saved);
+  reportExportMessage.value = result.warnings.join("\n");
+}
+
+export async function waitReportJob<Result>(token: string): Promise<Result> {
   for (;;) {
     await new Promise((resolve) => setTimeout(resolve, 300));
-    const { result } = await request<{ result: ReportExportResult | null }>("report.export.status", { token });
-    if (!result) continue;
-    notify("Report exported: " + result.saved);
-    reportExportMessage.value = result.warnings.join("\n");
-    return;
+    const { result } = await request<{ result: Result | null }>("report.export.status", { token });
+    if (result) return result;
   }
 }
 

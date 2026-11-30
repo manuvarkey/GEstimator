@@ -218,6 +218,90 @@
     },
     {
         "type": "file",
+        "url": "https://registry.npmjs.org/@napi-rs/canvas/-/canvas-1.2.1.tgz",
+        "sha512": "75314960a8b8784f58afd1652e2ee137f43ed795559a99c0d47aca913cc642e5a2570e4c5812f6ade2d701a5d4304366ccac6d96a602b42a75348790ab1fae10",
+        "dest": "npm-tarballs",
+        "dest-filename": "_napi-rs_canvas-canvas-1.2.1.tgz"
+    },
+    {
+        "type": "file",
+        "url": "https://registry.npmjs.org/@napi-rs/canvas-android-arm64/-/canvas-android-arm64-1.2.1.tgz",
+        "sha512": "0ad33ed1789ea9cf23332226eac3cb6e7bc3bade3f0664803fe1d09db6f03dcc37646f9b635361c2776da4ecc03dc35b20fc96ba24a1485f7dfc96bbbd87976f",
+        "dest": "npm-tarballs",
+        "dest-filename": "_napi-rs_canvas-android-arm64-canvas-android-arm64-1.2.1.tgz"
+    },
+    {
+        "type": "file",
+        "url": "https://registry.npmjs.org/@napi-rs/canvas-darwin-arm64/-/canvas-darwin-arm64-1.2.1.tgz",
+        "sha512": "0dace5696c136b5c487513a903c7bde6db54e3235e765e9bad76ea066faea6843fd56229983bb8cf06a7629e9fb4621bae332577f3a324ad79905ac33d62e811",
+        "dest": "npm-tarballs",
+        "dest-filename": "_napi-rs_canvas-darwin-arm64-canvas-darwin-arm64-1.2.1.tgz"
+    },
+    {
+        "type": "file",
+        "url": "https://registry.npmjs.org/@napi-rs/canvas-darwin-x64/-/canvas-darwin-x64-1.2.1.tgz",
+        "sha512": "5d4f73163791bac7de3f8f7f0e4e0236abcccf13a206dae5e90a329dda765b19342e12718225218523062c8ae2a62a5964a7ca24ea3587f93c16cc0c564d0fb8",
+        "dest": "npm-tarballs",
+        "dest-filename": "_napi-rs_canvas-darwin-x64-canvas-darwin-x64-1.2.1.tgz"
+    },
+    {
+        "type": "file",
+        "url": "https://registry.npmjs.org/@napi-rs/canvas-linux-arm-gnueabihf/-/canvas-linux-arm-gnueabihf-1.2.1.tgz",
+        "sha512": "db8475308f197164aba94e6b0fe8517a55aca04c4c738068f2f45b20881ee1fe57f7b3f8a6facf308315d1ee6ccd2c94f72e5a17c800f82097c16591c05b6162",
+        "dest": "npm-tarballs",
+        "dest-filename": "_napi-rs_canvas-linux-arm-gnueabihf-canvas-linux-arm-gnueabihf-1.2.1.tgz"
+    },
+    {
+        "type": "file",
+        "url": "https://registry.npmjs.org/@napi-rs/canvas-linux-arm64-gnu/-/canvas-linux-arm64-gnu-1.2.1.tgz",
+        "sha512": "da9c71025437c13631a999eea978506c4e2c4ef2c2d7f75892e3e9b9d8200a0bd05d16fa2989ba2b4d5400bda45aaa644ea166cba9077c88cb27ff3abd084e9d",
+        "dest": "npm-tarballs",
+        "dest-filename": "_napi-rs_canvas-linux-arm64-gnu-canvas-linux-arm64-gnu-1.2.1.tgz"
+    },
+    {
+        "type": "file",
+        "url": "https://registry.npmjs.org/@napi-rs/canvas-linux-arm64-musl/-/canvas-linux-arm64-musl-1.2.1.tgz",
+        "sha512": "f8ab24f2295b99b038a0cbbe05f38bfd664c783634678d136e5b61a92f12b2be8aecc15787def4eced47dee25c571dc7ee99575ac0eec9c19a8b6d050513b4b2",
+        "dest": "npm-tarballs",
+        "dest-filename": "_napi-rs_canvas-linux-arm64-musl-canvas-linux-arm64-musl-1.2.1.tgz"
+    },
+    {
+        "type": "file",
+        "url": "https://registry.npmjs.org/@napi-rs/canvas-linux-riscv64-gnu/-/canvas-linux-riscv64-gnu-1.2.1.tgz",
+        "sha512": "07b6347258d49ff91398389227babde1ac44bd03092e82595fc1437fcf8976f024422511dad1e70e8986231b47b2f5c69b37f7504ef7e9876dbcd2c47c20e376",
+        "dest": "npm-tarballs",
+        "dest-filename": "_napi-rs_canvas-linux-riscv64-gnu-canvas-linux-riscv64-gnu-1.2.1.tgz"
+    },
+    {
+        "type": "file",
+        "url": "https://registry.npmjs.org/@napi-rs/canvas-linux-x64-gnu/-/canvas-linux-x64-gnu-1.2.1.tgz",
+        "sha512": "d7fef2f18c79f3d3dc404f17baf73464b47012c8c0d45a277d5f995944b8b3ea7023a01ae62f951d4840bfea51d7af7603e9888ee687e45a47f3df8214ad0d9e",
+        "dest": "npm-tarballs",
+        "dest-filename": "_napi-rs_canvas-linux-x64-gnu-canvas-linux-x64-gnu-1.2.1.tgz"
+    },
+    {
+        "type": "file",
+        "url": "https://registry.npmjs.org/@napi-rs/canvas-linux-x64-musl/-/canvas-linux-x64-musl-1.2.1.tgz",
+        "sha512": "7e23bdd2f15db7d2aadeffac3c749ccf36e9462d824ccc7a35075f0f7d737c915ea2e5d547c11e886c87a57b95e70c04eae8bb2102e65531eaed4cf7574c6aff",
+        "dest": "npm-tarballs",
+        "dest-filename": "_napi-rs_canvas-linux-x64-musl-canvas-linux-x64-musl-1.2.1.tgz"
+    },
+    {
+        "type": "file",
+        "url": "https://registry.npmjs.org/@napi-rs/canvas-win32-arm64-msvc/-/canvas-win32-arm64-msvc-1.2.1.tgz",
+        "sha512": "08e66bcf18461a95b03fedf132da690f3dc9ef270b2ac2197c294ac40989459151e6c5668ae8f2f92867332ce642dcd3ce91489f1933437e66680c588d1f3c90",
+        "dest": "npm-tarballs",
+        "dest-filename": "_napi-rs_canvas-win32-arm64-msvc-canvas-win32-arm64-msvc-1.2.1.tgz"
+    },
+    {
+        "type": "file",
+        "url": "https://registry.npmjs.org/@napi-rs/canvas-win32-x64-msvc/-/canvas-win32-x64-msvc-1.2.1.tgz",
+        "sha512": "a0fccf2eb165a31fcd01ca95553f261da5c5d05b10d975d7de75b2fe5e7257f364b3105ff55fe79c27acf8ee5fcfec73cf00cd5632f910e93bfac8b3e4799f08",
+        "dest": "npm-tarballs",
+        "dest-filename": "_napi-rs_canvas-win32-x64-msvc-canvas-win32-x64-msvc-1.2.1.tgz"
+    },
+    {
+        "type": "file",
         "url": "https://registry.npmjs.org/@playwright/test/-/test-1.65.0.tgz",
         "sha512": "8865112c6b8a0cb6a448497b3e07eff21edff972d3f95f3ad567e1cf4ce5125e67c85b8a528a5d90504f2aa4e5953529d3a68ec0fb87f22b9411bdf2a773296d",
         "dest": "npm-tarballs",
@@ -754,6 +838,13 @@
         "sha512": "6fbba8d9409439865c9c5ff7203d25ba53898bf6da7f16b5c4f7bb64fb1a9a6052a634964248cdc65b7adf96064b632247d1a3bee5c2b73d9e9abde36eccfdf2",
         "dest": "npm-tarballs",
         "dest-filename": "path-browserify-path-browserify-1.0.1.tgz"
+    },
+    {
+        "type": "file",
+        "url": "https://registry.npmjs.org/pdfjs-dist/-/pdfjs-dist-6.5.438.tgz",
+        "sha512": "be0f0fc35c7e0052b2e00303be1b9697970e615f1debdf14a0400da0516173bf61a970e7650aa7397a31c371c6f74ed61ce8352583af2e13fbe7a6e875d171a4",
+        "dest": "npm-tarballs",
+        "dest-filename": "pdfjs-dist-pdfjs-dist-6.5.438.tgz"
     },
     {
         "type": "file",

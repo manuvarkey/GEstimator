@@ -283,8 +283,11 @@ selected font when it is installed in the workbook viewer. Printed pages use
 Use a section's **Page orientation** setting to choose landscape. Enable
 **Customize columns** to choose and reorder fields. Keep at least one column.
 
-Use **Generate preview** at the bottom of the sidebar. Review the report, then
-choose an output format and **Export…**. Confirm replacement in the save chooser
+Use **Generate preview** to inspect the report as a scrolling stack of PDF pages.
+Choose **Fit page** to see whole pages or **Fit width** to fill the pane. Zoom in
+to check detail. Use **Jump to section** to go straight to
+a section. **Auto** uses the same orientation for PDF and Excel.
+Choose an output format and **Export…** when ready. Confirm replacement in the save chooser
 to update an existing export. A failed export preserves the previous file.
 If the bundled PDF renderer cannot run, Reports shows an export error. PDF shows printed
 page numbers, while Excel contents link to worksheets. Excel uses formulas for

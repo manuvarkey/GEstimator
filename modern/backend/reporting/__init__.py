@@ -1,5 +1,6 @@
 """Report snapshots/exports and saved definitions; Service retains revision/draft guards."""
 
+from base64 import b64encode
 from pathlib import Path
 
 from ..persistence import export_output
@@ -37,6 +38,50 @@ def preview(service, params):
     return dict(
         document=snapshot.to_dict(), html=render_html(snapshot, NumberFormat.parse(params.get("number_format")))
     )
+
+
+def start_paginated_preview(service, params):
+    """Capture the report on the owner thread and render its proof in the background."""
+    snapshot = capture(service, params)
+    numbers = NumberFormat.parse(params.get("number_format"))
+    return export_jobs.start(_paginated_preview, snapshot, numbers)
+
+
+def _paginated_preview(snapshot, numbers):
+    """Return the exact PDF layout without publishing a file."""
+    html = render_html(snapshot, numbers)
+    renderer = find_renderer()
+    if renderer is None:
+        return dict(
+            kind="html",
+            html=html,
+            total=snapshot.total,
+            warning="The PDF renderer is unavailable. Page boundaries are unavailable in this preview.",
+        )
+    pdf, diagnostics = render_pdf(html, renderer)
+    return dict(
+        kind="pdf",
+        total=snapshot.total,
+        pdf=b64encode(pdf).decode("ascii"),
+        destinations=[
+            dict(id="report:cover", title="Cover"),
+            dict(id="report:contents", title="Contents"),
+            *(
+                dict(id=section.id, title=section.title)
+                for section in snapshot.specification.sections
+                if section.enabled
+            ),
+        ],
+        warnings=[diagnostics] if diagnostics else [],
+    )
+
+
+def _render_pdf(html):
+    """Use the same managed renderer for the proof and the final PDF."""
+    renderer = find_renderer()
+    if renderer is None:
+        raise ValueError("WeasyPrint is unavailable. Install or repair GEstimator's PDF renderer.")
+    return render_pdf(html, renderer)
 
 
 def export(service, params, progress):
@@ -78,12 +123,7 @@ def _render_export(snapshot, format, destination, replace_selected, number_forma
     if format in ("html", "pdf"):
         html = render_html(snapshot, number_format)
         if format == "pdf":
-            renderer = find_renderer()
-            if renderer is None:
-                raise ValueError(
-                    "WeasyPrint is unavailable. Install or repair GEstimator's PDF renderer to export PDF."
-                )
-            output, diagnostics = render_pdf(html, renderer)
+            output, diagnostics = _render_pdf(html)
             if diagnostics:
                 warnings.append(diagnostics)
         else:

@@ -14,7 +14,7 @@ let measurementDelay = 0;
 export let systemClipboard = "";
 let clipboardUnavailable = false;
 export let frontendRequests: string[] = [];
-export let frontendCalls: { method: string; params: Record<string, any> }[] = [];
+export let frontendCalls: { method: string; params: Record<string, any>; session?: string }[] = [];
 export let nativeDialogResults: (string | null)[] = [];
 let backend: ReturnType<typeof createBackend>;
 export let requestTimings: { method: string; start: number; end: number }[] = [];

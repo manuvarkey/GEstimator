@@ -276,6 +276,8 @@ class Service:
             return reporting.document(self, p)
         if method == "report.preview":
             return reporting.preview(self, p)
+        if method == "report.preview.start":
+            return reporting.start_paginated_preview(self, p)
         if method == "report.export.start":
             return reporting.start_export(self, p)
         if method == "report.export.status":

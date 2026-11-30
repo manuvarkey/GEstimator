@@ -93,6 +93,32 @@ class ReportLayout(unittest.TestCase):
         self.assertEqual(len(table_values(default, section, excel=True)[0]), 7)
         self.assertEqual(section.orientation, "auto")
 
+    def test_auto_orientation_matches_excel_and_inline_signoff_inherits_it(self):
+        document = self.document(
+            [
+                dict(id="abstract", kind="abstract"),
+                dict(id="wide", kind="schedule"),
+                dict(id="wide_signoff", kind="signoff"),
+                dict(id="landscape", kind="schedule", orientation="landscape"),
+                dict(id="landscape_signoff", kind="signoff"),
+                dict(id="narrow", kind="schedule", columns=["description", "amount"]),
+                dict(id="analyses", kind="analyses"),
+                dict(id="resources", kind="resources"),
+            ]
+        )
+        html = render_html(document)
+        self.assertIn('class="section" id="wide"', html)
+        self.assertIn('class="section inline" id="wide_signoff"', html)
+        self.assertIn('class="section wide inline" id="landscape_signoff"', html)
+        self.assertIn('class="section" id="narrow"', html)
+        self.assertIn('class="section" id="analyses"', html)
+        self.assertIn('class="section" id="resources"', html)
+        sheets = list(self.workbook(document))[2:]
+        self.assertEqual(
+            [sheet.page_setup.orientation for sheet in sheets],
+            ["portrait", "portrait", "landscape", "portrait", "portrait", "portrait"],
+        )
+
     def test_explicit_orientation_overrides_all_section_defaults(self):
         kinds = [
             "abstract",

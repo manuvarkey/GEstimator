@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import { save } from "@tauri-apps/plugin-dialog";
 import AppIcon from "./AppIcon.vue";
 import ReportFacingEditor from "./ReportFacingEditor.vue";
@@ -12,9 +12,17 @@ import { currentBackendSession, request } from "../backend";
 import { activeDocument } from "../documents";
 import { recallTabState, rememberTabState } from "../tabMemory";
 import { formatMoney } from "../numberFormatting";
-import { renderReportExport, reportExporting, reportExportMessage, reportNumberFormat } from "../reportExport";
+import {
+  renderReportExport,
+  reportExporting,
+  reportExportMessage,
+  reportNumberFormat,
+  waitReportJob,
+} from "../reportExport";
 import { notify } from "../statusNotice";
-import type { ReportFormat, ReportPreview } from "../reportTypes";
+import type { ReportFormat, ReportPaginatedPreview, ReportSpecification } from "../reportTypes";
+
+const ReportPages = defineAsyncComponent(() => import("./ReportPages.vue"));
 
 const props = defineProps<{
   revision: number;
@@ -25,10 +33,16 @@ const props = defineProps<{
 const emit = defineEmits<{ busy: [value: boolean] }>();
 const documentId = activeDocument.value;
 const session = currentBackendSession();
-type ReportMemory = { preview?: ReportPreview; previewSpec: string; format: ReportFormat; settingsExpanded: boolean };
+type Preview = {
+  report: ReportPaginatedPreview;
+  revision: number;
+  definition: string;
+  specification: ReportSpecification;
+  locale: string;
+};
+type ReportMemory = { preview?: Preview; format: ReportFormat; settingsExpanded: boolean };
 const memory = recallTabState<ReportMemory>("report");
-const preview = ref<ReportPreview | undefined>(memory?.preview);
-const previewSpec = ref(memory?.previewSpec ?? "");
+const preview = ref<Preview | undefined>(memory?.preview);
 const format = ref<ReportFormat>(memory?.format ?? "html");
 const settingsExpanded = ref(memory?.settingsExpanded ?? false);
 const generating = ref(false);
@@ -62,36 +76,46 @@ watch(editingLocked, async (locked) => {
   await nextTick();
   if (props.active && document.activeElement === document.body) handle?.focus({ preventScroll: true });
 });
+const locale = computed(() => programSettings.value?.number_locale ?? "");
 const stale = computed(
   () =>
     !!preview.value &&
-    (preview.value.document.revision !== props.revision || previewSpec.value !== JSON.stringify(specification.value)),
+    (preview.value.revision !== props.revision ||
+      preview.value.definition !== JSON.stringify(specification.value) ||
+      preview.value.locale !== locale.value),
 );
 const canExport = computed(() => !!preview.value && !stale.value && !locked.value && !reportExporting.value);
-// srcdoc otherwise inherits the app URL for fragment navigation.
-const previewHtml = computed(() => preview.value?.html.replace("<head>", '<head><base href="about:srcdoc">'));
+const fallbackHtml = computed(() => {
+  const report = preview.value?.report;
+  return report?.kind === "html" ? report.html.replace("<head>", '<head><base href="about:srcdoc">') : "";
+});
 let generation = 0;
 
 async function generate() {
-  if (loading.value || generating.value || props.externalBusy || !specification.value || !(await commit())) return;
+  if (locked.value || !specification.value || reportExporting.value || !(await commit())) return;
+  if (generating.value) return;
   const token = ++generation;
-  const snapshot = JSON.stringify(specification.value);
+  const definition = JSON.stringify(specification.value);
+  const captured = {
+    revision: props.revision,
+    specification: JSON.parse(definition) as ReportSpecification,
+    locale: locale.value,
+  };
   generating.value = true;
   emit("busy", true);
   previewError.value = "";
   try {
-    const result = await request<ReportPreview>(
-      "report.preview",
+    const { token: job } = await request<{ token: string }>(
+      "report.preview.start",
       {
-        revision: props.revision,
-        specification: JSON.parse(snapshot),
-        number_format: reportNumberFormat(programSettings.value?.number_locale ?? ""),
+        revision: captured.revision,
+        specification: captured.specification,
+        number_format: reportNumberFormat(captured.locale),
       },
       session,
     );
-    if (token !== generation) return;
-    preview.value = result;
-    previewSpec.value = snapshot;
+    const report = await waitReportJob<ReportPaginatedPreview>(job);
+    if (token === generation) preview.value = { ...captured, definition, report };
   } catch (reason) {
     if (token === generation) previewError.value = String(reason);
   } finally {
@@ -103,13 +127,13 @@ async function generate() {
 }
 
 async function exportReport() {
-  if (!canExport.value || !preview.value) return;
+  const captured = preview.value;
+  if (!canExport.value || !captured) return;
   reportExporting.value = true;
   reportExportMessage.value = "";
   try {
-    const numberFormat = reportNumberFormat(programSettings.value?.number_locale ?? "");
-    // Keep the preview's exact definition/revision across the native chooser.
-    const captured = preview.value.document;
+    const numberFormat = reportNumberFormat(captured.locale);
+    // Keep the preview's exact definition and revision across the native chooser.
     const selectedFormat = format.value;
     const labels = { html: "HTML document", xlsx: "Excel workbook", pdf: "PDF document" };
     const path = await save({
@@ -141,7 +165,6 @@ onBeforeUnmount(() => {
   emit("busy", false);
   rememberTabState(documentId, "report", {
     preview: preview.value,
-    previewSpec: previewSpec.value,
     format: format.value,
     settingsExpanded: settingsExpanded.value,
   } satisfies ReportMemory);
@@ -266,7 +289,7 @@ defineExpose({ exportWorkbook: exportReport, canExport, commit, pending });
           </div>
         </div>
         <div class="report-controls">
-          <button class="button secondary" :disabled="locked || !specification" @click="generate">
+          <button class="button secondary" :disabled="locked || !specification || reportExporting" @click="generate">
             <AppIcon name="refresh" />Generate preview
           </button>
           <label
@@ -287,12 +310,16 @@ defineExpose({ exportWorkbook: exportReport, canExport, commit, pending });
         </div>
       </aside>
       <div class="report-preview">
+        <p v-if="generating" class="report-rendering" role="status">Rendering report pages…</p>
         <template v-if="preview">
           <div class="report-summary">
-            Estimate total: <strong>{{ formatMoney(preview.document.total) }}</strong
-            ><span>Continuous preview · PDF provides final pagination</span>
+            Estimate total: <strong>{{ formatMoney(preview.report.total) }}</strong>
           </div>
-          <iframe title="Report preview" :srcdoc="previewHtml" sandbox="" />
+          <ReportPages v-if="preview.report.kind === 'pdf'" :report="preview.report" />
+          <template v-else>
+            <p class="report-rendering" role="status">{{ preview.report.warning }}</p>
+            <iframe title="Report preview" :srcdoc="fallbackHtml" sandbox="" />
+          </template>
         </template>
         <p v-else class="report-empty">Choose sections and generate a preview to prepare your report.</p>
       </div>
@@ -446,17 +473,13 @@ summary small {
   width: 100%;
   background: white;
 }
-.report-summary {
+.report-summary,
+.report-rendering {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   padding: 10px;
   border-bottom: 1px solid var(--line);
-}
-.report-summary span {
-  flex-basis: 100%;
-  color: var(--muted);
-  font-size: var(--text-size-small);
 }
 .report-empty {
   padding: 24px;
@@ -477,7 +500,8 @@ summary small {
     min-block-size: min(65vh, 520px);
   }
   .report-preview {
-    min-height: 500px;
+    block-size: min(80vh, 850px);
+    min-height: 400px;
     flex-shrink: 0;
   }
 }
