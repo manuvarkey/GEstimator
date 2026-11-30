@@ -3165,3 +3165,26 @@ All five focused Chromium cases passed, covering reorder, focus, and the
 measurement and notes changes. The full Chromium run on port 1426 passed 134
 tests with one optional performance skip (two workers, 12.2 minutes). The
 frontend build retained its existing Vite large-chunk warning.
+
+
+## On-demand report preview and PDF launch (2026-11-30)
+
+**Generate preview** is the entry point for generating a preview. Browser tests
+count preview requests across opening the view, editing settings, updating the
+estimate, and returning to Reports. A current preview enables export for HTML,
+Excel and PDF. PDF export finds and launches the distribution's renderer in the
+export worker. Missing and unlaunchable renderers surface export errors and
+preserve the destination.
+
+- On a disposable copy of the supplied estimate, the median of five backend
+  previews was 126 ms. Adding the former WeasyPrint version command to those
+  same samples brought the median to 1.31 s. The generated HTML stayed 5.69 MB.
+  Timing excludes desktop transport and iframe loading. The source file
+  checksum matched before and after the test.
+- A Chromium run with the same estimate and real Python backend measured
+  2.30 s to load the initial iframe and 1.70 s on a repeat preview with a title
+  change. The corresponding bridge requests took 307 ms and 194 ms.
+- The Python suite ran 319 tests with two skips. The report export tests exercise
+  successful PDF output, a missing renderer in the export worker, and renderer
+  launch failure. Frontend type checking/build, changed-file quality, document
+  links and diff checks passed. Vite retained its existing large-chunk warning.

@@ -66,14 +66,7 @@ const stale = computed(
     !!preview.value &&
     (preview.value.document.revision !== props.revision || previewSpec.value !== JSON.stringify(specification.value)),
 );
-const canExport = computed(
-  () =>
-    !!preview.value &&
-    !stale.value &&
-    !locked.value &&
-    !reportExporting.value &&
-    (format.value !== "pdf" || preview.value.pdf_available),
-);
+const canExport = computed(() => !!preview.value && !stale.value && !locked.value && !reportExporting.value);
 // srcdoc otherwise inherits the app URL for fragment navigation.
 const previewHtml = computed(() => preview.value?.html.replace("<head>", '<head><base href="about:srcdoc">'));
 let generation = 0;
@@ -161,9 +154,6 @@ defineExpose({ exportWorkbook: exportReport, canExport, commit, pending });
     <p v-if="previewError" class="error" role="alert">{{ previewError }}</p>
     <p v-if="stale" class="report-status" role="status">
       Preview is out of date. Generate a new preview before exporting.
-    </p>
-    <p v-if="preview && !preview.pdf_available" class="report-status">
-      PDF export requires an installed WeasyPrint 70 or newer renderer. HTML and Excel are available.
     </p>
     <div class="report-body">
       <aside class="report-settings" aria-label="Report settings">
@@ -265,7 +255,7 @@ defineExpose({ exportWorkbook: exportReport, canExport, commit, pending });
             <select v-model="format" :disabled="locked">
               <option value="html">HTML</option>
               <option value="xlsx">Excel</option>
-              <option value="pdf" :disabled="!preview?.pdf_available">PDF</option>
+              <option value="pdf">PDF</option>
             </select>
           </label>
           <button class="button primary" :disabled="!canExport" @click="exportReport">

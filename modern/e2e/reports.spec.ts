@@ -58,10 +58,11 @@ s.close_database()
   return page.getByRole("region", { name: "Report workspace" });
 }
 
-test("reports compose ordered sections and export matching HTML, Excel and available PDF", async ({ page }) => {
+test("reports compose ordered sections and export HTML, Excel and PDF", async ({ page }) => {
   test.setTimeout(90000);
   const report = await openReport(page);
-  await expect(report.getByLabel("Output format").locator('option[value="pdf"]')).toBeDisabled();
+  await expect(report.getByLabel("Output format").locator('option[value="pdf"]')).toBeEnabled();
+  await expect(report.getByRole("button", { name: "Export…", exact: true })).toBeDisabled();
   await report.getByLabel("Report title", { exact: true }).fill("<Project report>");
   await report.getByLabel("Organization", { exact: true }).fill("Engineering office");
   await report.getByLabel("Include signoff", { exact: true }).click();
@@ -88,14 +89,18 @@ test("reports compose ordered sections and export matching HTML, Excel and avail
   await report.getByRole("button", { name: "Export…", exact: true }).click();
   await expect(page.getByText(`Report exported: ${excelPath}`, { exact: true })).toBeVisible();
   expect((await readFile(excelPath)).subarray(0, 2).toString()).toBe("PK");
-  const pdfOption = report.getByLabel("Output format").locator('option[value="pdf"]');
-  if (!(await pdfOption.isDisabled())) {
-    await report.getByLabel("Output format").selectOption("pdf");
-    const pdfPath = resolve(directory, "report.pdf");
-    nativeDialogResults.push(pdfPath);
-    await report.getByRole("button", { name: "Export…", exact: true }).click();
-    await expect(page.getByText(`Report exported: ${pdfPath}`, { exact: true })).toBeVisible({ timeout: 60000 });
+  await report.getByLabel("Output format").selectOption("pdf");
+  const pdfPath = resolve(directory, "report.pdf");
+  nativeDialogResults.push(pdfPath);
+  await report.getByRole("button", { name: "Export…", exact: true }).click();
+  const pdfExported = page.getByText(`Report exported: ${pdfPath}`, { exact: true });
+  const pdfUnavailable = report.getByRole("alert").filter({ hasText: "WeasyPrint is unavailable" });
+  await expect(pdfExported.or(pdfUnavailable)).toBeVisible({ timeout: 60000 });
+  if (await pdfExported.isVisible()) {
     expect((await readFile(pdfPath)).subarray(0, 5).toString()).toBe("%PDF-");
+  } else {
+    await expect(readFile(pdfPath)).rejects.toMatchObject({ code: "ENOENT" });
+    await expect(report.getByRole("button", { name: "Export…", exact: true })).toBeEnabled();
   }
   await page.screenshot({ path: "test-results/report-workspace-light.png", animations: "disabled" });
   await page.getByRole("button", { name: "Switch to dark theme" }).click();
@@ -111,11 +116,16 @@ test("reports preserve settings across views, reject stale previews and replace 
   const report = await openReport(page);
   const generate = report.getByRole("button", { name: "Generate preview", exact: true });
   const exportButton = report.getByRole("button", { name: "Export…", exact: true });
+  const previewRequests = () => frontendCalls.filter((entry) => entry.method === "report.preview");
+  await expect(generate).toBeEnabled();
+  await expect(report.locator("iframe")).toHaveCount(0);
+  expect(previewRequests()).toHaveLength(0);
   await generate.click();
   await expect(exportButton).toBeEnabled();
   await report.getByLabel("Reference", { exact: true }).fill("REF-1");
   await expect(report.getByRole("status").filter({ hasText: "Preview is out of date" })).toBeVisible();
   await expect(exportButton).toBeDisabled();
+  expect(previewRequests()).toHaveLength(1);
   await generate.click();
   await expect(exportButton).toBeEnabled();
   await page.locator("#view-schedule").click();
@@ -130,6 +140,7 @@ test("reports preserve settings across views, reject stale previews and replace 
   await expect(report.getByLabel("Reference", { exact: true })).toHaveValue("REF-1");
   await expect(report.getByRole("status").filter({ hasText: "Preview is out of date" })).toBeVisible();
   await expect(exportButton).toBeDisabled();
+  expect(previewRequests()).toHaveLength(2);
   await generate.click();
   await expect(report.locator(".report-summary")).toContainText("60.00");
   const path = resolve(directory, "existing.html");

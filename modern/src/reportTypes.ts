@@ -159,7 +159,6 @@ export interface ReportDocument {
 export interface ReportPreview {
   document: ReportDocument;
   html: string;
-  pdf_available: boolean;
 }
 export type ReportFormat = "html" | "xlsx" | "pdf";
 export interface ReportExportResult {

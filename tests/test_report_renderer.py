@@ -24,8 +24,6 @@ class ReportRenderer(unittest.TestCase):
 
             def run(command, **options):
                 self.assertEqual(command[:2], [str(executable), "--report-renderer"])
-                if command[-1] == "--version":
-                    return subprocess.CompletedProcess(command, 0, stdout="WeasyPrint version 70.0")
                 self.assertEqual(command[command.index("--allowed-protocols") + 1], "data")
                 self.assertIn("--fail-on-http-errors", command)
                 self.assertEqual(options["input"], b"<p>Report</p>")
@@ -37,11 +35,13 @@ class ReportRenderer(unittest.TestCase):
                 patch.object(pdf.sys, "_MEIPASS", str(root), create=True),
                 patch.object(pdf.sys, "executable", str(executable)),
                 patch.object(pdf.shutil, "which", return_value=None),
-                patch.object(pdf.subprocess, "run", side_effect=run),
+                patch.object(pdf.subprocess, "run", side_effect=run) as launch,
             ):
                 renderer = pdf.find_renderer()
                 self.assertEqual(renderer, executable)
+                launch.assert_not_called()
                 data, diagnostics = pdf.render_pdf("<p>Report</p>", renderer)
+                launch.assert_called_once()
                 self.assertTrue(data.startswith(b"%PDF-"))
                 self.assertEqual(diagnostics, "")
 
@@ -57,31 +57,30 @@ class ReportRenderer(unittest.TestCase):
                 patch.object(pdf.sys, "_MEIPASS", str(root), create=True),
                 patch.object(pdf.sys, "executable", str(root / "backend.exe")),
                 patch.object(pdf.shutil, "which", return_value="untrusted-path-candidate"),
-                patch.object(
-                    pdf.subprocess,
-                    "run",
-                    return_value=subprocess.CompletedProcess([], 0, stdout="WeasyPrint version 70.0"),
-                ) as run,
+                patch.object(pdf.subprocess, "run") as launch,
             ):
                 self.assertEqual(pdf.find_renderer(), renderer)
-                self.assertEqual(run.call_args.args[0], [str(renderer), "--version"])
+                launch.assert_not_called()
 
-    def test_old_or_failed_renderer_probe_is_rejected(self):
+    def test_renderer_launch_failure_reports_an_export_error(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            (root / "weasyprint").touch()
+            renderer = root / "weasyprint"
+            renderer.touch()
             with (
                 patch.object(pdf.sys, "frozen", False, create=True),
                 patch.object(pdf.sys, "platform", "linux"),
                 patch.object(pdf.sys, "executable", str(root / "python")),
                 patch.object(pdf.shutil, "which", return_value=None),
                 patch.object(
-                    pdf.subprocess,
-                    "run",
-                    return_value=subprocess.CompletedProcess([], 0, stdout="WeasyPrint version 69.0"),
-                ),
+                    pdf.subprocess, "run", side_effect=FileNotFoundError("Renderer executable disappeared")
+                ) as launch,
             ):
-                self.assertIsNone(pdf.find_renderer())
+                self.assertEqual(pdf.find_renderer(), renderer)
+                launch.assert_not_called()
+                with self.assertRaisesRegex(RuntimeError, "Could not start WeasyPrint"):
+                    pdf.render_pdf("<p>Report</p>", renderer)
+                launch.assert_called_once()
 
     def test_windows_archive_keeps_support_files_and_cached_bytes_are_verified(self):
         payload = io.BytesIO()

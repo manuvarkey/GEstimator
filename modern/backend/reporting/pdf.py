@@ -1,7 +1,6 @@
 """Managed WeasyPrint CLI renderer, compatible with the Windows onedir build."""
 
 import math
-import re
 import shutil
 import subprocess
 import sys
@@ -27,9 +26,7 @@ def render_pdf(html: str, executable: Path, timeout: float = 120) -> tuple[bytes
     """
     if not math.isfinite(timeout) or timeout <= 0:
         raise ValueError("Renderer timeout must be positive and finite")
-    executable = Path(executable).resolve(strict=True)
-    if not executable.is_file():
-        raise ValueError("Select the WeasyPrint executable")
+    executable = Path(executable).resolve()
     source = html.encode("utf-8")
     if len(source) > 10_000_000:
         raise ValueError("Report HTML exceeds the 10 MB limit")
@@ -60,6 +57,8 @@ def render_pdf(html: str, executable: Path, timeout: float = 120) -> tuple[bytes
                 )
             except subprocess.TimeoutExpired as error:
                 raise RuntimeError(f"Report renderer exceeded {timeout:g} seconds") from error
+            except OSError as error:
+                raise RuntimeError(f"Could not start WeasyPrint: {error}") from error
             diagnostics.seek(0)
             message = diagnostics.read(16_384).decode("utf-8", errors="replace").strip()
         if result.returncode:
@@ -74,11 +73,11 @@ def render_pdf(html: str, executable: Path, timeout: float = 120) -> tuple[bytes
 
 
 def find_renderer():
-    """Discover only an application/OS-managed executable, never a request path.
+    """Locate an application/OS-managed executable at export time.
 
     The Windows onedir bundle must keep its internal directory intact beside
-    the application. Development uses the interpreter's installed CLI. A missing
-    or older renderer leaves HTML and Excel available without native imports.
+    the application. Development uses the interpreter's installed CLI. Packaging
+    owns the version requirement. Only the actual render starts the executable.
     """
     name = "weasyprint.exe" if sys.platform == "win32" else "weasyprint"
     folder = Path(sys.executable).parent
@@ -89,21 +88,4 @@ def find_renderer():
     system = shutil.which(name)
     if system:
         candidates.append(Path(system))
-    for candidate in candidates:
-        if not candidate.is_file():
-            continue
-        try:
-            result = subprocess.run(
-                [*renderer_command(candidate), "--version"],
-                capture_output=True,
-                text=True,
-                timeout=10,
-                check=False,
-                creationflags=subprocess.CREATE_NO_WINDOW if hasattr(subprocess, "CREATE_NO_WINDOW") else 0,
-            )
-        except (OSError, subprocess.TimeoutExpired):
-            continue
-        version = re.search(r"WeasyPrint version (\d+)", result.stdout)
-        if result.returncode == 0 and version and int(version[1]) >= 70:
-            return candidate.resolve()
-    return None
+    return next((candidate.resolve() for candidate in candidates if candidate.is_file()), None)

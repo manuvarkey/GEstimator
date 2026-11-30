@@ -144,10 +144,19 @@ class ReportExports(unittest.TestCase):
     def test_missing_pdf_renderer_and_render_failure_preserve_destination(self):
         path = self.root / "existing.pdf"
         path.write_bytes(b"original")
-        with patch("modern.backend.reporting.find_renderer", return_value=None):
-            self.assertFalse(self.call("report.preview")["pdf_available"])
-            with self.assertRaisesRegex(ValueError, "WeasyPrint"):
+        with patch("modern.backend.reporting.find_renderer", return_value=None) as lookup:
+            self.assertIn("<html", self.call("report.preview")["html"])
+            lookup.assert_not_called()
+            with self.assertRaisesRegex(ValueError, "WeasyPrint is unavailable"):
                 self.export("pdf", path)
+            lookup.assert_called_once()
+            destination = self.root / "missing.pdf"
+            token = self.call("report.export.start", format="pdf", path=str(destination))["token"]
+            with self.assertRaisesRegex(ValueError, "WeasyPrint is unavailable"):
+                jobs[token].result(timeout=5)
+            with self.assertRaisesRegex(ValueError, "WeasyPrint is unavailable"):
+                self.service.call("report.export.status", {"token": token})
+            self.assertFalse(destination.exists())
         with (
             patch("modern.backend.reporting.find_renderer", return_value=Path("trusted")),
             patch("modern.backend.reporting.render_pdf", side_effect=RuntimeError("renderer failed")),
@@ -179,6 +188,6 @@ class ReportExports(unittest.TestCase):
 
     def test_real_pdf_when_renderer_is_installed(self):
         if find_renderer() is None:
-            self.skipTest("WeasyPrint 70+ executable is not installed")
+            self.skipTest("WeasyPrint executable is not installed")
         self.export("pdf")
         self.assertTrue((self.root / "report.pdf").read_bytes().startswith(b"%PDF-"))

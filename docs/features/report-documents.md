@@ -466,7 +466,9 @@ and dated [validation evidence](../migration/validation.md) for preservation sco
 ## Preview and export operations
 
 `report.preview` accepts the same revision/specification inputs and returns
-`document`, escaped standalone `html`, and boolean `pdf_available`. A fixed
+`document` and escaped standalone `html`. The desktop calls it only when
+**Generate preview** is clicked. Settings and project changes mark the existing
+preview stale. A fixed
 Python layout uses standard HTML escaping at output; project strings never become
 HTML, CSS or template source. The layout accepts the validated embedded logo, bounded text templates and
 validated author presentation markup. The
@@ -506,8 +508,8 @@ The desktop starts an export with `report.export.start`, which validates the
 revision and draft guard and captures the snapshot on the project owner thread.
 The renderer and file publication run separately using the captured values.
 `report.export.status` returns progress or a terminal result. Project navigation
-and editing remain available during rendering. PDF becomes selectable after a
-successful preview when WeasyPrint is available.
+and editing remain available during rendering. PDF is offered alongside HTML
+and Excel. Generating a current preview enables export.
 
 Exports use the existing
 [export publication boundary](../architecture/database-format.md#working-copies-save-and-recovery).
@@ -516,14 +518,14 @@ so rendering failures preserve the previous destination. Requests without
 `replace_selected: true` retain exclusive-create behavior. A selected project `.eproj` file cannot be an output destination because
 its extension does not match any report format.
 
-Packaged PDF discovery first checks the embedded Windows onedir renderer, then
+On PDF export, renderer discovery first checks the embedded Windows onedir renderer, then
 the frozen backend's `--report-renderer` child mode. It also supports a trusted
 `report-renderer/weasyprint[.exe]` beside the interpreter/backend, the interpreter's
 sibling CLI and the system PATH for source-mode development and Flatpak.
-It requires `--version` to report WeasyPrint 70 or newer. Requests/project files
-cannot provide an executable path. Missing/older renderers disable PDF while
-HTML and Excel remain available. This fallback describes current failure handling;
-it does not make the renderer optional for distribution.
+Packaging supplies a compatible WeasyPrint version. The export worker launches
+the renderer for the actual PDF render. It reports a clear export error if it
+cannot locate or start WeasyPrint. Renderer paths come from the application and
+development environment.
 
 ### Required renderer and bundling policy
 

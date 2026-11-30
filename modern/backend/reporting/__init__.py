@@ -35,9 +35,7 @@ def preview(service, params):
     """Return fixed-layout offline HTML plus the captured revision and definition."""
     snapshot = capture(service, params)
     return dict(
-        document=snapshot.to_dict(),
-        html=render_html(snapshot, NumberFormat.parse(params.get("number_format"))),
-        pdf_available=find_renderer() is not None,
+        document=snapshot.to_dict(), html=render_html(snapshot, NumberFormat.parse(params.get("number_format")))
     )
 
 
@@ -82,7 +80,9 @@ def _render_export(snapshot, format, destination, replace_selected, number_forma
         if format == "pdf":
             renderer = find_renderer()
             if renderer is None:
-                raise ValueError("PDF export requires an installed WeasyPrint 70 or newer renderer")
+                raise ValueError(
+                    "WeasyPrint is unavailable. Install or repair GEstimator's PDF renderer to export PDF."
+                )
             output, diagnostics = render_pdf(html, renderer)
             if diagnostics:
                 warnings.append(diagnostics)

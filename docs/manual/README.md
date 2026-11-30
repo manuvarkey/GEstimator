@@ -255,8 +255,8 @@ Use a section's **Page orientation** setting to choose landscape. Enable
 
 Use **Generate preview** at the bottom of the sidebar. Review the report, then
 choose an output format and **Export…**. Confirm replacement in the save chooser
-to update an existing export; a failed export preserves the previous file. PDF becomes available after a
-successful preview when WeasyPrint 70 or newer is installed. PDF shows printed
+to update an existing export. A failed export preserves the previous file.
+If the bundled PDF renderer cannot run, Reports shows an export error. PDF shows printed
 page numbers, while Excel contents link to worksheets. Excel uses formulas for
 analysis calculations, measurement sums and links between available rate cells.
 Excel tabs use report section titles. Main headings and item descriptions span
