@@ -64,9 +64,6 @@ def _measurement_item(sheet, anchor, page_break, numbers, targets, schedule_targ
     output = [f'<article class="{css}">', f'<h3 class="item-heading" id="{anchor}">{text(caption)}{template}</h3>']
     for code, description, _ in measurement_context(sheet, section):
         output.append(f'<p class="measurement-description">{text(code)} — {text(description)}</p>')
-    remarks = [f"{row.code} — {row.remarks}" if row.code else row.remarks for row in sheet.outputs if row.remarks]
-    if remarks:
-        output.append(f'<p class="measurement-remarks"><em>{text(chr(10).join(remarks))}</em></p>')
     headings = ("Sl. No.", *sheet.columns)
     records = [
         (
@@ -83,7 +80,15 @@ def _measurement_item(sheet, anchor, page_break, numbers, targets, schedule_targ
     records.extend(_summary_rows(sheet, targets, schedule_targets, numbers))
     numeric = (0, *(column + 1 for column in sheet.numeric_columns))
     descriptions = tuple(column for column in range(1, len(headings)) if column not in numeric)
-    output.append(table(headings, records, numeric, descriptions))
+    output.append(
+        table(
+            headings,
+            records,
+            numeric,
+            descriptions,
+            heading_notes={i + 1: note for i, note in sheet.column_remarks().items()},
+        )
+    )
     output.append("</article>")
     return "".join(output)
 

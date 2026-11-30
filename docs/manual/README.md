@@ -228,7 +228,8 @@ blocks can use Jinja2 fields such as `{{ name_of_work }}`, `{{ office }}` or
 `{{ estimate_total }}`, with simple conditions and text filters. Signoff follows
 the schedule abstract by default. Saved report definitions retain their chosen order.
 Enable **Start signoff on a separate page** to print it
-separately.
+separately. In Markdown notes, **Table without headers** inserts a layout table.
+Its first line defines column alignment and the lines below it supply the cells.
 
 The cover and linked contents are included automatically. Schedule shows category
 subtotals and an estimate total. Resources and resource usage are grouped by
@@ -236,7 +237,10 @@ category. The optional **Measurement abstract** lists the contributing
 measurements and total quantity for each linked schedule item. Set a word or
 line limit to shorten descriptions. Measurements has the same limits for its
 captions and linked item descriptions. Parent headings appear once above their
-measured subitems in the abstract, and details include both parent and subitem. Enable **Measurements** as well to link
+measured subitems in the abstract. In Measurements, clear **Show item descriptions**
+to hide the linked parent and schedule item descriptions above each table.
+Link remarks appear in italics beneath the corresponding column captions.
+Enable **Measurements** as well to link
 **Qty B/F** and **Qty C/o Page No.** in both directions. Analyses and measurements
 link to individual items in the contents. Enable **Print each item on a
 separate page** when needed; it starts enabled for analyses. **Show name of work**

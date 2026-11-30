@@ -40,6 +40,7 @@ if ${parentContext ? "True" : "False"}:
 i = MeasurementItemCustom(plugin="_1_NLBH")
 i.remark = "Measured foundation"
 i.itemnos[0] = s.ScheduleTable.get(code="A").id
+i.item_remarks[0] = "Foundation quantity"
 i.append_record(RecordCustom(["Foundation", "", "1", "2", "3", "4", ""], i.cust_funcs, i.total_func_item, i.columntypes))
 m.append_item(i)
 for repeat in range(${measurementCount} - 1):
@@ -758,6 +759,10 @@ test("project notes and report section controls remain spaced and accessible", a
   await page.getByRole("button", { name: "Application menu", exact: true }).click();
   await page.getByRole("menuitem", { name: "Project settings…", exact: true }).click();
   const project = page.getByRole("dialog", { name: "Project settings", exact: true });
+  const showDescriptions = section.getByLabel("Show item descriptions", { exact: true });
+  await expect(showDescriptions).toBeChecked();
+  await expect(items.first().locator("thead th em")).toHaveText("Foundation quantity");
+  await expect(items.first().locator("thead th").last()).toContainText("Total");
   const notes = await project.locator(".notes-heading").boundingBox();
   const prefixes = await project.locator(".field-pair").boundingBox();
   expect(notes!.y - prefixes!.y - prefixes!.height).toBeGreaterThanOrEqual(12);
@@ -766,9 +771,13 @@ test("project notes and report section controls remain spaced and accessible", a
   await project.getByRole("button", { name: "Open Reports", exact: true }).click();
   const add = report.getByRole("button", { name: "Add section", exact: true });
   await add.scrollIntoViewIfNeeded();
+  await showDescriptions.uncheck();
   expect(await add.innerText()).toBe("");
   const dropdown = await report.getByRole("combobox", { name: "Add page or section", exact: true }).boundingBox();
   const addBox = await add.boundingBox();
+  await expect(descriptions).toHaveCount(0);
+  await expect(items.first().locator(".item-heading")).toContainText("Measured …");
+  await expect(items.first().locator("thead th em")).toHaveText("Foundation quantity");
   expect(addBox!.x).toBeGreaterThan(dropdown!.x + dropdown!.width);
   await expect(report.getByRole("button", { name: "Apply settings", exact: true })).toHaveCount(0);
   await expect(report.getByRole("button", { name: "Reload settings", exact: true })).toHaveCount(0);
@@ -806,7 +815,8 @@ test("editable history notes and custom facing templates preview, persist and re
   await expect(preview.locator(".custom-facing h1")).toHaveText("History estimate");
   await expect(preview.locator(".custom-facing h1")).toHaveCSS("text-align", "center");
   await expect(preview.locator("#narrative ol ol li")).toHaveText("Lighting provision");
-  await expect(preview.locator("#narrative table")).toHaveCount(3);
+  await expect(preview.locator("#narrative table")).toHaveCount(4);
+  await expect(preview.locator("#narrative table").last().locator("th")).toHaveCount(0);
   await expect(preview.locator("#schedule > h1")).not.toHaveCSS("color", "rgb(0, 0, 128)");
   await report.locator("summary").filter({ hasText: "Report details" }).click();
   const custom = await facing.inputValue();
@@ -820,6 +830,10 @@ test("editable history notes and custom facing templates preview, persist and re
   await expect(report.getByRole("alert")).toHaveCount(0);
   await generate.click();
   await expect(report.getByRole("button", { name: "Export…", exact: true })).toBeEnabled();
+  await notes.press("End");
+  await notes.press("Control+End");
+  await section.getByRole("button", { name: "Table without headers", exact: true }).click();
+  await expect(notes).toHaveValue(/\| --- \| --- \|\n\| Label \|/);
   await preview.locator("#narrative h2").scrollIntoViewIfNeeded();
   await page.screenshot({ path: "test-results/report-history-custom-light.png" });
   await page.getByRole("button", { name: "Switch to dark theme" }).click();

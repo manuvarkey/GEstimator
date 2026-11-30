@@ -62,8 +62,8 @@ a { color:#174e67; } .cover { padding:60px 0; }
 .analysis-item td,.analysis-item th,
 .measurement-item td,.measurement-item th { padding:2px 4px; }
 .analysis-item p { margin-block:4px; }
-.analysis-parent,.measurement-remarks { font-size:0.9rem; margin-block:4px; }
-.measurement-remarks { white-space:pre-wrap; }
+.analysis-parent { font-size:0.9rem; margin-block:4px; }
+.column-remark { display:block; font-weight:normal; white-space:pre-wrap; overflow-wrap:anywhere; }
 .measurement-template { font-size:0.85rem; font-weight:normal; color:#4f6070; }
 .measurement-item { margin:0; }
 .measurement-item .item-heading,.measurement-item .analysis-parent,.measurement-description { white-space:pre-wrap; }

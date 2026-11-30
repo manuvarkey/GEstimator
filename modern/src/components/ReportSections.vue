@@ -146,6 +146,13 @@ function add() {
                 :aria-label="`${label(section.kind)} show name of work`"
               />Show name of work</label
             >
+              <label v-if="section.kind === 'measurements'"
+                ><input
+                  type="checkbox"
+                  :checked="section.show_item_descriptions !== false"
+                  @change="section.show_item_descriptions = ($event.target as HTMLInputElement).checked"
+                />Show item descriptions</label
+              >
             <label v-if="section.kind === 'signoff'"
               >Text before signature blocks (Jinja2)
               <textarea v-model="section.signoff_intro" rows="3" maxlength="10000" data-multiline />

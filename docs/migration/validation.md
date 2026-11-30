@@ -3125,3 +3125,18 @@ Local evidence:
 - A focused Chromium run also verified that navigating between Schedule and
   Reports after returning to a project tab retains the preview.
 - Changed-file quality, documentation links and diff whitespace checks passed.
+
+
+## Measurement and notes layout (2026-11-30)
+
+Measurement previews and exports put italic item remarks under their output
+captions. For templates without a dedicated output column, remarks follow
+the existing final-column total placement. The Measurements section can hide
+its linked schedule descriptions while retaining records and links. Existing
+definitions default to showing descriptions. Notes support separator-first
+tables with ordinary body cells and per-column alignment.
+
+The Python suite ran 319 tests with two skips, covering italic Excel runs,
+linked description visibility and headerless Markdown alignment. Frontend type
+checking/build, formatting and documentation checks passed. The layout and
+reorder changes were also tested together in Chromium.

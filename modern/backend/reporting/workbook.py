@@ -6,6 +6,8 @@ from decimal import Decimal, InvalidOperation
 from textwrap import wrap
 
 from openpyxl import Workbook
+from openpyxl.cell.rich_text import CellRichText, TextBlock
+from openpyxl.cell.text import InlineFont
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.page import PageMargins
@@ -305,11 +307,6 @@ def _write_measurements(document, sheet, section, links):
                 _text(sheet, offset, 1, code)
                 _heading(sheet, offset, description, width, column=2)
             position += len(context)
-            for output in measurement.outputs:
-                if output.remarks:
-                    label = f"{output.code} — {output.remarks}" if output.code else output.remarks
-                    _heading(sheet, position + 2, label, width)
-                    position += 1
             numeric = tuple(
                 i + 2
                 for i in measurement.numeric_columns
@@ -325,6 +322,7 @@ def _write_measurements(document, sheet, section, links):
                 numeric_format="General",
             )
             records_header = position + 2
+            _measurement_column_remarks(sheet, records_header, measurement)
             for row in sheet.iter_rows(min_row=records_header + 1, max_row=records_header + len(records)):
                 for column in measurement.numeric_columns:
                     row[column + 1].alignment = Alignment(horizontal="right", vertical="top", wrap_text=True)
@@ -344,6 +342,17 @@ def _write_measurements(document, sheet, section, links):
             count += 1
     sheet.print_title_rows = "1:2"
     sheet.page_setup.orientation = "portrait"
+
+
+def _measurement_column_remarks(sheet, row, measurement):
+    """Keep italic remarks inside their caption cells without shifting record formulas."""
+    for index, remark in measurement.column_remarks().items():
+        cell = sheet.cell(row, index + 2)
+        cell.value = CellRichText([str(cell.value) + "\n", TextBlock(InlineFont(i=True, b=False), remark)])
+        width = max(1, int(sheet.column_dimensions[cell.column_letter].width))
+        lines = sum(max(1, len(wrap(line, width))) for line in str(cell.value).split("\n"))
+        dimension = sheet.row_dimensions[row]
+        dimension.height = max(dimension.height or 0, min(409, lines * 15 + 4))
 
 
 def _measurement_summary(sheet, start, measurement, links):

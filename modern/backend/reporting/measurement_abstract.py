@@ -85,6 +85,8 @@ def measurement_context(sheet, section):
     The same bounded description rules apply to captions and schedule context;
     accepted record values and quantities remain untouched.
     """
+    if not section.show_item_descriptions:
+        return ()
     seen = set()
     rows = []
     for output in sheet.outputs:

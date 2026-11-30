@@ -41,6 +41,15 @@ class MeasurementSheet:
     output_columns: tuple[int, ...] = ()
     category_id: str = ""
 
+    def column_remarks(self):
+        """Place link remarks where their quantities appear, including the fallback total column."""
+        remarks = {}
+        for index, output in enumerate(self.outputs):
+            if output.remarks:
+                column = self.output_columns[index] if index < len(self.output_columns) else len(self.columns) - 1
+                remarks.setdefault(column, []).append(output.remarks)
+        return {column: "\n".join(values) for column, values in remarks.items()}
+
 
 def build_measurements(db, schedule, specification):
     """Read accepted engine data without activating drafts or allocating editor IDs.

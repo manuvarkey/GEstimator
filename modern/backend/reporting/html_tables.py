@@ -70,7 +70,7 @@ def text(value):
     return escape(str(value), quote=True)
 
 
-def table(headings, rows, numeric=(), descriptions=(), widths=(), totals=()):
+def table(headings, rows, numeric=(), descriptions=(), widths=(), totals=(), *, heading_notes=None):
     """Build accessible table markup without interpolating arbitrary attributes."""
     widths = widths or column_widths(headings)
     output = ["<table>"]
@@ -79,7 +79,9 @@ def table(headings, rows, numeric=(), descriptions=(), widths=(), totals=()):
     output.append("<thead><tr>")
     for index, label in enumerate(headings):
         css = "number" if index in numeric else ""
-        output.append(f'<th scope="col" class="{css}">{text(label)}</th>')
+        note = (heading_notes or {}).get(index)
+        detail = f'<em class="column-remark">{text(note)}</em>' if note else ""
+        output.append(f'<th scope="col" class="{css}">{text(label)}{detail}</th>')
     output.append("</tr></thead><tbody>")
     for row in rows:
         if isinstance(row, Heading):

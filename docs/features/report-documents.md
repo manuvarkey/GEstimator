@@ -146,14 +146,18 @@ links back to abstract entries when the corresponding section is enabled.
 Measurement sums and references occupy their corresponding template output columns;
 an italic **Item No.** row links to the first enabled Schedule section.
 Subitems retain their parent code/description even when only the child is selected.
-Measurement details show each linked subitem beneath its parent. The measurement
+Measurement details show each linked subitem beneath its parent. **Show item
+descriptions** controls this schedule context and starts enabled, including in
+older definitions. The measurement title, records, totals and links stay visible. The measurement
 abstract prints a shared parent only before its first measured subitem.
 The measurement abstract omits the unit on description-only rows, and numeric
 measurement fields are right aligned even when their stored value is text. Repeated
 sections link to the first enabled destination of the corresponding kind.
 Continuous HTML uses measurement labels, and Excel uses worksheet links.
-Measurement details show numbered records, separate output totals and italic
-link remarks beneath the caption.
+Measurement details show numbered records and separate output totals. Link remarks
+appear in italics below their corresponding column captions in preview, PDF and
+Excel. Where a template has no dedicated output column, remarks use the same
+final column as the output summary.
 
 Each narrative instance owns a bounded Jinja2 template in its section `body`.
 Plain text is the default; explicitly formatted notes use the validated HTML
@@ -333,7 +337,10 @@ bullet lists, tables and alignment blocks in the selected author format. The opt
 **Insert history-sheet structure** action is available on empty pages only; it
 inserts an editable example, with no organization or project facts imposed as
 application defaults. Each HTML page must contain a complete fragment; each
-Markdown page has independent list, table and alignment syntax.
+Markdown page has independent list, table and alignment syntax. **Table without
+headers** inserts a separator-first pipe table. Start with a line such as
+`| :--- | ---: |`, then add body rows like `| Work | {{ estimate_total }} |`.
+The separator defines alignment and renders no cells.
 
 [`markdown.py`](../../modern/backend/reporting/markdown.py) maps the notes subset
 to the same presentation tree used by HTML/PDF and Excel, without adding a runtime

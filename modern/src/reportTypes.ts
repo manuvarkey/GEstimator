@@ -56,6 +56,7 @@ export interface ReportSection {
   signoff_intro?: string;
   description_lines?: number;
   description_words?: number;
+  show_item_descriptions?: boolean;
 }
 export interface ReportSpecification {
   schema_version: 1;

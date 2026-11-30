@@ -122,6 +122,22 @@ Signature
             self.assertIn("3. Main", cells)
             self.assertIsNone(sheet.freeze_panes)
 
+    def test_separator_first_table_has_aligned_body_cells_and_no_header(self):
+        doc = self.document("Notes text\n| :--- | ---: |\n| **Work** | {{ estimate_total }} |\n| Office | 42 |")
+        page = doc.narratives[0].pages[0]
+        self.assertIn("<p>Notes text</p><table>", page)
+        self.assertNotIn("<th", page)
+        self.assertIn('<td style="text-align:right">123.00</td>', page)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "headerless.xlsx"
+            write_workbook(doc, path)
+            workbook = load_workbook(path, rich_text=True)
+            self.addCleanup(workbook.close)
+            cells = {str(cell.value): cell for row in workbook["Notes"] for cell in row if cell.value is not None}
+            self.assertEqual(cells["Work"].fill.patternType, None)
+            self.assertTrue(cells["Work"].value[0].font.b)
+            self.assertEqual(cells["123.00"].alignment.horizontal, "right")
+
     def test_source_round_trip_old_notes_and_new_defaults(self):
         doc = self.document("## Notes\n\nBody\f::: right\nSignature\n:::")
         encoded = json.loads(_encode(doc.specification))

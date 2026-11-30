@@ -57,6 +57,7 @@ class Section:
     description_lines: int = 0
     description_words: int = 0
     body_format: str = "plain"
+    show_item_descriptions: bool = True
 
     @classmethod
     def parse(cls, value):
@@ -79,6 +80,7 @@ class Section:
                 "description_lines",
                 "description_words",
                 "body_format",
+                "show_item_descriptions",
             ),
             "report section",
         )
@@ -128,6 +130,9 @@ class Section:
             raise ValueError("Choose up to 50 description lines and 500 description words")
         if any(limits) and kind not in ("measurement_abstract", "measurements"):
             raise ValueError("Description limits apply to measurements and the measurement abstract")
+        show_descriptions = value.get("show_item_descriptions", True)
+        if type(show_descriptions) is not bool or (not show_descriptions and kind != "measurements"):
+            raise ValueError("Show item descriptions applies to measurement details")
         return cls(
             identity,
             kind,
@@ -141,6 +146,7 @@ class Section:
             intro,
             *limits,
             body_format,
+            show_descriptions,
         )
 
 

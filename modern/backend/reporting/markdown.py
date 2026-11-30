@@ -79,7 +79,10 @@ class _Parser:
             elif LIST.match(self.lines[self.position - 1]):
                 self.position -= 1
                 output.append(self.list(depth + 1))
-            elif self._table_start(line):
+            elif self._headerless(self.position - 1):
+                self.position -= 1
+                output.append(self.table())
+            elif "|" in line and self._separator(self.position):
                 output.append(self.table(line))
             else:
                 paragraph = [line]
@@ -91,11 +94,19 @@ class _Parser:
             raise ValueError("Close the notes alignment block with :::")
         return output
 
-    def _table_start(self, line):
-        if self.position >= len(self.lines) or "|" not in line:
-            return False
-        cells = _cells(self.lines[self.position])
+    def _separator(self, index):
+        cells = _cells(self.lines[index]) if index < len(self.lines) else ()
         return bool(cells) and all(SEPARATOR.fullmatch(cell.replace(" ", "")) for cell in cells)
+
+    def _headerless(self, index):
+        line = self.lines[index].strip()
+        return (
+            line.startswith("|")
+            and line.endswith("|")
+            and self._separator(index)
+            and index + 1 < len(self.lines)
+            and "|" in self.lines[index + 1]
+        )
 
     def _boundary(self, index):
         line = self.lines[index].strip()
@@ -105,20 +116,17 @@ class _Parser:
             or HEADING.fullmatch(line)
             or LIST.match(self.lines[index])
             or re.fullmatch(r"(?:-{3,}|\*{3,}|_{3,})", line)
-            or (
-                index + 1 < len(self.lines)
-                and "|" in line
-                and all(SEPARATOR.fullmatch(cell.replace(" ", "")) for cell in _cells(self.lines[index + 1]))
-            )
+            or self._headerless(index)
+            or ("|" in line and self._separator(index + 1))
         )
 
-    def table(self, header):
-        """Markdown delimiter colons define per-column text alignment."""
-        separators = _cells(self.lines[self.position])
+    def table(self, header=None):
+        """A leading delimiter starts a body-only table. Colons control alignment."""
+        separators = [cell.replace(" ", "") for cell in _cells(self.lines[self.position])]
         self.position += 1
         columns = len(separators)
-        if not 1 <= columns <= 12 or len(_cells(header)) != columns:
-            raise ValueError("Notes tables need matching headers and up to twelve columns")
+        if not 1 <= columns <= 12 or (header is not None and len(_cells(header)) != columns):
+            raise ValueError("Notes tables need matching columns and up to twelve columns")
         alignments = [
             "center" if cell.startswith(":") and cell.endswith(":") else "right" if cell.endswith(":") else "left"
             for cell in separators
@@ -136,7 +144,7 @@ class _Parser:
                 ],
             )
 
-        rows = [row(header, "th")]
+        rows = [row(header, "th")] if header is not None else []
         while (
             self.position < len(self.lines) and "|" in self.lines[self.position] and self.lines[self.position].strip()
         ):

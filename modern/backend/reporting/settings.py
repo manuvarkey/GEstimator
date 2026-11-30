@@ -27,6 +27,9 @@ def _encode(specification):
         # their invalidation lifecycle is implemented alongside project edits.
         raise ValueError("Save report settings without item or category filters")
     value = asdict(specification)
+    for section in value["sections"]:
+        if section["show_item_descriptions"]:
+            del section["show_item_descriptions"]
     value["schema_version"] = 1
     encoded = json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     if len(encoded.encode("utf-8")) > MAX_BYTES:

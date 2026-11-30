@@ -26,6 +26,7 @@ const markdownTools = [
   { label: "List", before: "1. ", after: "", block: true },
   { label: "Bullet list", before: "- ", after: "", block: true },
   { label: "Table", before: "| Field | Value |\n| --- | --- |\n| Label | ", after: " |", block: true },
+  { label: "Table without headers", before: "| --- | --- |\n| Label | ", after: " |", block: true },
 ];
 const tools = computed(() =>
   props.format === "markdown" ? markdownTools : htmlTools.map((tool) => ({ ...tool, block: false })),
@@ -74,9 +75,9 @@ function insert(before: string, after: string, block: boolean) {
       />
     </label>
     <p v-if="format === 'markdown'" class="field-hint">
-      Markdown: # headings, **bold**, *italic*, numbered or bullet lists, and pipe tables with a --- separator row.
-      Indent nested lists. Center/Right buttons insert ::: alignment blocks. Raw HTML is displayed as text. Generate a
-      report preview to check the result.
+      Markdown: # headings, **bold**, *italic*, numbered or bullet lists, and pipe tables. Start a table with its
+      separator row to omit headers. Indent nested lists. Center/Right buttons insert ::: alignment blocks. Raw HTML is
+      displayed as text. Generate a report preview to check the result.
     </p>
     <p v-else class="field-hint">
       HTML fragment: headings, paragraphs, emphasis, nested lists and tables. Use inline style for alignment and

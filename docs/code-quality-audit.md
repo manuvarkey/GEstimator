@@ -407,3 +407,11 @@ Template validation on edits checks markup using the report fields and sample
 totals and counts. Preview and export still validate the rendered output with
 actual estimate data, which can select other branches in a template. The pending
 notes syntax and export fidelity review remains open.
+
+
+## 2026-11-30 measurement and notes layout
+
+Measurement columns use a shared mapping for italic link remarks in HTML/PDF
+and Excel. Excel writes rich text inside the existing header cells, preserving
+record and total formula positions. Headerless notes use the shared
+presentation tree. The separate owner review of notes syntax remains open.

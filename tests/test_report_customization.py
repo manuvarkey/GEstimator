@@ -113,10 +113,23 @@ class ReportCustomization(unittest.TestCase):
         self.assertIn('<div class="note-page"><p class="description">Other notes', html)
         self.assertIn('class="section" id="measurements"', html)
         self.assertIn(">Sl. No.</th>", html)
-        self.assertIn("<em>A — Length\nB — Area</em>", html)
+        self.assertIn('L1<em class="column-remark">Length</em>', html)
+        self.assertIn('L2<em class="column-remark">Area</em>', html)
+        self.assertIn('class="measurement-description">A — Work A</p>', html)
+        hidden = self.document(sections=[dict(id="measurements", kind="measurements", show_item_descriptions=False)])
+        hidden_html = render_html(hidden)
+        self.assertNotIn('class="measurement-description"', hidden_html)
+        self.assertIn('L1<em class="column-remark">Length</em>', hidden_html)
+        self.assertIn("0.333", hidden_html)
+        hidden_path = Path(self.temp.name) / "hidden.xlsx"
+        write_workbook(hidden, hidden_path)
+        with closing(load_workbook(hidden_path)) as hidden_book:
+            values = [cell.value for row in hidden_book["Measurements"] for cell in row]
+            self.assertNotIn("Work A", values)
+            self.assertIn("L1\nLength", values)
         path = Path(self.temp.name) / "report.xlsx"
         write_workbook(document, path)
-        workbook = load_workbook(path)
+        workbook = load_workbook(path, rich_text=True)
         self.addCleanup(workbook.close)
         self.assertEqual(
             [workbook.worksheets[3][f"A{row}"].value for row in (4, 5)], ["=Notes", "<script>alert(1)</script>"]
@@ -128,6 +141,9 @@ class ReportCustomization(unittest.TestCase):
         self.assertTrue(any(cell.value == "=Literal" for cell in cells))
         self.assertTrue(any(cell.value == 2.346 and cell.data_type == "n" for cell in cells))
         self.assertEqual(workbook.worksheets[2].page_setup.orientation, "portrait")
+        captions = {str(cell.value): cell for row in workbook.worksheets[2] for cell in row}
+        self.assertTrue(captions["L1\nLength"].value[-1].font.i)
+        self.assertTrue(captions["L2\nArea"].value[-1].font.i)
 
     def test_measurement_abstract_links_each_output_and_sums_matching_units(self):
         document = self.document(
