@@ -69,7 +69,7 @@ def _table(sheet, headings, rows, numeric=(), start_row=3, numeric_format=None):
                 cell = sheet.cell(index, column, Decimal(value))
                 cell.font = Font(size=10)
                 cell.number_format = numeric_format or (
-                    "General" if headings[column - 1] in ("Quantity", "Quantity / factor", "Sl. No.") else "#,##0.00"
+                    "General" if headings[column - 1] in ("Quantity", "Qty", "Sl. No.") else "#,##0.00"
                 )
                 cell.alignment = Alignment(horizontal="right", vertical="top")
             else:
@@ -258,7 +258,7 @@ def _write_analyses(document, sheet, section, links):
             ]
             _table(
                 sheet,
-                ("Code", "Description", "Unit", "Quantity / factor", "Rate", "Amount"),
+                ("Code", "Description", "Unit", "Qty", "Rate", "Amount"),
                 rows,
                 (4, 5, 6),
                 start_row=position + 1,

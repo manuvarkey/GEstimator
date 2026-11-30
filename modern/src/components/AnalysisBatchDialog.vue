@@ -27,7 +27,7 @@ const fields = computed(() => {
   if (props.selected.every(row => row.kind === "Resource")) common.push("rate", "vat", "discount", "unit", "reference", "category", "remarks");
   return common;
 });
-const labels: Record<string, string> = { description: "Description", value: "Quantity / factor", rate: "Base rate", vat: "Tax %", discount: "Discount %", unit: "Unit", reference: "Reference", category: "Category", remarks: "Entry remarks" };
+const labels: Record<string, string> = { description: "Description", value: "Qty", rate: "Base rate", vat: "Tax %", discount: "Discount %", unit: "Unit", reference: "Reference", category: "Category", remarks: "Entry remarks" };
 function invalidate() { preview.value = undefined; prepared.value = undefined; error.value = ""; }
 watch([field, value, rows], invalidate, { deep: true });
 watch(() => props.state.revision, invalidate);
@@ -93,7 +93,7 @@ const previewRows = computed(() => preview.value?.rows.flatMap(row => [row, ...(
     <p v-if="error" class="dialog-error" role="alert">{{ error }}</p>
     <div v-if="preview" class="batch-preview">
       <p role="status">Calculated rate: {{ formatMoney(state.rate) }} → {{ formatMoney(preview.rate) }} {{ state.unit ? '/ ' + state.unit : '' }}</p>
-      <div class="import-sample"><table><thead><tr><th>Type / code</th><th>Description</th><th>Quantity / factor</th><th>Rate</th><th>Amount</th></tr></thead><tbody>
+      <div class="import-sample"><table><thead><tr><th>Type / code</th><th>Description</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead><tbody>
         <tr v-for="row in previewRows" :key="row.id"><td>{{ row.code || row.kind }}</td><td>{{ row.description }}</td><td>{{ row.value }}</td><td>{{ formatMoney(row.rate) }}</td><td>{{ formatMoney(row.amount) }}</td></tr>
       </tbody></table></div>
     </div>

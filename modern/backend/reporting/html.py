@@ -217,7 +217,7 @@ def _analysis_item(analysis, section, index, position, numbers):
         output.append(f'<p class="description">{_text(analysis.remarks)}</p>')
     output.append(
         _table(
-            ("Code", "Description", "Unit", "Quantity / factor", "Rate", "Amount"),
+            ("Code", "Description", "Unit", "Qty", "Rate", "Amount"),
             [
                 (
                     row.code,
