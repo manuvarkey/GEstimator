@@ -4,6 +4,7 @@ import json
 from dataclasses import asdict
 
 from .estimate_fields import default_specification
+from .narrative import validate_sources
 from .specification import ReportSpec
 
 KEY = "project_report_specification"
@@ -33,6 +34,15 @@ def _encode(specification):
     return encoded
 
 
+def _decode(raw):
+    """Validate stored definitions without resolving their author templates."""
+    if not isinstance(raw, str):
+        raise ValueError("Invalid report settings text")
+    if len(raw.encode("utf-8")) > MAX_BYTES:
+        raise ValueError("Report settings exceed the 1 MB limit")
+    return _encode(ReportSpec.parse(json.loads(raw)))
+
+
 def read(service, params):
     """Ignore invalid optional definitions visibly, preserving their original bytes.
 
@@ -44,13 +54,9 @@ def read(service, params):
     specification, warning = None, ""
     if raw is not None:
         try:
-            if not isinstance(raw, str):
-                raise ValueError("Invalid report settings text")
-            if len(raw.encode("utf-8")) > MAX_BYTES:
-                raise ValueError("Report settings exceed the 1 MB limit")
-            specification = json.loads(_encode(ReportSpec.parse(json.loads(raw))))
+            specification = json.loads(_decode(raw))
         except (ValueError, TypeError, RecursionError):
-            warning = "Saved report settings cannot be read by this version. They remain unchanged until you apply new settings."
+            warning = "Saved report settings cannot be read by this version. They remain unchanged until you choose to replace them."
     return dict(
         specification=specification,
         defaults=default_specification(service.db, params.get("estimate_defaults")),
@@ -63,8 +69,17 @@ def apply(service, params):
     """Apply validated settings as one project edit; saving the file is separate."""
     _check(service, params)
     service.guard_draft({})
-    encoded = _encode(ReportSpec.parse(params.get("specification")))
-    if service.db.get_project_settings().get(KEY) != encoded:
+    specification = ReportSpec.parse(params.get("specification"))
+    encoded = _encode(specification)
+    settings = service.db.get_project_settings()
+    current = settings.get(KEY)
+    if current != encoded:
+        if current is not None and params.get("replace_unreadable") is not True:
+            try:
+                _decode(current)
+            except (ValueError, TypeError, RecursionError) as error:
+                raise ValueError("Choose to replace the unreadable report settings before editing") from error
+        validate_sources(specification, settings.get("project_name") or "")
 
         def update():
             settings = service.db.get_project_settings()

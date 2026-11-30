@@ -22,6 +22,7 @@ export function useDocumentTabs(context: {
   recordsDirty: ComputedRef<boolean>;
   uiBusy: ComputedRef<boolean>;
   error: Ref<string>;
+  commitReport: () => Promise<boolean>;
   navigate: (action: (discard: boolean) => Promise<unknown>, project?: boolean) => Promise<void>;
 }) {
   const { documentId, state, projectName, recordsDirty, uiBusy, error, navigate } = context;
@@ -46,6 +47,7 @@ export function useDocumentTabs(context: {
   );
   /** New and opened projects use a new tab when this tab already holds a project. */
   async function inNewDocument(action: DocumentAction) {
+    if (!(await context.commitReport())) return true;
     if (action.type === "open") {
       const existing = await findDocumentForPath(action.path);
       if (existing) {
@@ -64,7 +66,7 @@ export function useDocumentTabs(context: {
   async function switchProjectTab(id: string) {
     if (uiBusy.value || id === documentId) return;
     try {
-      await switchDocument(id);
+      if (await context.commitReport()) await switchDocument(id);
     } catch (reason) {
       error.value = String(reason);
     }
@@ -72,7 +74,7 @@ export function useDocumentTabs(context: {
   async function addProjectTab() {
     if (uiBusy.value) return;
     try {
-      await createDocument();
+      if (await context.commitReport()) await createDocument();
     } catch (reason) {
       error.value = String(reason);
     }
@@ -84,6 +86,7 @@ export function useDocumentTabs(context: {
     if (!tab) return;
     try {
       if (id !== documentId) {
+        if (!(await context.commitReport())) return;
         if (tab.dirty) await switchDocument(id, { type: "close-tab" });
         else await closeDocument(id);
         return;

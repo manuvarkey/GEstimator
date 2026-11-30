@@ -1,6 +1,7 @@
 """Estimate metadata, grouped contents, templated pages and bundled report fonts."""
 
 import base64
+import json
 import tempfile
 import unittest
 from contextlib import closing
@@ -12,7 +13,7 @@ from estimator.data.measurement import MeasurementItemCustom, MeasurementItemHea
 from estimator.data.schedule import ResourceItemModel, ScheduleDatabase, ScheduleItemModel
 from estimator.undo import Stack
 from modern.backend.reporting import ReportSpec, build_document
-from modern.backend.reporting.estimate_fields import default_specification, validate
+from modern.backend.reporting.estimate_fields import KEY, default_specification, validate
 from modern.backend.reporting.html import render_html
 from modern.backend.reporting.narrative import render
 from modern.backend.reporting.workbook import write_workbook
@@ -32,7 +33,7 @@ class EstimateReports(unittest.TestCase):
             reference="REF",
             signoff_blocks=[dict(caption="Engineer", body="A. Person\nDivision")],
         )
-        self.service.call("project.new", dict(estimate_defaults=self.defaults))
+        self.service.call("project.new", {})
         self.db = self.service.db
         values = self.db.get_project_settings()
         values["project_name"] = "Test work"
@@ -56,32 +57,43 @@ class EstimateReports(unittest.TestCase):
         self.db.set_measurement(measurement)
 
     def document(self, **changes):
-        spec = default_specification(self.db)
+        spec = default_specification(self.db, self.defaults)
         spec.update(changes)
         return build_document(self.db, self.service.revision, ReportSpec.parse(spec))
 
-    def test_defaults_flow_project_and_saved_definition(self):
-        values = self.service.call("project.settings", {})
-        self.assertEqual(values["estimate"]["organization"], "Office")
-        spec = self.service.call("report.settings", dict(revision=self.service.revision))["defaults"]
+    def test_program_defaults_seed_unsaved_report_and_legacy_values_take_precedence(self):
+        def read(organization):
+            return self.service.call(
+                "report.settings",
+                dict(revision=self.service.revision, estimate_defaults=dict(organization=organization)),
+            )
+
+        self.assertNotIn(KEY, self.db.get_project_settings())
+        spec = read("Office")["defaults"]
         self.assertEqual(
             [item["kind"] for item in spec["sections"]][:4], ["narrative", "abstract", "signoff", "schedule"]
         )
         self.assertFalse(spec["sections"][2]["new_page"])
         self.assertEqual(spec["organization"], "Office")
-        self.assertEqual(spec["sections"][2]["signoff_blocks"], self.defaults["signoff_blocks"])
-        self.service.call(
-            "project.settings.edit",
-            dict(
-                revision=self.service.revision,
-                settings=dict(estimate={**values["estimate"], "organization": "Changed"}),
-            ),
+        self.assertEqual(read("Other office")["defaults"]["organization"], "Other office")
+        settings = self.db.get_project_settings()
+        settings[KEY] = json.dumps(
+            {**self.defaults, "organization": "Legacy office", "issue_date": "Issued for tender"}
         )
-        self.assertEqual(default_specification(self.db)["organization"], "Changed")
+        self.db.set_project_settings(settings)
+        legacy = read("Other office")["defaults"]
+        self.assertEqual(legacy["organization"], "Legacy office")
+        self.assertEqual(legacy["issue_date"], "Issued for tender")
+        self.assertEqual(legacy["sections"][2]["signoff_blocks"], self.defaults["signoff_blocks"])
+        self.service.call(
+            "report.settings.apply",
+            dict(revision=self.service.revision, specification={**legacy, "organization": "Edited office"}),
+        )
         path = str(Path(self.temp.name) / "saved.eproj")
         self.service.call("project.save_copy", dict(path=path))
         self.service.call("project.open", dict(path=path))
-        self.assertEqual(default_specification(self.service.db)["organization"], "Changed")
+        self.assertEqual(read("New defaults")["specification"]["organization"], "Edited office")
+        self.assertEqual(self.service.db.get_project_settings()[KEY], settings[KEY])
 
     def test_logo_and_office_are_saved_and_signoff_remains_escaped(self):
         def image(source):
@@ -90,20 +102,13 @@ class EstimateReports(unittest.TestCase):
         logo = image('<svg xmlns="http://www.w3.org/2000/svg"><rect width="5" height="5"/></svg>')
         program = validate(dict(office="<Office>\nDivision", logo=logo, issue_date="Old default"))
         self.assertNotIn("issue_date", program)
-        self.service.call(
-            "project.settings.edit",
-            dict(
-                revision=self.service.revision,
-                settings=dict(
-                    estimate={
-                        **program,
-                        "issue_date": "Issued for tender",
-                        "headings": {"signoff": "Approval"},
-                        "signoff_intro": "Certified for {{ office }}",
-                    }
-                ),
-            ),
-        )
+        settings = self.db.get_project_settings()
+        settings[KEY] = json.dumps(dict(**program, issue_date="Issued for tender"))
+        values = json.loads(settings[KEY])
+        values["headings"]["signoff"] = "Approval"
+        values["signoff_intro"] = "Certified for {{ office }}"
+        settings[KEY] = json.dumps(values)
+        self.db.set_project_settings(settings)
         path = str(Path(self.temp.name) / "embedded.eproj")
         self.service.call("project.save_copy", dict(path=path))
         self.service.call("project.open", dict(path=path))

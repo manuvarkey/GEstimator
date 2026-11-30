@@ -3550,11 +3550,6 @@ button.danger .app-icon,
   padding-block-start: 16px;
   min-inline-size: 0;
 }
-.project-settings-body > fieldset {
-  margin: 0;
-  padding: 12px;
-  min-inline-size: 0;
-}
 .notes-heading {
   display: flex;
   align-items: center;

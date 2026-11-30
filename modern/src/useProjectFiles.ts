@@ -11,7 +11,6 @@ import {
   pendingPaths,
   type DocumentAction,
 } from "./documents";
-import { initializeProgramSettings, programSettings } from "./programSettings";
 import { restoreLibraries } from "./libraryPreferences";
 import type { useDocumentTabs } from "./useDocumentTabs";
 import type { useWorkspace } from "./useWorkspace";
@@ -26,6 +25,7 @@ interface ProjectFilesContext {
   closeProjectTab: ReturnType<typeof useDocumentTabs>["closeProjectTab"];
   continueAfterSave: () => Promise<void>;
   showSchedule: () => void;
+  commitReport: () => Promise<boolean>;
 }
 
 /** Project file dialogs, recovery and queued opens for one mounted workspace.
@@ -106,6 +106,7 @@ export function useProjectFiles(context: ProjectFilesContext) {
   }
 
   async function showFile(mode: "open" | "save") {
+    if (mode === "save" && !(await context.commitReport())) return;
     // Step 1: offer recent files and recovery before opening the native picker.
     filePath.value =
       mode === "save" ? state.value?.source_path?.replace(/\.eproj$/i, "-edited.eproj") || "estimate.eproj" : "";
@@ -188,6 +189,7 @@ export function useProjectFiles(context: ProjectFilesContext) {
   }
 
   async function saveProject() {
+    if (!(await context.commitReport())) return;
     if (!state.value?.source_path) {
       await showFile("save");
       return;
@@ -219,8 +221,7 @@ export function useProjectFiles(context: ProjectFilesContext) {
     if (await inNewDocument({ type: "new" })) return;
     await navigate(async (discard) => {
       await w.run(async () => {
-        await initializeProgramSettings();
-        await request("project.new", { discard, estimate_defaults: programSettings.value?.estimate_defaults });
+        await request("project.new", { discard });
         await restoreLibraries();
         await w.refresh();
         // Step 2: invalidate old view state only after the replacement succeeds.

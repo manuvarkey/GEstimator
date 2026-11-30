@@ -153,6 +153,8 @@ class Service:
             ),
             libraries=(self.project_editor.sources() if hasattr(self, "project_editor") else []),
             workspace_dirty=self.workspace_dirty,
+            project_undo=bool(self.db and self.project_editor.history),
+            project_redo=bool(self.db and self.project_editor.future),
             project_name=(self.db.get_project_settings().get("project_name", "") if self.db else ""),
             ana_remarks=self.model.ana_remarks or "",
         )

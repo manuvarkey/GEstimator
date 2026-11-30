@@ -159,17 +159,16 @@ Each narrative instance owns a bounded Jinja2 template in its section `body`.
 Plain text is the default; explicitly formatted notes use the validated HTML
 subset described [below](#formatted-notes-and-custom-facing-pages). HTML escapes
 estimate values, and Excel writes literal cells. External assets are unavailable. Notes
-and measurement settings share the existing open-tab memory and stale-preview
-behavior; applying and saving their definition is described below.
+and measurement settings follow the same project edit and stale-preview behavior
+as other report fields.
 
 ## Report presentation
 
 The report sidebar uses the analysis explorer's panel colors and heading style.
 Report details, typography and section settings share one accordion. Each section
-keeps its inclusion badge and drag handle in the heading. Add, Apply and Reload
-controls follow the section list in the scrollable area. Preview and export
-controls stay at the bottom of the sidebar. Add section is an icon button beside
-the section-kind dropdown. Apply/Reload form one full-width action group.
+keeps its inclusion badge and drag handle in the heading. The section-kind
+dropdown, Add section button and edit status follow the list in the scrollable
+area. Preview and export controls stay at the bottom of the sidebar.
 Notes and signoff editors share equal-width Add/Remove actions in every host;
 expandable default-heading groups have explicit spacing between fields.
 
@@ -182,7 +181,7 @@ uses local fallback fonts when necessary. Fonts are not bundled in project files
 **Font scale (%)** scales body, tables, headings and running text together; it does
 not change physical page margins. Values are validated in Python, and family
 names are quoted as CSS strings so they cannot introduce markup/styles. Both
-settings use the same explicit Apply/Save, Undo/Redo and stale-preview boundaries
+settings use the same project edit, Save, Undo/Redo and stale-preview boundaries
 as other report settings.
 
 All A4 print pages have **20 mm margins on all four sides**, including landscape
@@ -260,29 +259,26 @@ Pointer dragging shows an insertion line before or after the target row.
 **Add page or section** can repeat any section, including independent
 signoff sections. Each instance retains its own title, body, columns, signatures
 and pagination. [`ReportSectionLayout.vue`](../../modern/src/components/ReportSectionLayout.vue)
-owns bounded column/orientation inputs. Apply and Save explicitly to persist.
+owns bounded column and orientation inputs. Save the project to persist edits.
 
 ## Estimate defaults, signature blocks and notes templates
 
-Program settings has **Estimate defaults** for the report title, organization,
-reference, office, embedded logo, section headings, notes pages and signoff.
-MCP server preferences have their own tab. Project settings has a **Report**
-tab with these fields plus the estimate-specific issue date. Existing projects
-retain stored issue dates. Program defaults omit issue dates for new estimates.
+**Program settings > Estimate defaults** sets the title, organization, reference,
+office, logo, facing template, section headings, notes and signoff for new
+reports. Set each estimate's issue date in Reports. **Open Reports** in Project
+settings opens the report editor.
 
-New projects copy validated estimate defaults into the optional
-`project_estimate_fields` JSON setting. Project settings can restore program
-values to individual fields or groups. The normal ProjectEditor undo/save
-boundary owns these edits. The logo is saved with the settings and is independent
-of the source file. SVG logos support static shapes, text and local paint
-references. Common SVG editor metadata and public doctypes are removed before
-validation; scripts, external references and entity declarations remain rejected.
+Reports loads the saved definition when present. Without one, it uses readable
+legacy project defaults from `project_estimate_fields`, then program defaults.
+The first valid edit stores the full definition, including the starting values.
+Opening Reports or generating its initial preview leaves the file untouched.
+The logo is embedded and independent of the source file. SVG logos support
+static shapes, text and local paint references. The validator removes common
+editor metadata and public doctypes and rejects scripts, external references
+and entity declarations.
 
-A Reports tab without an accepted report definition loads these project values
-(and program fallback values for an older project). A saved report definition
-retains its explicit report overrides; **Reload settings** reloads it or
-the project defaults. The initial order is Notes, Abstract, Signoff, Schedule,
-Analyses, Resources, Usage, Measurement abstract, Measurements. Notes is initially included when its
+The initial order is Notes, Abstract, Signoff, Schedule, Analyses, Resources,
+Usage, Measurement abstract, Measurements. Notes is initially included when its
 default text is nonempty. Signoff defaults to continuing after the schedule abstract;
 `new_page: true` gives it its own page/sheet. Inline Excel signatures preserve the
 preceding table's geometry, orientation and repeated rows. Multiple signoff
@@ -329,8 +325,8 @@ including their default/inheritance behavior and supported syntax.
 
 [`ReportNotesEditor.vue`](../../modern/src/components/ReportNotesEditor.vue) offers
 Markdown, plain text or advanced HTML independently for each notes section.
-New program/project defaults and newly added notes use Markdown. Program and
-project defaults retain the choice as `notes_format`. Existing nonempty notes
+New program defaults and newly added notes use Markdown. Program defaults
+and legacy project defaults retain the choice as `notes_format`. Existing nonempty notes
 without a format remain plain text; explicitly saved HTML notes remain HTML.
 Formatting buttons insert editable headings, paragraphs, emphasis, numbered or
 bullet lists, tables and alignment blocks in the selected author format. The optional
@@ -378,10 +374,9 @@ in saved definitions; only the immutable snapshot contains resolved presentation
 Excel preserves table-column and block alignment, inline emphasis and list order.
 
 [`ReportFacingEditor.vue`](../../modern/src/components/ReportFacingEditor.vue)
-provides separate HTML and CSS inputs in Reports and in program/project estimate
-defaults. The optional starter uses the current estimate fields and logo; empty
+provides separate HTML and CSS inputs in Reports and in program estimate defaults. The optional starter uses the current estimate fields and logo; empty
 HTML restores the standard cover. These are HTML fragments, not full documents
-or Word templates. Normal Apply/Reload, project undo and Save preserve the source.
+or Word templates. Project edits, undo and Save preserve the source.
 The facing template replaces the cover only; contents and report sections remain.
 
 [`markup.py`](../../modern/backend/reporting/markup.py) owns validation for
@@ -432,10 +427,10 @@ open, unrelated edits, preview, Save and recovery.
 bypasses this protection. Python normalizes the version-one definition to JSON,
 bounded to 1,000,000 UTF-8 bytes, and updates only the optional
 `project_report_specification` project setting through `ProjectEditor.mutate`.
-This creates one undo entry and marks the working project dirty. Reapplying the
+This creates one undo entry and marks the working project dirty. Writing the
 identical normalized definition is a no-op. Failures roll back settings, revision
-and history. The response has the same shape as the read. These are internal
-desktop operations, not new public MCP tools.
+and history. The response returns the accepted definition and revision. Both
+commands are internal desktop operations.
 
 Saved definitions include facing fields and logo, section order/IDs/enabled state,
 titles, notes, columns, orientation, font family, font scale, signoff text and
@@ -444,20 +439,18 @@ or omitted. Explicit lists, including empty lists, are rejected for persistence
 until deletion/ID-reuse invalidation is implemented; transient report snapshots
 still support their existing filters. The stored definition contains source settings and embedded logo bytes. Project format version/tables are unchanged.
 
-In Reports, **Apply settings** updates the working project. **Save
-project** (or Save Copy) publishes that accepted definition alongside other
-project data through the normal backup/conflict boundary. Closing without saving
-can discard it. **Reload settings** explicitly replaces the tab's local
-composition with the working project's accepted definition, or defaults when no
-readable definition exists. It can therefore load a project Undo/Redo result
-without silently overwriting local inputs during revision refresh. Apply changes
-the revision and invalidates an earlier preview. Changing a definition locally
-never applies it implicitly when previewing/exporting or saving the project.
+Reports groups edits across a short idle interval into one project undo step.
+Save, navigation and preview generation flush pending edits. Validation failures
+keep the input visible and the last accepted settings in the working project.
+Correct the input or use **Discard pending edits**. Project Undo/Redo reloads
+the accepted definition. A composition or project revision change makes the
+previous preview stale. **Save project** (or Save Copy) publishes the accepted
+definition through the normal project backup and conflict boundary.
 
-Compatibility uses an additive optional key, with no destructive migration.
-The archived version-two engine retained unknown project settings in the
-pre-implementation save/reopen check. Future/invalid JSON is preserved until
-**Apply settings** explicitly replaces it. See the
+Compatibility uses an optional key without a destructive migration. An
+unreadable definition can be previewed using defaults. Choose **Replace
+unreadable settings** and make a valid edit to replace the stored definition.
+The backend requires explicit replacement permission for this write. See the
 [project format](../architecture/database-format.md#project-settings-and-measurements)
 and dated [validation evidence](../migration/validation.md) for preservation scope.
 

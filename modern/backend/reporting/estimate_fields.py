@@ -153,24 +153,20 @@ def default_specification(db, fallback=None):
 def project_settings(db):
     """Expose metadata through the existing project settings read."""
     settings = db.get_project_settings()
-    result = {
+    return {
         key: settings.get(key, "")
         for key in ("project_name", "project_item_code", "project_resource_code", "project_metadata")
     }
-    result["estimate"] = project_values(db) if KEY in settings else None
-    return result
 
 
 def update_project(db, changes):
     """Validate the whole edit before the existing ProjectEditor transaction writes it."""
-    allowed = {"project_name", "project_item_code", "project_resource_code", "project_metadata", "estimate"}
+    allowed = {"project_name", "project_item_code", "project_resource_code", "project_metadata"}
     if not isinstance(changes, dict) or set(changes) - allowed:
         raise ValueError("Invalid project setting")
     settings = db.get_project_settings()
     for key, value in changes.items():
-        if key == "estimate":
-            settings[KEY] = json.dumps(validate(value, project=True), ensure_ascii=False)
-        elif key == "project_metadata":
+        if key == "project_metadata":
             if not isinstance(value, str) or len(value) > 100000:
                 raise ValueError("Database notes must be text of at most 100,000 characters")
             settings[key] = value

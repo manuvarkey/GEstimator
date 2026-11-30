@@ -110,6 +110,10 @@ const uiBusy = computed(() => busy.value || projectBusy.value);
 const documentId = activeDocument.value;
 const projectViews = shallowReactive<Partial<Record<ProjectView, InstanceType<typeof ProjectViews>>>>({});
 const reportWorkspace = ref<InstanceType<typeof ReportWorkspace>>();
+const reportSession = ref<number>();
+async function commitReport() {
+  return (await reportWorkspace.value?.commit()) ?? true;
+}
 const projectView = computed(() =>
   activeView.value === "analysis" || activeView.value === "reports" ? undefined : projectViews[activeView.value],
 );
@@ -169,6 +173,13 @@ const focusAnalysis = useEditorFocus(
 watch(activeView, (view) => {
   if (view === "analysis") void focusAnalysis();
 });
+watch(
+  [activeView, projectSession],
+  ([view, session]) => {
+    if (view === "reports") reportSession.value = session;
+  },
+  { immediate: true },
+);
 function bindProjectView(view: ProjectView, instance: unknown) {
   projectViews[view] = instance as InstanceType<typeof ProjectViews> | undefined;
 }
@@ -186,6 +197,7 @@ const { inNewDocument, switchProjectTab, addProjectTab, closeProjectTab, cyclePr
     recordsDirty,
     uiBusy,
     error,
+    commitReport,
     navigate: (action, project) => navigate(action, project),
   });
 
@@ -218,6 +230,7 @@ const {
   inNewDocument,
   closeProjectTab,
   continueAfterSave,
+  commitReport,
   showSchedule: () => {
     activeView.value = "schedule";
     activeTab.value = "schedule";
@@ -238,7 +251,7 @@ const canEdit = computed(
   () => connected.value && !busy.value && !projectBusy.value && !!state.value?.code && activeView.value === "analysis",
 );
 async function navigate(action: (discard: boolean) => Promise<unknown>, project = false) {
-  if (projectBusy.value) return;
+  if (projectBusy.value || !(await commitReport())) return;
   pendingProject = project;
   if (state.value?.dirty || recordsDirty.value || (project && state.value?.workspace_dirty)) {
     pending = action;
@@ -280,7 +293,13 @@ async function edit(row: AnalysisRow, field: string, value: string) {
   return w.command("edit", { id: row.id, field, value });
 }
 function beforeUnload(event: BeforeUnloadEvent) {
-  if (state.value?.dirty || recordsDirty.value || state.value?.workspace_dirty || projectBusy.value) {
+  if (
+    state.value?.dirty ||
+    recordsDirty.value ||
+    state.value?.workspace_dirty ||
+    projectBusy.value ||
+    reportWorkspace.value?.pending
+  ) {
     event.preventDefault();
     event.returnValue = "";
   }
@@ -432,7 +451,13 @@ async function discardAnalysis() {
 async function historyAction(method: "undo" | "redo") {
   if (uiBusy.value) return;
   if (activeView.value === "analysis") await w.command(method);
-  else await projectView.value?.historyAction(method);
+  else if (activeView.value === "reports") {
+    if (!(await commitReport())) return;
+    await w.run(async () => {
+      await request("project." + method, { revision: state.value?.revision });
+      await w.refresh();
+    });
+  } else await projectView.value?.historyAction(method);
 }
 async function applicationAction(action: string) {
   switch (action) {
@@ -514,6 +539,14 @@ onMounted(async () => {
           if (busy.value || projectBusy.value) {
             event.preventDefault();
             return;
+          }
+          if (reportWorkspace.value?.pending) {
+            event.preventDefault();
+            if (!(await commitReport())) return;
+            if (!(state.value?.dirty || recordsDirty.value || state.value?.workspace_dirty)) {
+              await continueWindowClose();
+              return;
+            }
           }
           const dirty = state.value?.dirty || recordsDirty.value || state.value?.workspace_dirty;
           if (dirty && !closeConfirmed.has(documentId)) {
@@ -638,7 +671,12 @@ onBeforeUnmount(() => {
           aria-label="Undo"
           title="Undo the last analysis or records draft edit, or the last project operation in other views (Ctrl+Z)."
           :disabled="
-            uiBusy || activeView === 'reports' || !(activeView === 'analysis' ? state?.undo : projectHistory.undo)
+            uiBusy ||
+            !(activeView === 'analysis'
+              ? state?.undo
+              : activeView === 'reports'
+                ? state?.project_undo
+                : projectHistory.undo)
           "
           @click="historyAction('undo')"
         >
@@ -649,7 +687,12 @@ onBeforeUnmount(() => {
           aria-label="Redo"
           title="Restore the last undone change in the active editing context (Ctrl+Y)."
           :disabled="
-            uiBusy || activeView === 'reports' || !(activeView === 'analysis' ? state?.redo : projectHistory.redo)
+            uiBusy ||
+            !(activeView === 'analysis'
+              ? state?.redo
+              : activeView === 'reports'
+                ? state?.project_redo
+                : projectHistory.redo)
           "
           @click="historyAction('redo')"
         >
@@ -851,16 +894,17 @@ onBeforeUnmount(() => {
           @recover="recoverProject"
           @clear-recent="setRecentProjects([])"
         />
-        <KeepAlive :key="'report:' + projectSession">
-          <ReportWorkspace
-            v-if="state?.project_open && activeView === 'reports'"
-            ref="reportWorkspace"
-            :revision="state.revision"
-            :external-busy="uiBusy"
-            @busy="projectBusy = $event"
-            @changed="w.refresh()"
-          />
-        </KeepAlive>
+        <ReportWorkspace
+          v-if="state?.project_open && (activeView === 'reports' || reportSession === projectSession)"
+          v-show="activeView === 'reports'"
+          :key="'report:' + projectSession"
+          ref="reportWorkspace"
+          :revision="state.revision"
+          :active="activeView === 'reports'"
+          :external-busy="busy"
+          :refresh-project="w.refresh"
+          @busy="projectBusy = $event"
+        />
         <ProjectViews
           v-for="view in visitedViews"
           :key="projectSession + ':' + view"
@@ -1082,6 +1126,7 @@ onBeforeUnmount(() => {
     :revision="state?.revision"
     :busy="uiBusy"
     @saved="w.refresh()"
+    @reports="switchView('reports')"
   />
   <LibraryManager
     ref="libraryManager"

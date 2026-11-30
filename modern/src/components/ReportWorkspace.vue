@@ -1,51 +1,50 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, ref } from "vue";
 import { save } from "@tauri-apps/plugin-dialog";
 import AppIcon from "./AppIcon.vue";
 import ReportFacingEditor from "./ReportFacingEditor.vue";
 import ReportLogoEditor from "./ReportLogoEditor.vue";
 import ReportAppearance from "./ReportAppearance.vue";
 import ReportSections from "./ReportSections.vue";
-import { initializeProgramSettings, programSettings } from "../programSettings";
+import { programSettings } from "../programSettings";
+import { useReportSettings } from "../useReportSettings";
 import { currentBackendSession, request } from "../backend";
 import { activeDocument } from "../documents";
 import { recallTabState, rememberTabState } from "../tabMemory";
 import { formatMoney } from "../numberFormatting";
 import { renderReportExport, reportExporting, reportExportMessage, reportNumberFormat } from "../reportExport";
 import { notify } from "../statusNotice";
-import type { ReportFormat, ReportPreview, ReportSettings, ReportSpecification } from "../reportTypes";
+import type { ReportFormat, ReportPreview } from "../reportTypes";
 
-const props = defineProps<{ revision: number; externalBusy: boolean }>();
-const emit = defineEmits<{ busy: [value: boolean]; changed: [] }>();
+const props = defineProps<{
+  revision: number;
+  externalBusy: boolean;
+  active: boolean;
+  refreshProject: () => Promise<void>;
+}>();
+const emit = defineEmits<{ busy: [value: boolean] }>();
 const documentId = activeDocument.value;
-type ReportMemory = {
-  specification: ReportSpecification;
-  preview?: ReportPreview;
-  previewSpec: string;
-  format: ReportFormat;
-  defaults?: ReportSpecification;
-};
+const session = currentBackendSession();
+type ReportMemory = { preview?: ReportPreview; previewSpec: string; format: ReportFormat };
 const memory = recallTabState<ReportMemory>("report");
-const defaultSpecification = (): ReportSpecification => ({
-  schema_version: 1,
-  title: "Detailed estimate",
-  organization: "",
-  reference: "",
-  issue_date: "",
-  office: "",
-  logo: "",
-  font_family: "",
-  font_scale: 1,
-  sections: [],
-});
-const specification = ref<ReportSpecification>(memory?.specification ?? defaultSpecification());
 const preview = ref<ReportPreview | undefined>(memory?.preview);
 const previewSpec = ref(memory?.previewSpec ?? "");
 const format = ref<ReportFormat>(memory?.format ?? "html");
-const busy = ref(false);
-const error = ref("");
-const defaults = ref<ReportSpecification | undefined>(memory?.defaults);
-const locked = computed(() => busy.value || props.externalBusy);
+const generating = ref(false);
+const previewError = ref("");
+const { specification, defaults, error, warning, replacing, loading, saving, pending, commit, discard } =
+  useReportSettings({
+    session,
+    revision: () => props.revision,
+    active: () => props.active,
+    externalBusy: () => props.externalBusy || generating.value,
+    setBusy: (value) => emit("busy", value),
+    refreshProject: () => props.refreshProject(),
+  });
+const locked = computed(() => loading.value || saving.value || generating.value || props.externalBusy);
+const editingLocked = computed(
+  () => loading.value || generating.value || props.externalBusy || (!!warning.value && !replacing.value),
+);
 const stale = computed(
   () =>
     !!preview.value &&
@@ -63,76 +62,31 @@ const canExport = computed(
 const previewHtml = computed(() => preview.value?.html.replace("<head>", '<head><base href="about:srcdoc">'));
 let generation = 0;
 
-async function loadSettings() {
-  const token = ++generation;
-  busy.value = true;
-  emit("busy", true);
-  error.value = "";
-  try {
-    await initializeProgramSettings();
-    const result = await request<ReportSettings>("report.settings", {
-      revision: props.revision,
-      estimate_defaults: programSettings.value?.estimate_defaults,
-    });
-    if (token !== generation) return;
-    defaults.value = result.defaults;
-    specification.value = result.specification ?? structuredClone(result.defaults);
-    error.value = result.warning;
-  } catch (reason) {
-    if (token === generation) error.value = String(reason);
-  } finally {
-    if (token === generation) {
-      busy.value = false;
-      emit("busy", false);
-    }
-  }
-}
-
-async function applySettings() {
-  if (locked.value) return;
-  busy.value = true;
-  emit("busy", true);
-  error.value = "";
-  try {
-    await request<ReportSettings>("report.settings.apply", {
-      revision: props.revision,
-      specification: JSON.parse(JSON.stringify(specification.value)),
-    });
-    emit("changed");
-    notify("Report settings applied. Save project to keep them.");
-  } catch (reason) {
-    error.value = String(reason);
-  } finally {
-    busy.value = false;
-    emit("busy", false);
-  }
-}
-
-onMounted(() => {
-  if (!memory) void loadSettings();
-});
-
 async function generate() {
-  if (locked.value) return;
+  if (loading.value || generating.value || props.externalBusy || !specification.value || !(await commit())) return;
   const token = ++generation;
   const snapshot = JSON.stringify(specification.value);
-  busy.value = true;
+  generating.value = true;
   emit("busy", true);
-  error.value = "";
+  previewError.value = "";
   try {
-    const result = await request<ReportPreview>("report.preview", {
-      revision: props.revision,
-      specification: JSON.parse(snapshot),
-      number_format: reportNumberFormat(programSettings.value?.number_locale ?? ""),
-    });
+    const result = await request<ReportPreview>(
+      "report.preview",
+      {
+        revision: props.revision,
+        specification: JSON.parse(snapshot),
+        number_format: reportNumberFormat(programSettings.value?.number_locale ?? ""),
+      },
+      session,
+    );
     if (token !== generation) return;
     preview.value = result;
     previewSpec.value = snapshot;
   } catch (reason) {
-    if (token === generation) error.value = String(reason);
+    if (token === generation) previewError.value = String(reason);
   } finally {
     if (token === generation) {
-      busy.value = false;
+      generating.value = false;
       emit("busy", false);
     }
   }
@@ -142,7 +96,6 @@ async function exportReport() {
   if (!canExport.value || !preview.value) return;
   reportExporting.value = true;
   reportExportMessage.value = "";
-  const session = currentBackendSession();
   try {
     const numberFormat = reportNumberFormat(programSettings.value?.number_locale ?? "");
     // Keep the preview's exact definition/revision across the native chooser.
@@ -177,19 +130,19 @@ onBeforeUnmount(() => {
   generation++;
   emit("busy", false);
   rememberTabState(documentId, "report", {
-    specification: specification.value,
     preview: preview.value,
     previewSpec: previewSpec.value,
     format: format.value,
-    defaults: defaults.value,
   } satisfies ReportMemory);
 });
-defineExpose({ exportWorkbook: exportReport, canExport });
+defineExpose({ exportWorkbook: exportReport, canExport, commit, pending });
 </script>
 
 <template>
-  <section class="report-workspace" aria-label="Report workspace" :aria-busy="busy">
+  <section class="report-workspace" aria-label="Report workspace" :aria-busy="locked">
     <p v-if="error" class="error" role="alert">{{ error }}</p>
+    <p v-if="warning" class="error" role="alert">{{ warning }}</p>
+    <p v-if="previewError" class="error" role="alert">{{ previewError }}</p>
     <p v-if="stale" class="report-status" role="status">
       Preview is out of date. Generate a new preview before exporting.
     </p>
@@ -200,7 +153,12 @@ defineExpose({ exportWorkbook: exportReport, canExport });
       <aside class="report-settings" aria-label="Report settings">
         <div class="panel-heading">Report settings</div>
         <div class="report-scroll">
-          <fieldset class="report-composition-fields" :disabled="locked" aria-label="Report composition">
+          <fieldset
+            v-if="specification"
+            class="report-composition-fields"
+            :disabled="editingLocked"
+            aria-label="Report composition"
+          >
             <details class="settings-group" name="report-settings" open>
               <summary>
                 <span
@@ -241,7 +199,7 @@ defineExpose({ exportWorkbook: exportReport, canExport });
             </details>
             <ReportSections
               v-model="specification.sections"
-              :locked="locked"
+              :locked="editingLocked"
               :default-sections="defaults?.sections ?? []"
               :signoff-defaults="
                 specification.sections.find((section) => section.kind === 'signoff')?.signoff_blocks ??
@@ -249,18 +207,40 @@ defineExpose({ exportWorkbook: exportReport, canExport });
                 []
               "
             />
-            <div class="report-settings-actions" role="group" aria-label="Report settings actions">
-              <button class="button secondary small" :disabled="locked" @click="applySettings">Apply settings</button>
-              <button class="button secondary small" :disabled="locked" @click="loadSettings">Reload settings</button>
-            </div>
-            <p class="report-hint">
-              Apply report settings to the working project, then Save project to keep them in the file. Unapplied
-              changes stay with this open tab.
-            </p>
           </fieldset>
+          <div class="report-edit-status">
+            <button
+              v-if="warning && !replacing"
+              class="button secondary small"
+              :disabled="locked"
+              @click="replacing = true"
+            >
+              Replace unreadable settings
+            </button>
+            <button
+              v-if="(error && pending) || replacing"
+              class="button secondary small"
+              :disabled="locked"
+              @click="discard"
+            >
+              Discard pending edits
+            </button>
+            <button v-if="error && !specification" class="button secondary small" :disabled="locked" @click="discard">
+              Retry loading report
+            </button>
+            <p v-if="specification" class="report-hint" role="status">
+              {{
+                saving
+                  ? "Updating project report…"
+                  : pending
+                    ? "Report edits pending."
+                    : "Report edits update the working project. Save project to keep them in the file."
+              }}
+            </p>
+          </div>
         </div>
         <div class="report-controls">
-          <button class="button secondary" :disabled="locked" @click="generate">
+          <button class="button secondary" :disabled="locked || !specification" @click="generate">
             <AppIcon name="refresh" />Generate preview
           </button>
           <label
@@ -407,25 +387,8 @@ summary small {
   padding-block: 6px;
 }
 
-.report-settings-actions > button {
-  flex: 1;
-  min-inline-size: 0;
-  white-space: normal;
-}
-.report-settings-actions {
-  display: flex;
-  inline-size: 100%;
-  gap: 0;
-  margin-block: 12px;
-}
-.report-settings-actions > button:first-child {
-  border-start-end-radius: 0;
-  border-end-end-radius: 0;
-}
-.report-settings-actions > button:last-child {
-  border-start-start-radius: 0;
-  border-end-start-radius: 0;
-  margin-inline-start: -1px;
+.report-edit-status {
+  padding: 0 12px 12px;
 }
 .report-hint {
   font-size: var(--text-size-small);

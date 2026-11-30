@@ -125,7 +125,9 @@ class ReportSettings(unittest.TestCase):
                 self.call("project.save_copy", path=str(target))
                 self.call("project.open", path=str(target))
                 self.assertEqual(self.service.db.get_project_settings()[KEY], raw)
-        self.call("report.settings.apply", specification=self.spec)
+        with self.assertRaisesRegex(ValueError, "Choose to replace"):
+            self.call("report.settings.apply", specification=self.spec)
+        self.call("report.settings.apply", specification=self.spec, replace_unreadable=True)
         self.assertEqual(self.call("report.settings")["warning"], "")
 
     def test_revisions_invalid_inputs_and_filters_leave_state_unchanged(self):
@@ -139,6 +141,7 @@ class ReportSettings(unittest.TestCase):
             dict(schema_version=2),
             {**self.spec, "item_ids": []},
             {**self.spec, "category_ids": []},
+            {**self.spec, "facing_template": '<p onclick="alert(1)">Invalid</p>'},
             dict(
                 sections=[dict(id=f"n{i}", kind="narrative", title="😀" * 10000, body="😀" * 10000) for i in range(20)]
             ),

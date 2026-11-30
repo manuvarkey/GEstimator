@@ -381,9 +381,9 @@ The facing-sheet implementation is accepted. The following notes work is committ
 for further review, as requested by the owner; passing automated checks does not
 close this review.
 
-- **Default notes handling:** review program/project inheritance, new-section
-  defaults, empty versus nonempty legacy notes, explicit saved formats and
-  Apply/Reload/default-restoration behavior. Confirm that existing author content
+- **Default notes handling:** review program defaults and legacy project fallback,
+  new-section defaults, empty versus nonempty legacy notes, explicit saved formats
+  and report edit and undo behavior. Confirm that existing author content
   keeps its intended format and that Markdown is the appropriate new default.
 - **Markdown implementation:** review the custom bounded syntax parser, editing
   controls, field substitution, alignment extension, nested lists/numbering,
@@ -393,3 +393,17 @@ close this review.
 Keep these items open until the owner completes that review. See the
 [implemented contract](features/report-documents.md#formatted-notes-and-custom-facing-pages)
 and [validation evidence](migration/validation.md#markdown-history-notes-follow-up--2026-11-29).
+
+
+## 2026-11-30 report settings consolidation
+
+Reports owns editing of the project report definition. Its settings composable
+groups input edits and coordinates with the existing ProjectEditor transaction,
+history and save boundaries. The application shell connects the report editor to
+the existing file, navigation and history actions. Legacy estimate defaults
+remain readable and are retained during ordinary project saves.
+
+Template validation on edits checks markup using the report fields and sample
+totals and counts. Preview and export still validate the rendered output with
+actual estimate data, which can select other branches in a template. The pending
+notes syntax and export fidelity review remains open.

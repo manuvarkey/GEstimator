@@ -215,8 +215,8 @@ async function reset() {
         </template>
         <template v-else-if="tab === 'estimate'"
           ><fieldset :disabled="busy">
-            <legend>Defaults for new estimates</legend>
-            <EstimateFieldsEditor v-model="draft.estimate_defaults" label="Program default" /></fieldset
+            <legend>Defaults for new reports</legend>
+            <EstimateFieldsEditor v-model="draft.estimate_defaults" /></fieldset
         ></template>
         <template v-else-if="tab === 'appearance'">
           <label class="field"

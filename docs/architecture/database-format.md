@@ -92,9 +92,9 @@ sections and [MCP source notes](mcp.md#sources-and-placement).
 `project_report_specification` optionally stores the version-one report definition
 as bounded JSON. It is additive metadata: no file-version/table change is required.
 The [report contract](../features/report-documents.md#saved-report-definitions)
-owns validation, unsupported-data preservation and Apply/Save behavior. Report
-snapshots/previews never write this key. Explicit Apply uses project transactions
-and undo; ordinary saves/recovery copy it with the other project data. Persisted
+owns validation, unsupported-data preservation and project edit behavior. Report
+snapshot and preview operations themselves are read-only. Report edits use project
+transactions and undo; ordinary saves/recovery copy it with the other project data. Persisted
 row filters are excluded until their deletion/ID-reuse lifecycle is implemented.
 
 `project_measurement` contains JSON from
@@ -186,11 +186,8 @@ and record actual results in the [validation log](../migration/validation.md).
 
 ### Estimate field defaults
 
-`project_estimate_fields` is an optional JSON ProjectTable value for organization,
-report title/reference/date, office and embedded logo, section headings, template
-notes, signoff introduction and editable signature blocks. Program defaults omit
-issue date. The date remains editable per project and per report.
-No table or file-version marker changes. Program defaults are copied only when
-creating or explicitly editing a project; reads do not publish defaults. Existing
-unknown keys survive legacy settings writers. ProjectEditor owns Undo/Redo and
-ordinary Save/recovery. See the [report contract](../features/report-documents.md#estimate-defaults-signature-blocks-and-notes-templates).
+`project_estimate_fields` is a legacy optional JSON ProjectTable value for
+report metadata, templates, notes and signoff. Reports reads it when a project
+lacks a saved report definition. New projects use program defaults until a
+report edit creates `project_report_specification`. General project settings,
+ordinary saves and recovery retain the legacy key. See the [report contract](../features/report-documents.md#estimate-defaults-signature-blocks-and-notes-templates).

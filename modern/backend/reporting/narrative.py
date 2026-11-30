@@ -79,22 +79,56 @@ def render(source, context, *, html=False, markdown=False):
         raise ValueError(f"Invalid report template: {error}") from error
 
 
-def context(document):
-    """Expose only captured primitive values to author templates."""
-    spec = document.specification
+def _context(spec, project, total, item_count, category_count):
+    """Expose primitive estimate values to author templates."""
     return dict(
-        project_name=document.project,
-        name_of_work=document.project,
+        project_name=project,
+        name_of_work=project,
         title=spec.title,
         organization=spec.organization,
         office=spec.office,
         reference=spec.reference,
         issue_date=spec.issue_date,
-        estimate_total=document.total,
-        item_count=str(sum(bool(row.unit) for row in document.schedule)),
-        category_count=str(len(document.abstract)),
+        estimate_total=total,
+        item_count=str(item_count),
+        category_count=str(category_count),
         logo=spec.logo,
     )
+
+
+def context(document):
+    """Use the captured estimate for preview and export."""
+    return _context(
+        document.specification,
+        document.project,
+        document.total,
+        sum(bool(row.unit) for row in document.schedule),
+        len(document.abstract),
+    )
+
+
+def _narrative_page(source, format, values, logo):
+    resolved = render(source, values, html=format == "html", markdown=format == "markdown")
+    if format == "markdown":
+        return render_markdown(resolved)
+    return render_html(resolved, logo) if format == "html" else resolved
+
+
+def validate_sources(spec, project_name):
+    """Check edited templates without recalculating the estimate on each edit.
+
+    Preview and export still validate all rendered output with the actual totals
+    and counts, which can select other branches of a template.
+    """
+    values = _context(spec, project_name, "0.00", 0, 0)
+    if spec.facing_template:
+        render_html(render(spec.facing_template, values, html=True), spec.logo)
+    for section in spec.sections:
+        if section.enabled and section.kind == "narrative":
+            for source in section.body.split("\f"):
+                _narrative_page(source, section.body_format, values, spec.logo)
+        if section.enabled and section.kind == "signoff" and section.signoff_intro:
+            render(section.signoff_intro, values)
 
 
 def build_facing(document):
@@ -108,14 +142,13 @@ def build_narratives(document):
     spec = document.specification
     values = context(document)
 
-    def page(source, format):
-        resolved = render(source, values, html=format == "html", markdown=format == "markdown")
-        if format == "markdown":
-            return render_markdown(resolved)
-        return render_html(resolved, spec.logo) if format == "html" else resolved
-
     return tuple(
-        Narrative(section.id, tuple(page(source, section.body_format) for source in section.body.split("\f")))
+        Narrative(
+            section.id,
+            tuple(
+                _narrative_page(source, section.body_format, values, spec.logo) for source in section.body.split("\f")
+            ),
+        )
         if section.kind == "narrative"
         else Narrative(section.id, (render(section.signoff_intro, values),))
         for section in spec.sections

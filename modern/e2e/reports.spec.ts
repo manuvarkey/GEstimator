@@ -113,7 +113,7 @@ test("reports preserve settings across views, reject stale previews and replace 
   await generate.click();
   await expect(exportButton).toBeEnabled();
   await report.getByLabel("Reference", { exact: true }).fill("REF-1");
-  await expect(report.getByRole("status")).toContainText("out of date");
+  await expect(report.getByRole("status").filter({ hasText: "Preview is out of date" })).toBeVisible();
   await expect(exportButton).toBeDisabled();
   await generate.click();
   await expect(exportButton).toBeEnabled();
@@ -127,7 +127,7 @@ test("reports preserve settings across views, reject stale previews and replace 
   await expect(quantity).toHaveText("3");
   await page.locator("#view-reports").click();
   await expect(report.getByLabel("Reference", { exact: true })).toHaveValue("REF-1");
-  await expect(report.getByRole("status")).toContainText("out of date");
+  await expect(report.getByRole("status").filter({ hasText: "Preview is out of date" })).toBeVisible();
   await expect(exportButton).toBeDisabled();
   await generate.click();
   await expect(report.locator(".report-summary")).toContainText("60.00");
@@ -159,6 +159,9 @@ test("reports handle busy previews and keep composition local to a project tab",
   await expect(page.getByRole("region", { name: "Start an estimate" })).toBeVisible();
   await rail.getByRole("tab").first().click();
   await expect(report.getByLabel("Report title", { exact: true })).toHaveValue("First project report");
+  await expect(report.getByRole("button", { name: "Export…", exact: true })).toBeEnabled();
+  await page.locator("#view-schedule").click();
+  await page.locator("#view-reports").click();
   await expect(report.getByRole("button", { name: "Export…", exact: true })).toBeEnabled();
 });
 
@@ -319,7 +322,7 @@ test("reports customize column order and page orientation without changing total
   ]);
 });
 
-test("reports apply settings to the working project and restore them after save and reopen", async ({ page }) => {
+test("report edits update project history and persist after save and reopen", async ({ page }) => {
   const report = await openReport(page);
   const path = resolve(directory, "report.eproj");
   const original = await readFile(path);
@@ -340,21 +343,23 @@ test("reports apply settings to the working project and restore them after save 
   await schedule.getByLabel("Include schedule Rate column", { exact: true }).uncheck();
   await report.getByRole("button", { name: "Generate preview", exact: true }).click();
   await expect(report.getByRole("button", { name: "Export…", exact: true })).toBeEnabled();
-  const resume = await holdNextRequest(page, "report.settings.apply");
-  await report.getByRole("button", { name: "Apply settings", exact: true }).click();
-  await expect(report.getByLabel("Report title", { exact: true })).toBeDisabled();
-  await resume();
-  await expect(page.getByText("Report settings applied. Save project to keep them.", { exact: true })).toBeVisible();
-  await expect(report.getByRole("button", { name: "Export…", exact: true })).toBeDisabled();
   expect(await readFile(path)).toEqual(original);
   await expect.poll(async () => (await call("state")).result.workspace_dirty).toBe(true);
-  await page.locator(".titlebar").getByRole("button", { name: "Save project", exact: true }).click();
+  const titlebar = page.locator(".titlebar");
+  const details = report.locator(".settings-group").filter({ hasText: "Report details" });
+  await details.locator(":scope > summary").click();
+  const title = report.getByLabel("Report title", { exact: true });
+  const revision = (await call("state")).result.revision;
+  await title.fill("Temporary title");
+  await expect.poll(async () => (await call("state")).result.revision).toBeGreaterThan(revision);
+  await titlebar.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(title).toHaveValue("Saved office report");
+  await titlebar.getByRole("button", { name: "Redo", exact: true }).click();
+  await expect(title).toHaveValue("Temporary title");
+  await title.fill("Saved office report");
+  await titlebar.getByRole("button", { name: "Save project", exact: true }).click();
   await expect.poll(async () => (await call("state")).result.workspace_dirty).toBe(false);
   expect(await readFile(path)).not.toEqual(original);
-  await report.locator(".settings-group").filter({ hasText: "Report details" }).locator(":scope > summary").click();
-  await report.getByLabel("Report title", { exact: true }).fill("Unapplied change");
-  await report.getByRole("button", { name: "Reload settings", exact: true }).click();
-  await expect(report.getByLabel("Report title", { exact: true })).toHaveValue("Saved office report");
   await page.getByRole("button", { name: "Application menu", exact: true }).click();
   await page.getByRole("menuitem", { name: "Close project", exact: true }).click();
   await expect(page.getByRole("region", { name: "Start an estimate" })).toBeVisible();
@@ -395,10 +400,9 @@ test("reports preserve unreadable future settings until explicitly replaced", as
   await report.getByRole("button", { name: "Generate preview", exact: true }).click();
   await expect(report.getByRole("button", { name: "Export…", exact: true })).toBeEnabled();
   expect(await readFile(path)).toEqual(original);
+  await expect(report.getByLabel("Report title", { exact: true })).toBeDisabled();
+  await report.getByRole("button", { name: "Replace unreadable settings", exact: true }).click();
   await report.getByLabel("Report title", { exact: true }).fill("Replacement");
-  await report.getByRole("button", { name: "Apply settings", exact: true }).click();
-  await expect(page.getByText("Report settings applied. Save project to keep them.", { exact: true })).toBeVisible();
-  await report.getByRole("button", { name: "Reload settings", exact: true }).click();
   await expect(report.getByRole("alert")).not.toBeVisible();
   await expect(report.getByLabel("Report title", { exact: true })).toHaveValue("Replacement");
   expect(await readFile(path)).toEqual(original);
@@ -426,9 +430,12 @@ test("report typography uses installed fonts, persists and invalidates previews"
   expect(current.params.specification).toMatchObject({ font_family: selected, font_scale: 1.25 });
   await typography.getByLabel("Font scale (%)", { exact: true }).fill("110");
   await expect(report.getByRole("button", { name: "Export…", exact: true })).toBeDisabled();
-  await report.getByRole("button", { name: "Apply settings", exact: true }).click();
-  await expect(page.getByText("Report settings applied. Save project to keep them.", { exact: true })).toBeVisible();
-  await report.getByRole("button", { name: "Reload settings", exact: true }).click();
+  await expect
+    .poll(async () => {
+      const { result } = await call("state");
+      return (await call("report.settings", { revision: result.revision })).result?.specification?.font_scale;
+    })
+    .toBe(1.1);
   await expect(font).toHaveValue(selected);
   await expect(typography.getByLabel("Font scale (%)", { exact: true })).toHaveValue("110");
   const schedule = report
@@ -508,7 +515,7 @@ test("reports edit templated pages, repeat signoffs, group items and reorder by 
   await page.screenshot({ path: "test-results/report-composition-pages.png", animations: "disabled" });
 });
 
-test("program estimate defaults populate project fields and the report", async ({ page }) => {
+test("program estimate defaults seed Reports and Project settings links to the report", async ({ page }) => {
   await openReport(page);
   await page.getByRole("button", { name: "Application menu", exact: true }).click();
   await page.getByRole("menuitem", { name: "Program settings…", exact: true }).click();
@@ -555,17 +562,10 @@ test("program estimate defaults populate project fields and the report", async (
   await page.getByRole("button", { name: "Application menu", exact: true }).click();
   await page.getByRole("menuitem", { name: "Project settings…", exact: true }).click();
   const project = page.getByRole("dialog", { name: "Project settings", exact: true });
-  await project.getByRole("tab", { name: "Report", exact: true }).click();
-  await expect(project.getByLabel("Project Organization", { exact: true })).toHaveValue("Default office");
-  await expect(project.getByLabel("Project Office", { exact: true })).toHaveValue("Engineering Division\nNorth Office");
-  await expect(project.getByRole("img", { name: "Selected report logo" })).toBeVisible();
-  await project.getByLabel("Project Organization", { exact: true }).fill("Override");
-  await project.getByRole("button", { name: "Use program default for organization", exact: true }).click();
-  await expect(project.getByLabel("Project Organization", { exact: true })).toHaveValue("Default office");
-  await project.getByRole("button", { name: "Apply settings", exact: true }).click();
+  await expect(project.getByRole("tab", { name: "Report", exact: true })).toHaveCount(0);
+  await project.getByRole("button", { name: "Open Reports", exact: true }).click();
   await expect(project).not.toBeVisible();
   const report = page.getByRole("region", { name: "Report workspace" });
-  await report.getByRole("button", { name: "Reload settings", exact: true }).click();
   await expect(report.getByLabel("Organization", { exact: true })).toHaveValue("Default office");
   const signoff = report
     .locator(".report-sections > li")
@@ -753,9 +753,7 @@ test("measurements truncate captions and add item gaps only on continuous pages"
   await page.screenshot({ path: "test-results/measurement-item-pages.png" });
 });
 
-test("settings space heading fields and notes actions and reports combine full-width settings actions", async ({
-  page,
-}) => {
+test("project notes and report section controls remain spaced and accessible", async ({ page }) => {
   const report = await openReport(page);
   await page.getByRole("button", { name: "Application menu", exact: true }).click();
   await page.getByRole("menuitem", { name: "Project settings…", exact: true }).click();
@@ -764,52 +762,17 @@ test("settings space heading fields and notes actions and reports combine full-w
   const prefixes = await project.locator(".field-pair").boundingBox();
   expect(notes!.y - prefixes!.y - prefixes!.height).toBeGreaterThanOrEqual(12);
   await page.screenshot({ path: "test-results/project-settings-general-spacing.png" });
-  await project.getByRole("tab", { name: "Report", exact: true }).click();
-  await project.getByText("Default block headings", { exact: true }).click();
-  const gap = await project
-    .locator(".default-group-body")
-    .first()
-    .evaluate((element) => {
-      const labels = Array.from(element.querySelectorAll("label"));
-      return labels
-        .slice(1)
-        .every(
-          (label, index) => label.getBoundingClientRect().top - labels[index]!.getBoundingClientRect().bottom >= 10,
-        );
-    });
-  expect(gap).toBe(true);
-  for (const button of await project.locator(".restore-default").all())
-    await expect(button).toHaveClass(/button secondary/);
-  await project.getByText("Default notes pages", { exact: true }).click();
-  const actions = project.locator(".notes-pages .editor-page-actions");
-  await expect(actions.getByRole("button", { name: "Add notes page" }).locator("svg")).toHaveCount(1);
-  await expect(actions.getByRole("button", { name: "Remove current page" }).locator("svg")).toHaveCount(1);
-  const sizes = await actions
-    .getByRole("button")
-    .evaluateAll((buttons) =>
-      buttons.map((button) => ({ y: button.getBoundingClientRect().y, width: button.getBoundingClientRect().width })),
-    );
-  expect(Math.abs(sizes[0]!.y - sizes[1]!.y)).toBeLessThan(1);
-  expect(Math.abs(sizes[0]!.width - sizes[1]!.width)).toBeLessThan(1);
-  await actions.scrollIntoViewIfNeeded();
-  await page.screenshot({ path: "test-results/project-settings-notes-spacing.png" });
-  await project.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(project.getByRole("tab", { name: "Report", exact: true })).toHaveCount(0);
+  await project.getByRole("button", { name: "Open Reports", exact: true }).click();
   const add = report.getByRole("button", { name: "Add section", exact: true });
   await add.scrollIntoViewIfNeeded();
   expect(await add.innerText()).toBe("");
   const dropdown = await report.getByRole("combobox", { name: "Add page or section", exact: true }).boundingBox();
   const addBox = await add.boundingBox();
   expect(addBox!.x).toBeGreaterThan(dropdown!.x + dropdown!.width);
-  const group = report.getByRole("group", { name: "Report settings actions", exact: true });
-  const groupBox = await group.boundingBox();
-  const boxes = await group
-    .getByRole("button")
-    .evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().width));
-  expect(Math.abs(boxes[0]! - boxes[1]!)).toBeLessThan(1);
-  expect(Math.abs(boxes[0]! + boxes[1]! - groupBox!.width)).toBeLessThan(2);
-  await page.screenshot({ path: "test-results/report-settings-actions.png" });
+  await expect(report.getByRole("button", { name: "Apply settings", exact: true })).toHaveCount(0);
+  await expect(report.getByRole("button", { name: "Reload settings", exact: true })).toHaveCount(0);
 });
-
 test("editable history notes and custom facing templates preview, persist and reject active markup", async ({
   page,
 }) => {
@@ -845,22 +808,17 @@ test("editable history notes and custom facing templates preview, persist and re
   await expect(preview.locator("#narrative ol ol li")).toHaveText("Lighting provision");
   await expect(preview.locator("#narrative table")).toHaveCount(3);
   await expect(preview.locator("#schedule > h1")).not.toHaveCSS("color", "rgb(0, 0, 128)");
-  await report.getByRole("button", { name: "Apply settings", exact: true }).click();
-  await expect(page.getByText("Report settings applied. Save project to keep them.", { exact: true })).toBeVisible();
   await report.locator("summary").filter({ hasText: "Report details" }).click();
   const custom = await facing.inputValue();
-  await facing.fill("changed locally");
-  await report.getByRole("button", { name: "Reload settings", exact: true }).click();
-  await expect(facing).toHaveValue(custom);
-  await section.locator("summary").click();
-  await expect(notes).toHaveValue(/Electrical services/);
-  await report.locator("summary").filter({ hasText: "Report details" }).click();
   await facing.fill('<p onclick="alert(1)">Invalid</p>');
-  await generate.click();
   await expect(report.getByRole("alert")).toContainText("Unsupported template HTML attribute");
-  await facing.fill(custom);
-  await generate.click();
+  const { result } = await call("state");
+  const settings = await call("report.settings", { revision: result.revision });
+  expect(settings.result.specification.facing_template).toBe(custom);
+  await report.getByRole("button", { name: "Discard pending edits", exact: true }).click();
+  await expect(facing).toHaveValue(custom);
   await expect(report.getByRole("alert")).toHaveCount(0);
+  await generate.click();
   await expect(report.getByRole("button", { name: "Export…", exact: true })).toBeEnabled();
   await preview.locator("#narrative h2").scrollIntoViewIfNeeded();
   await page.screenshot({ path: "test-results/report-history-custom-light.png" });

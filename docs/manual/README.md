@@ -217,10 +217,10 @@ Use **Add page or section** below the list to add
 another section.
 
 **Estimate defaults** in Program settings sets the office, logo, report title,
-section headings, notes and signature blocks for future estimates. Set a
-particular estimate's issue date in **Project settings → Report** or in the
-report itself. The Report tab also lets you restore program defaults. Reports
-loads project values when it has no saved definition.
+section headings, notes and signature blocks for new reports. Edit the issue
+date and the rest of the report in **Reports**. Project settings includes an
+**Open Reports** shortcut. If an older project has report defaults of its own,
+Reports uses them when there is no saved report.
 
 Notes and signature blocks have up to six numbered tabs each. You can add a tab
 or remove the selected tab after the first. Notes and the text before signature
@@ -266,11 +266,12 @@ working while the report exports. Progress and export errors appear in Reports.
 
 Project data or composition edits make the preview out of date. Generate it
 again before exporting. Apply or discard pending analysis and measurement drafts
-before generating reports. Use **Apply settings** to accept the
-definition into the working project, then **Save project** to keep it in the
-file. You can undo Apply. **Reload settings** replaces local composition
-with the accepted definition or project defaults. The full-project workbook
-export is also available from the Schedule or Resources ribbon.
+before generating reports. Valid report edits update the working project
+after a short pause. Use project Undo or Redo to review earlier changes and
+**Save project** to keep the report in the file. Correct invalid inputs or
+choose **Discard pending edits** to restore the last accepted settings. The
+full-project workbook export is also available from the Schedule or Resources
+ribbon.
 
 ## 9. Save, tabs and recovery
 
@@ -292,7 +293,7 @@ replace an existing file after you confirm it in the Flatpak file chooser.
 ## 10. Settings
 
 - **Program settings** (application menu) controls number and currency formatting, live search, the MCP server and whether Enter opens the cell below. It also controls appearance, default analysis rows and the settings for **Modify & Add**.
-- **Project settings** groups the project name, code prefixes and database notes under **General**. Estimate fields and defaults are under **Report**.
+- **Project settings** holds the project name, code prefixes and database notes. **Open Reports** opens the report editor.
 
 ## 11. Use an AI assistant (MCP)
 

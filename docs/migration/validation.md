@@ -3090,3 +3090,38 @@ items; the earlier successful test results do not imply owner acceptance.
 Only review documentation changed during commit preparation. Documentation links,
 changed-file quality and diff whitespace checks were rerun; app suites were not
 repeated, and no development/test server was started.
+
+
+## Report settings consolidation (2026-11-30)
+
+Reports is the editor for the saved report definition. Project settings opens
+Reports from a shortcut, and new projects seed the first edited definition from
+program defaults. Existing saved definitions take priority. Projects with no
+saved definition can still seed one from readable legacy estimate fields.
+Validated edits use project undo and the working copy. Save publishes the file.
+
+Local evidence:
+
+- The full Python suite ran 318 tests successfully with two skips after setting
+  `GIT_CONFIG_COUNT=0` for the test process. The first run inherited Git config
+  overrides that caused a Git subprocess in `test_check_quality` to fail. The
+  report cases cover legacy fallback, frozen saved values, explicit replacement
+  of unreadable definitions, invalid template rollback and undo/save/reopen.
+- Frontend type checking and the production build passed. Vite retained its
+  large-chunk warning. The pinned Node dependency install ran in a temporary
+  directory after an existing development server locked the workspace esbuild
+  executable. Installed dependencies were restored from that staging directory.
+- The first report-only Chromium run passed 18 of 19 cases. The stale-preview
+  test used an ambiguous status locator after the edit status was added. The
+  assertion now targets the preview status specifically.
+- The full Chromium run on port 1426 passed 132 cases, including all 19 report
+  cases, with one optional performance skip and two failures. The project-folder
+  save case hit the documented backend stdin teardown race and passed on retry.
+  The new-project settings case exposed the opening dialog moving focus out of
+  Database notes. Project settings now focuses without the delayed entrance
+  transition and waits for loaded values before enabling the fields. That case
+  passed three consecutive reruns. The report shortcut and project notes layout
+  tests passed again after the dialog fix.
+- A focused Chromium run also verified that navigating between Schedule and
+  Reports after returning to a project tab retains the preview.
+- Changed-file quality, documentation links and diff whitespace checks passed.
