@@ -186,7 +186,6 @@ test("reports include analyses, resources and usage with shared engine values", 
   const preview = page.frameLocator('iframe[title="Report preview"]');
   await expect(preview.locator("section > h1")).toHaveText([
     "Abstract of estimate",
-    "Signoff",
     "Schedule",
     "Analyses of rates",
     "Resources",
@@ -482,6 +481,12 @@ test("reports edit templated pages, repeat signoffs, group items and reorder by 
   await report.getByLabel("Organization", { exact: true }).fill("Office reference");
   await report.getByRole("button", { name: "Include narrative", exact: true }).click();
   await item("narrative").locator("summary").click();
+  await expect(report.getByRole("button", { name: "Include notes signoff", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(item("narrative").getByLabel("narrative show section title")).toBeChecked();
+  await item("narrative").getByLabel("narrative show section title").uncheck();
   await report
     .getByLabel("Notes text", { exact: true })
     .fill("Office: {{ organization | upper }}\nTotal: {{ estimate_total }}");
@@ -499,6 +504,8 @@ test("reports edit templated pages, repeat signoffs, group items and reorder by 
   await item("schedule").locator("summary").click();
   await item("schedule").getByLabel("schedule show name of work", { exact: true }).check();
   await item("signoff").locator("summary").click();
+  await expect(item("signoff").getByLabel("signoff show section title", { exact: true })).not.toBeChecked();
+  await expect(item("signoff").getByLabel("signoff show name of work", { exact: true })).not.toBeChecked();
   await expect(item("signoff").getByLabel("signoff page orientation", { exact: true })).toBeDisabled();
   await item("signoff").getByLabel("Signoff signature block 1 caption", { exact: true }).fill("Designed by");
   await item("signoff").getByLabel("Signoff signature block 1 text", { exact: true }).fill("Engineer\nDepartment");
@@ -508,6 +515,7 @@ test("reports edit templated pages, repeat signoffs, group items and reorder by 
   await extra.locator("summary").click();
   await extra.getByLabel("signoff title", { exact: true }).fill("Approval page");
   await extra.getByLabel("Start signoff on a separate page").check();
+  await extra.getByLabel("signoff show section title", { exact: true }).check();
   await expect(extra.getByLabel("signoff page orientation", { exact: true })).toBeEnabled();
   const notes = item("narrative");
   const abstract = item("abstract");
@@ -516,12 +524,13 @@ test("reports edit templated pages, repeat signoffs, group items and reorder by 
     targetPosition: { x: 20, y: abstractBounds!.height - 2 },
   });
   await expect(
-    report.locator(".report-sections > li").first().getByRole("button", { name: "Include abstract", exact: true }),
+    report.locator(".report-sections > li").nth(1).getByRole("button", { name: "Include abstract", exact: true }),
   ).toBeVisible();
   await report.getByRole("button", { name: "Generate preview", exact: true }).click();
   const preview = page.frameLocator('iframe[title="Report preview"]');
   await expect(preview.locator("#narrative")).toContainText("OFFICE REFERENCE");
   await expect(preview.locator("#narrative .note-page")).toHaveCount(2);
+  await expect(preview.locator("#narrative > h1, #signoff > h1, #notes-signoff > h1")).toHaveCount(0);
   await expect(preview.locator("#signoff")).toHaveClass("section inline");
   await expect(preview.locator("#signoff")).toContainText("Designed by");
   await expect(preview.locator('.toc a[href="#measurements:measurement:0"]')).toContainText("Measured foundation");
@@ -675,10 +684,10 @@ test("mouse reorders report sections and columns, and keyboard focus survives re
   const schedule = section("schedule");
   const scheduleGrip = schedule.getByRole("button", { name: "Reorder schedule", exact: true });
   await dragBefore(scheduleGrip, abstract);
-  await expect(report.locator(".report-sections > li").nth(1)).toContainText("Schedule");
+  await expect(report.locator('[data-reorder-key="schedule"] + [data-reorder-key="abstract"]')).toBeVisible();
   await expect(scheduleGrip).toBeFocused();
   await page.keyboard.press("Alt+ArrowDown");
-  await expect(report.locator(".report-sections > li").nth(2)).toContainText("Schedule");
+  await expect(report.locator('[data-reorder-key="abstract"] + [data-reorder-key="schedule"]')).toBeVisible();
   await expect(scheduleGrip).toBeFocused();
 
   await schedule.locator("summary").click();

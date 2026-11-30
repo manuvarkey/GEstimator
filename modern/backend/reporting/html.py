@@ -147,7 +147,9 @@ def render_html(document: ReportDocument, numbers: NumberFormat = NumberFormat()
             css = "section inline"
         item_pages = "separate" if section.each_item_page else "continuous"
         layout = f' data-item-pages="{item_pages}"' if section.kind in ("analyses", "measurements") else ""
-        output.append(f'<section{layout} class="{css}" id="{section.id}"><h1>{_text(section.title)}</h1>')
+        output.append(f'<section{layout} class="{css}" id="{section.id}">')
+        if section.show_title:
+            output.append(f"<h1>{_text(section.title)}</h1>")
         if section.show_name_of_work:
             output.append(f'<p class="work-name">Name of work: {_text(document.project)}</p>')
         output.append(_section_body(document, section, numbers))
@@ -251,7 +253,7 @@ def _analysis_description(row, numbers):
 
 def _estimate_breakdown(document, numbers):
     """Render the schedule base and each accepted operation before the estimate total."""
-    output = [f"<p>Schedule subtotal: {_text(numbers.format(document.estimate_subtotal))}</p>"]
+    output = [f'<p class="total">Schedule subtotal: {_text(numbers.format(document.estimate_subtotal))}</p>']
     output.append(
         '<table aria-label="Estimate adjustments"><thead><tr>'
         "<th>Adjustment</th><th>Operation</th><th>Value</th><th>Amount</th>"

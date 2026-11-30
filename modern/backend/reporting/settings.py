@@ -43,7 +43,14 @@ def _decode(raw):
         raise ValueError("Invalid report settings text")
     if len(raw.encode("utf-8")) > MAX_BYTES:
         raise ValueError("Report settings exceed the 1 MB limit")
-    return _encode(ReportSpec.parse(json.loads(raw)))
+    value = json.loads(raw)
+    sections = value.get("sections") if isinstance(value, dict) else None
+    if isinstance(sections, list):
+        # Older saved signoffs always printed their heading.
+        for section in sections:
+            if isinstance(section, dict) and section.get("kind") == "signoff":
+                section.setdefault("show_title", True)
+    return _encode(ReportSpec.parse(value))
 
 
 def read(service, params):

@@ -130,6 +130,7 @@ class ReportDocuments(unittest.TestCase):
         document = build_document(service.db, service.revision, ReportSpec.parse({}))
         rendered = render_html(document)
         self.assertIn("&lt;Tax&gt;", rendered)
+        self.assertIn('<p class="total">Schedule subtotal: 14.28</p>', rendered)
         self.assertIn("Estimate total: 36.00", rendered)
         output = Path(self.temp.name) / "adjustments.xlsx"
         write_workbook(document, output)

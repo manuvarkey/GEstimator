@@ -55,6 +55,7 @@ export interface ReportSection {
   new_page?: boolean;
   each_item_page?: boolean;
   show_name_of_work?: boolean;
+  show_title?: boolean;
   signoff_blocks?: SignoffBlock[];
   signoff_intro?: string;
   description_lines?: number;

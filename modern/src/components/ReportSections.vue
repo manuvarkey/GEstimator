@@ -31,6 +31,17 @@ const defaultByKind = computed(() => new Map(props.defaultSections.map((section)
 function label(kind: string) {
   return kind.replaceAll("_", " ");
 }
+function actionLabel(section: ReportSection) {
+  return section.id === "notes-signoff" ? "notes signoff" : label(section.kind);
+}
+function toggleSection(section: ReportSection) {
+  const next = !section.enabled;
+  // The supplied Notes signoff follows Notes while the default pair is together.
+  const following = sections.value[sections.value.indexOf(section) + 1];
+  if (section.id === "narrative" && following?.id === "notes-signoff" && following.enabled === section.enabled)
+    following.enabled = next;
+  section.enabled = next;
+}
 function structuredSignoff() {
   const blocks = defaultByKind.value.get("signoff")?.signoff_blocks ?? props.signoffDefaults;
   return blocks.length ? blocks.map((block) => ({ ...block })) : [{ caption: "Signature", body: "" }];
@@ -48,7 +59,8 @@ function add() {
       enabled: true,
       new_page: kind !== "signoff",
       each_item_page: kind === "analyses",
-      show_name_of_work: kind !== "measurements",
+      show_name_of_work: kind !== "measurements" && kind !== "signoff",
+      show_title: kind !== "signoff",
       ...(kind === "narrative" ? { body: "", body_format: "html" } : {}),
       ...(kind === "signoff"
         ? { signoff_blocks: structuredSignoff(), signoff_intro: defaults?.signoff_intro ?? "" }
@@ -91,10 +103,10 @@ function remove(section: ReportSection) {
             <button
               type="button"
               class="section-badge"
-              :aria-label="`Include ${label(section.kind)}`"
+              :aria-label="`Include ${actionLabel(section)}`"
               :aria-pressed="section.enabled"
               :disabled="locked"
-              @click.stop.prevent="section.enabled = !section.enabled"
+              @click.stop.prevent="toggleSection(section)"
             >
               {{ index + 1 }}
             </button>
@@ -102,7 +114,7 @@ function remove(section: ReportSection) {
               type="button"
               class="icon-button drag-handle"
               :disabled="locked"
-              :aria-label="`Reorder ${label(section.kind)}`"
+              :aria-label="`Reorder ${actionLabel(section)}`"
               title="Drag to reorder; Alt+Up/Down to move"
               data-report-reorder
               @pointerdown.stop="reorder.start($event, section.id)"
@@ -130,6 +142,14 @@ function remove(section: ReportSection) {
                 :aria-label="`${label(section.kind)} title`"
                 maxlength="10000"
             /></label>
+            <label v-if="section.kind === 'narrative' || section.kind === 'signoff'">
+              <input
+                type="checkbox"
+                :aria-label="`${actionLabel(section)} show section title`"
+                :checked="section.show_title ?? section.kind !== 'signoff'"
+                @change="section.show_title = ($event.target as HTMLInputElement).checked"
+              />Show section title
+            </label>
             <ReportNotesEditor
               v-if="section.kind === 'narrative' && openedNotes.has(section.id)"
               :disabled="locked"

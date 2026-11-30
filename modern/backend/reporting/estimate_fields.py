@@ -112,6 +112,7 @@ def default_specification(db, fallback=None):
     values = project_values(db, fallback)
     order = (
         "narrative",
+        "notes-signoff",
         "abstract",
         "signoff",
         "schedule",
@@ -122,19 +123,22 @@ def default_specification(db, fallback=None):
         "measurements",
     )
     sections = []
-    for kind in order:
+    has_notes = bool(values["notes"].strip())
+    for identity in order:
+        kind = "signoff" if identity == "notes-signoff" else identity
         section = dict(
-            id=kind,
+            id=identity,
             kind=kind,
             title=values["headings"][kind],
             enabled=kind in ("abstract", "schedule", "signoff"),
-            show_name_of_work=kind != "measurements",
+            show_name_of_work=kind not in ("measurements", "signoff"),
+            show_title=kind != "signoff",
             each_item_page=kind == "analyses",
         )
         if kind == "narrative":
-            section.update(
-                body=values["notes"], body_format=values["notes_format"], enabled=bool(values["notes"].strip())
-            )
+            section.update(body=values["notes"], body_format=values["notes_format"], enabled=has_notes)
+        if identity == "notes-signoff":
+            section.update(title="Notes signoff", enabled=has_notes)
         if kind == "signoff":
             section.update(
                 new_page=False, signoff_blocks=values["signoff_blocks"], signoff_intro=values["signoff_intro"]

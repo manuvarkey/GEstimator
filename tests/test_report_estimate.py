@@ -16,6 +16,7 @@ from modern.backend.reporting import ReportSpec, build_document
 from modern.backend.reporting.estimate_fields import KEY, default_specification, validate
 from modern.backend.reporting.html import render_html
 from modern.backend.reporting.narrative import render
+from modern.backend.reporting.settings import KEY as REPORT_KEY
 from modern.backend.reporting.workbook import write_workbook
 from modern.backend.service import Service
 
@@ -71,9 +72,10 @@ class EstimateReports(unittest.TestCase):
         self.assertNotIn(KEY, self.db.get_project_settings())
         spec = read("Office")["defaults"]
         self.assertEqual(
-            [item["kind"] for item in spec["sections"]][:4], ["narrative", "abstract", "signoff", "schedule"]
+            [item["id"] for item in spec["sections"]][:5],
+            ["narrative", "notes-signoff", "abstract", "signoff", "schedule"],
         )
-        self.assertFalse(spec["sections"][2]["new_page"])
+        self.assertFalse(spec["sections"][3]["new_page"])
         self.assertEqual(spec["organization"], "Office")
         self.assertEqual(read("Other office")["defaults"]["organization"], "Other office")
         settings = self.db.get_project_settings()
@@ -84,7 +86,7 @@ class EstimateReports(unittest.TestCase):
         legacy = read("Other office")["defaults"]
         self.assertEqual(legacy["organization"], "Legacy office")
         self.assertEqual(legacy["issue_date"], "Issued for tender")
-        self.assertEqual(legacy["sections"][2]["signoff_blocks"], self.defaults["signoff_blocks"])
+        self.assertEqual(legacy["sections"][3]["signoff_blocks"], self.defaults["signoff_blocks"])
         self.service.call(
             "report.settings.apply",
             dict(revision=self.service.revision, specification={**legacy, "organization": "Edited office"}),
@@ -94,6 +96,46 @@ class EstimateReports(unittest.TestCase):
         self.service.call("project.open", dict(path=path))
         self.assertEqual(read("New defaults")["specification"]["organization"], "Edited office")
         self.assertEqual(self.service.db.get_project_settings()[KEY], settings[KEY])
+
+    def test_notes_and_signoff_heading_visibility_in_html_and_workbook(self):
+        defaults = default_specification(
+            self.db, {**self.defaults, "notes": "<p>Scope of work</p>", "notes_format": "html"}
+        )
+        notes, notes_signoff, abstract, signoff, *_ = defaults["sections"]
+        self.assertTrue(notes["show_title"])
+        for section in (notes_signoff, signoff):
+            self.assertTrue(section["enabled"])
+            self.assertFalse(section["show_title"])
+            self.assertFalse(section["show_name_of_work"])
+            self.assertFalse(section["new_page"])
+        notes.update(show_title=False, show_name_of_work=False)
+        notes_signoff["show_name_of_work"] = True
+        signoff["show_title"] = True
+        document = build_document(self.db, self.service.revision, ReportSpec.parse(defaults))
+        html = render_html(document)
+        self.assertIn('href="#narrative">Notes</a>', html)
+        self.assertIn('id="narrative"><div', html)
+        self.assertIn('id="notes-signoff"><p class="work-name">Name of work: Test work', html)
+        self.assertIn('id="signoff"><h1>Signoff</h1>', html)
+        path = Path(self.temp.name) / "heading-visibility.xlsx"
+        write_workbook(document, path)
+        with closing(load_workbook(path)) as workbook:
+            sheet = workbook["Notes"]
+            values = [str(cell.value) for cell in sheet["A"]]
+            self.assertEqual(values[0], "Scope of work")
+            self.assertIn("Test work", values)
+            self.assertNotIn("Notes signoff", values)
+            self.assertIn("Engineer", values)
+            self.assertIn("Signoff", [cell.value for cell in workbook["Abstract of estimate"]["A"]])
+            self.assertEqual(workbook["Contents"]["A2"].hyperlink.target, "#'Notes'!A1")
+
+        # Saved definitions from before heading controls retain their printed headings.
+        settings = self.db.get_project_settings()
+        settings[REPORT_KEY] = json.dumps(dict(sections=[dict(id="old", kind="signoff", show_name_of_work=True)]))
+        self.db.set_project_settings(settings)
+        saved = self.service.call("report.settings", dict(revision=self.service.revision))
+        self.assertTrue(saved["specification"]["sections"][0]["show_title"])
+        self.assertTrue(saved["specification"]["sections"][0]["show_name_of_work"])
 
     def test_logo_and_office_are_saved_and_signoff_remains_escaped(self):
         def image(source):
@@ -115,7 +157,7 @@ class EstimateReports(unittest.TestCase):
         defaults = default_specification(self.service.db)
         self.assertEqual(defaults["logo"], logo)
         self.assertEqual(defaults["issue_date"], "Issued for tender")
-        self.assertEqual(defaults["sections"][2]["title"], "Approval")
+        self.assertEqual(defaults["sections"][3]["title"], "Approval")
         html = render_html(build_document(self.service.db, self.service.revision, ReportSpec.parse(defaults)))
         self.assertIn(f'src="{logo}"', html)
         self.assertIn('class="cover-office">&lt;Office&gt;\nDivision', html)

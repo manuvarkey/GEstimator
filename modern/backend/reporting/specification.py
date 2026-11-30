@@ -58,6 +58,7 @@ class Section:
     description_words: int = 0
     body_format: str = "plain"
     show_item_descriptions: bool = True
+    show_title: bool = True
 
     @classmethod
     def parse(cls, value):
@@ -75,6 +76,7 @@ class Section:
                 "new_page",
                 "each_item_page",
                 "show_name_of_work",
+                "show_title",
                 "signoff_blocks",
                 "signoff_intro",
                 "description_lines",
@@ -111,7 +113,7 @@ class Section:
         options = [
             value.get("new_page", kind != "signoff"),
             value.get("each_item_page", kind == "analyses"),
-            value.get("show_name_of_work", kind != "measurements"),
+            value.get("show_name_of_work", kind not in ("measurements", "signoff")),
         ]
         if any(type(option) is not bool for option in options):
             raise ValueError("Invalid report pagination option")
@@ -138,6 +140,9 @@ class Section:
         show_descriptions = value.get("show_item_descriptions", True)
         if type(show_descriptions) is not bool or (not show_descriptions and kind != "measurements"):
             raise ValueError("Show item descriptions applies to measurement details")
+        show_title = value.get("show_title", kind != "signoff")
+        if type(show_title) is not bool or (not show_title and kind not in ("signoff", "narrative")):
+            raise ValueError("Section titles can be hidden for Notes and Signoff")
         return cls(
             identity,
             kind,
@@ -152,6 +157,7 @@ class Section:
             *limits,
             body_format,
             show_descriptions,
+            show_title,
         )
 
 

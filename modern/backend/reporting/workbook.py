@@ -120,48 +120,55 @@ def write_workbook(document: ReportDocument, destination):
     for index, (section, sheet, inline) in enumerate(destinations, 1):
         # Allocate sanitized names before formulas and contents links are written.
         start = sheet.max_row + 3 if inline else 1
-        _text(sheet, start, 1, section.title).font = Font(bold=True, size=16)
-        if not inline:
-            _text(sheet, 2, 1, document.project if section.show_name_of_work else "")
+        position = start
+        if section.show_title:
+            _text(sheet, position, 1, section.title).font = Font(bold=True, size=16)
+            position += 1
+        work_row = position if section.show_name_of_work else None
+        if work_row is not None:
+            _text(sheet, work_row, 1, document.project)
+            position += 1
         link = _text(contents, index + 1, 1, section.title)
         link.hyperlink = "#" + sheet_ref(sheet, f"A{start}")
         link.style = "Hyperlink"
         if section.kind == "signoff":
             intro = next((item.pages[0] for item in document.narratives if item.id == section.id), "")
             visible_width = links.measurement_input_start - 2 if sheet in links.measurement_sheets else sheet.max_column
-            position = _write_intro(sheet, start + 2, intro, visible_width) if intro else start + 2
+            position = _write_intro(sheet, position, intro, visible_width) if intro else position
             _write_signoff(sheet, section, position, inline, visible_width)
             links.print_widths[sheet] = max(visible_width, len(section.signoff_blocks))
         else:
-            _write_section(document, sheet, section, links)
+            _write_section(document, sheet, section, links, notes_start=position)
         width = links.measurement_input_start - 2 if sheet in links.measurement_sheets else sheet.max_column
         width = max(width, links.print_widths.get(sheet, 0))
-        _heading(sheet, start, section.title, width, size=16, bold=True)
-        if not inline:
-            _heading(sheet, 2, document.project if section.show_name_of_work else "", width)
+        if section.show_title:
+            _heading(sheet, start, section.title, width, size=16, bold=True)
+        if work_row is not None:
+            _heading(sheet, work_row, document.project, width)
         if section.kind in ("narrative", "measurements", "analyses"):
             sheet.freeze_panes = None
         if section.orientation != "auto" and not inline:
             sheet.page_setup.orientation = section.orientation
     links.finish()
     contents.column_dimensions["A"].width = 60
+    untitled = {sheet for section, sheet, inline in destinations if not inline and not section.show_title}
     for sheet in workbook:
         end = sheet.max_column
         if sheet in links.measurement_sheets:
             end = max(links.measurement_input_start - 2, links.print_widths.get(sheet, 0))
             sheet.print_area = f"A1:{get_column_letter(end)}{sheet.max_row}"
-        if sheet is not cover or not spec.facing_template:
+        if sheet not in untitled and (sheet is not cover or not spec.facing_template):
             _heading(sheet, 1, sheet["A1"].value or "", end, size=16, bold=True)
         _presentation(sheet, document)
     workbook.save(destination)
 
 
-def _write_section(document, sheet, section, links):
+def _write_section(document, sheet, section, links, *, notes_start):
     """Fill one section worksheet from immutable presentation values."""
     kind = section.kind
     if kind == "narrative":
         narrative = next(item for item in document.narratives if item.id == section.id)
-        position = 3
+        position = notes_start
         for index, body in enumerate(narrative.pages):
             if index:
                 sheet.row_breaks.append(Break(id=position - 1))

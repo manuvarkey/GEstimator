@@ -3307,3 +3307,18 @@ sections. The focused light and dark theme test and formatting checks passed.
   estimate total of 36.00 in the report Abstract and Schedule worksheets and
   the Schedule workbook export. Installed native WebView testing was outside
   this run.
+
+## Report subtotal and signoff layout (2026-11-30)
+
+- The full Python suite passed all 316 tests. Coverage includes title
+  visibility in HTML and Excel, default signoff order, saved heading
+  compatibility, and right-aligned subtotal markup.
+- Chromium passed 136 workflows with one opt-in performance profile skipped.
+  The original reorder test assumed absolute section positions. Its corrected
+  relative-order assertions passed in a targeted rerun alongside the Notes
+  and Signoff composition workflow.
+- Production Vue build, changed-file formatting and documentation checks
+  passed. Vite retained its chunk-size warning.
+- A locally rendered PDF confirmed right-aligned totals and inline signatures
+  after Notes and after Abstract. Desktop and narrow Chromium report previews
+  were inspected. Installed native WebView testing was outside this run.

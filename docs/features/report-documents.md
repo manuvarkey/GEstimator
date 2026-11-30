@@ -34,8 +34,9 @@ Each section has a unique `id` matching `[A-Za-z][A-Za-z0-9_-]{0,63}`, a support
 boolean `enabled` (default true). Narrative sections accept a `body` with up to six HTML pages.
 A nonempty body requires `body_format: "html"`. Signoff sections accept an optional Jinja2 `signoff_intro`
 of up to 10,000 characters. Instances retain their IDs, order and enabled
-state, including repeated kinds with distinct IDs. Sections also accept the bounded
-column/orientation settings described below. Templates are restricted to the facing page, notes and signoff fields below.
+state, including repeated kinds with distinct IDs. Notes and Signoff accept
+`show_title` to control the printed heading. The title still labels the contents
+entry and any standalone worksheet. Sections also accept the bounded column/orientation settings described below. Templates are restricted to the facing page, notes and signoff fields below.
 Only the validated presentation HTML/CSS subset is accepted in facing templates
 and explicitly formatted notes. Unknown layout fields are rejected. Unsupported fields/versions,
 malformed selections and IDs absent from the current project fail explicitly.
@@ -313,12 +314,17 @@ static shapes, text and local paint references. The validator removes common
 editor metadata and public doctypes and rejects scripts, external references
 and entity declarations.
 
-The initial order is Notes, Abstract, Signoff, Schedule, Analyses, Resources,
-Usage, Measurement abstract, Measurements. Notes is initially included when its
-default text is nonempty. Signoff defaults to continuing after the schedule abstract;
-`new_page: true` gives it its own page/sheet. Inline Excel signatures preserve the
-preceding table's geometry, orientation and repeated rows. Multiple signoff
-sections and one to six independent caption/body blocks per section are supported.
+The initial order is Notes, Notes signoff, Abstract, Signoff, Schedule,
+Analyses, Resources, Usage, Measurement abstract, Measurements. Notes and its
+signoff are initially included when the default notes contain text. The default
+Notes signoff follows the Notes inclusion toggle while the two sections are
+adjacent and have the same inclusion state. Both signoffs continue from the
+preceding section by default. Use **Start signoff on a separate page** to give a
+signoff its own page or worksheet. **Show section title** defaults to on for
+Notes and off for Signoff. **Show name of work** defaults to off for Signoff.
+Existing saved signoff headings remain visible unless switched off. Inline
+Excel signatures preserve the preceding table's geometry, orientation and
+repeated rows. Each signoff supports one to six independent caption/body blocks.
 Signoff introduction text renders using the notes template rules and appears above the blocks.
 
 `each_item_page` applies only to analysis/measurement sections and defaults to
