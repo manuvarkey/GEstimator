@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from "vue";
+import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import { save } from "@tauri-apps/plugin-dialog";
 import AppIcon from "./AppIcon.vue";
 import ReportFacingEditor from "./ReportFacingEditor.vue";
@@ -45,6 +45,22 @@ const locked = computed(() => loading.value || saving.value || generating.value 
 const editingLocked = computed(
   () => loading.value || generating.value || props.externalBusy || (!!warning.value && !replacing.value),
 );
+const composition = ref<HTMLFieldSetElement>();
+let focusedHandle: HTMLElement | undefined;
+watch(editingLocked, async (locked) => {
+  if (locked) {
+    const field = document.activeElement;
+    focusedHandle =
+      field instanceof HTMLElement && field.matches("[data-report-reorder]") && composition.value?.contains(field)
+        ? field
+        : undefined;
+    return;
+  }
+  const handle = focusedHandle;
+  focusedHandle = undefined;
+  await nextTick();
+  if (props.active && document.activeElement === document.body) handle?.focus({ preventScroll: true });
+});
 const stale = computed(
   () =>
     !!preview.value &&
@@ -155,6 +171,7 @@ defineExpose({ exportWorkbook: exportReport, canExport, commit, pending });
         <div class="report-scroll">
           <fieldset
             v-if="specification"
+            ref="composition"
             class="report-composition-fields"
             :disabled="editingLocked"
             aria-label="Report composition"

@@ -3140,3 +3140,28 @@ The Python suite ran 319 tests with two skips, covering italic Excel runs,
 linked description visibility and headerless Markdown alignment. Frontend type
 checking/build, formatting and documentation checks passed. The layout and
 reorder changes were also tested together in Chromium.
+
+
+## Report reordering (2026-11-30)
+
+The existing Chromium mouse-drag cases passed on both `b75838f` and `9dada3b`.
+The autosave commit kept the drag handlers and native file-drop configuration
+and introduced revision-driven settings reloads. A focused reproduction on
+`9dada3b` showed that Undo reloads the report and clears a focused column
+handle. The updated test uses real pointer gestures for both lists, then checks
+that the handle still accepts keyboard reordering after Undo refreshes it.
+The pointer implementation uses capture within each list and scrolls near the
+pane edges.
+
+A Windows WebView2 development shell reproduced the failed section gesture
+with frontend checkouts at `86b0f16`, `b75838f` and `9dada3b`, using the same
+native shell and separate disposable projects. The updated frontend accepted
+a Schedule section drag, an Amount column drag, and Alt+Down immediately after
+Undo in the same shell. This establishes the WebView failure before autosave
+and the separate settings-refresh focus regression. The comparison did not
+isolate which Windows drag event dropped the gesture.
+
+All five focused Chromium cases passed, covering reorder, focus, and the
+measurement and notes changes. The full Chromium run on port 1426 passed 134
+tests with one optional performance skip (two workers, 12.2 minutes). The
+frontend build retained its existing Vite large-chunk warning.

@@ -5,7 +5,7 @@ import { useDragReorder } from "../useDragReorder";
 import AppIcon from "./AppIcon.vue";
 import type { ReportColumnKey, ReportSection, ReportSectionKind } from "../reportTypes";
 
-const props = defineProps<{ kind: ReportSectionKind; inline?: boolean }>();
+const props = defineProps<{ kind: ReportSectionKind; inline?: boolean; locked: boolean }>();
 const columns = defineModel<ReportColumnKey[] | null>("columns", { default: null });
 const orientation = defineModel<ReportSection["orientation"]>("orientation", { default: "auto" });
 type Choice = { key: ReportColumnKey; title: string };
@@ -70,17 +70,11 @@ const selectedColumns = computed({
     columns.value = value;
   },
 });
-const reorder = useDragReorder(selectedColumns, (key) => key);
-function move(key: ReportColumnKey, direction: number) {
-  if (!columns.value) return;
-  const values = [...columns.value];
-  const index = values.indexOf(key);
-  const target = index + direction;
-  if (index < 0 || target < 0 || target >= values.length) return;
-  values.splice(index, 1);
-  values.splice(target, 0, key);
-  columns.value = values;
-}
+const reorder = useDragReorder(
+  selectedColumns,
+  (key) => key,
+  () => props.locked,
+);
 </script>
 
 <template>
@@ -102,13 +96,12 @@ function move(key: ReportColumnKey, direction: number) {
           @change="customize(($event.target as HTMLInputElement).checked)"
         />Customize columns</label
       >
-      <ol v-if="columns !== null" :aria-label="`${label} columns`">
+      <ol v-if="columns !== null" :aria-label="`${label} columns`" data-reorder-list>
         <li
           v-for="choice in ordered"
           :key="choice.key"
           :class="reorder.indicator(choice.key)"
-          @dragover="reorder.over($event, choice.key)"
-          @drop="reorder.drop"
+          :data-reorder-key="choice.key"
         >
           <label
             ><input
@@ -124,12 +117,15 @@ function move(key: ReportColumnKey, direction: number) {
             class="icon-button column-grip"
             :aria-label="'Reorder ' + label + ' ' + choice.title + ' column'"
             title="Drag to reorder; Alt+Up/Down to move"
-            :disabled="!columns.includes(choice.key)"
-            :draggable="columns.includes(choice.key)"
-            @dragstart="reorder.start($event, choice.key)"
-            @dragend="reorder.end"
-            @keydown.alt.up.prevent="move(choice.key, -1)"
-            @keydown.alt.down.prevent="move(choice.key, 1)"
+            :disabled="locked || !columns.includes(choice.key)"
+            data-report-reorder
+            @pointerdown.stop="reorder.start($event, choice.key)"
+            @pointermove="reorder.pointerMove"
+            @pointerup="reorder.drop"
+            @pointercancel="reorder.cancel"
+            @lostpointercapture="reorder.cancel"
+            @keydown.alt.up.prevent="reorder.keyboard($event, choice.key, -1)"
+            @keydown.alt.down.prevent="reorder.keyboard($event, choice.key, 1)"
           >
             <AppIcon name="grip" />
           </button>
@@ -160,6 +156,8 @@ function move(key: ReportColumnKey, direction: number) {
 }
 .column-grip:not(:disabled) {
   cursor: grab;
+  touch-action: none;
+  user-select: none;
 }
 ol {
   list-style: none;

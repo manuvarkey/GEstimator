@@ -1,5 +1,5 @@
 /** Compose and export reports through the real Python backend and native chooser adapter. */
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -275,7 +275,9 @@ test("reports customize column order and page orientation without changing total
   await schedule.getByLabel("Include schedule Remarks column", { exact: true }).check();
   const move = schedule.getByRole("button", { name: "Reorder schedule Amount column", exact: true });
   await move.press("Alt+ArrowUp");
-  await move.dragTo(schedule.getByRole("button", { name: "Reorder schedule Description column", exact: true }));
+  await move.dragTo(schedule.getByRole("button", { name: "Reorder schedule Description column", exact: true }), {
+    targetPosition: { x: 5, y: 1 },
+  });
   await schedule.getByLabel("schedule page orientation", { exact: true }).selectOption("landscape");
   await report.getByRole("button", { name: "Generate preview", exact: true }).click();
   const preview = page.frameLocator('iframe[title="Report preview"]');
@@ -628,41 +630,59 @@ test("report preview contents and measurement links stay inside the report", asy
   await expect(report.getByRole("button", { name: "Export…", exact: true })).toBeEnabled();
 });
 
-test("report insertion markers show the drop edge for sections and columns", async ({ page }) => {
+test("mouse reorders report sections and columns, and keyboard focus survives refresh", async ({ page }) => {
   const report = await openReport(page);
   const section = (kind: string) =>
     report
       .locator(".report-sections > li")
-      .filter({ has: page.getByRole("button", { name: `Include ${kind}`, exact: true }) });
-  const transfer = await page.evaluateHandle(() => new DataTransfer());
+      .filter({ has: page.getByRole("button", { name: "Include " + kind, exact: true }) });
+  async function dragBefore(handle: Locator, target: Locator) {
+    await handle.scrollIntoViewIfNeeded();
+    const [source, destination] = await Promise.all([handle.boundingBox(), target.boundingBox()]);
+    await page.mouse.move(source!.x + source!.width / 2, source!.y + source!.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(destination!.x + destination!.width / 2, destination!.y + 4, { steps: 8 });
+    await expect(target).toHaveClass(/drop-before/);
+    await page.mouse.up();
+    await expect(report.locator(".drop-before,.drop-after")).toHaveCount(0);
+  }
   const abstract = section("abstract");
   const schedule = section("schedule");
-  await schedule
-    .getByRole("button", { name: "Reorder schedule", exact: true })
-    .dispatchEvent("dragstart", { dataTransfer: transfer });
-  const bounds = await abstract.boundingBox();
-  await abstract.dispatchEvent("dragover", { dataTransfer: transfer, clientY: bounds!.y + 1 });
-  await expect(abstract).toHaveClass(/drop-before/);
-  await expect(abstract).toHaveCSS("position", "relative");
-  await abstract.dispatchEvent("drop", { dataTransfer: transfer });
+  const scheduleGrip = schedule.getByRole("button", { name: "Reorder schedule", exact: true });
+  await dragBefore(scheduleGrip, abstract);
   await expect(report.locator(".report-sections > li").nth(1)).toContainText("Schedule");
-  await expect(report.locator(".drop-before,.drop-after")).toHaveCount(0);
+  await expect(scheduleGrip).toBeFocused();
+  await page.keyboard.press("Alt+ArrowDown");
+  await expect(report.locator(".report-sections > li").nth(2)).toContainText("Schedule");
+  await expect(scheduleGrip).toBeFocused();
+
   await schedule.locator("summary").click();
-  await expect(schedule.getByLabel("schedule show name of work", { exact: true })).toBeChecked();
   await schedule.getByLabel("schedule custom columns", { exact: true }).check();
   const columns = schedule.getByRole("list", { name: "schedule columns", exact: true });
-  const first = columns.locator("li").first();
-  const last = columns
-    .locator("li")
-    .filter({ has: page.getByLabel("Reorder schedule Amount column", { exact: true }) });
-  await last.getByRole("button").dispatchEvent("dragstart", { dataTransfer: transfer });
-  const columnBounds = await first.boundingBox();
-  await first.dispatchEvent("dragover", { dataTransfer: transfer, clientY: columnBounds!.y + 1 });
-  await expect(first).toHaveClass(/drop-before/);
-  await first.dispatchEvent("drop", { dataTransfer: transfer });
+  const amountGrip = columns.getByLabel("Reorder schedule Amount column", { exact: true });
+  await dragBefore(amountGrip, columns.locator("li").first());
   await expect(columns.locator("li").first()).toContainText("Amount");
-  await section("analyses").locator("summary").click();
-  await expect(section("analyses").getByLabel("analyses separate item pages", { exact: true })).toBeChecked();
+  const undo = page.locator(".titlebar").getByRole("button", { name: "Undo", exact: true });
+  async function acceptedAmountPosition() {
+    const { result } = await call("state");
+    const settings = await call("report.settings", { revision: result.revision });
+    return settings.result?.specification?.sections
+      .find((value: { kind: string }) => value.kind === "schedule")
+      ?.columns?.indexOf("amount");
+  }
+  await expect.poll(acceptedAmountPosition).toBe(0);
+  await expect(undo).toBeEnabled();
+  await expect(amountGrip).toBeFocused();
+  await page.keyboard.press("Alt+ArrowDown");
+  await expect(columns.locator("li").nth(1)).toContainText("Amount");
+  await expect(amountGrip).toBeFocused();
+  await expect.poll(acceptedAmountPosition).toBe(1);
+  await expect(undo).toBeEnabled();
+  await page.keyboard.press("Control+z");
+  await expect(columns.locator("li").first()).toContainText("Amount");
+  await expect(amountGrip).toBeFocused();
+  await page.keyboard.press("Alt+ArrowDown");
+  await expect(columns.locator("li").nth(1)).toContainText("Amount");
 });
 
 test("clicking the active table returns from another ribbon to its own tools", async ({ page }) => {
@@ -739,6 +759,10 @@ test("measurements truncate captions and add item gaps only on continuous pages"
   await expect(items.first().locator(".item-heading")).toContainText("Measured …");
   const descriptions = items.first().locator(".measurement-description");
   await expect(descriptions).toHaveText(["P — Parent …", "A — Foundation"]);
+  const showDescriptions = section.getByLabel("Show item descriptions", { exact: true });
+  await expect(showDescriptions).toBeChecked();
+  await expect(items.first().locator("thead th em")).toHaveText("Foundation quantity");
+  await expect(items.first().locator("thead th").last()).toContainText("Total");
   const fontSizes = await descriptions.evaluateAll((elements) =>
     elements.map((element) => getComputedStyle(element).fontSize),
   );
@@ -747,9 +771,13 @@ test("measurements truncate captions and add item gaps only on continuous pages"
   await expect(items.nth(1).locator(".item-heading")).toContainText("1.2.");
   await expect(items.nth(1)).toHaveCSS("margin-top", "45.3543px");
   await section.getByLabel("measurements separate item pages", { exact: true }).check();
+  await showDescriptions.uncheck();
   await report.getByRole("button", { name: "Generate preview", exact: true }).click();
   await expect(preview.locator("#measurements")).toHaveAttribute("data-item-pages", "separate");
   await expect(items.nth(1)).toHaveCSS("margin-top", "0px");
+  await expect(descriptions).toHaveCount(0);
+  await expect(items.first().locator(".item-heading")).toContainText("Measured …");
+  await expect(items.first().locator("thead th em")).toHaveText("Foundation quantity");
   await expect(preview.locator("#measurements > .work-name")).toHaveCount(0);
   await page.screenshot({ path: "test-results/measurement-item-pages.png" });
 });
@@ -759,10 +787,6 @@ test("project notes and report section controls remain spaced and accessible", a
   await page.getByRole("button", { name: "Application menu", exact: true }).click();
   await page.getByRole("menuitem", { name: "Project settings…", exact: true }).click();
   const project = page.getByRole("dialog", { name: "Project settings", exact: true });
-  const showDescriptions = section.getByLabel("Show item descriptions", { exact: true });
-  await expect(showDescriptions).toBeChecked();
-  await expect(items.first().locator("thead th em")).toHaveText("Foundation quantity");
-  await expect(items.first().locator("thead th").last()).toContainText("Total");
   const notes = await project.locator(".notes-heading").boundingBox();
   const prefixes = await project.locator(".field-pair").boundingBox();
   expect(notes!.y - prefixes!.y - prefixes!.height).toBeGreaterThanOrEqual(12);
@@ -771,13 +795,9 @@ test("project notes and report section controls remain spaced and accessible", a
   await project.getByRole("button", { name: "Open Reports", exact: true }).click();
   const add = report.getByRole("button", { name: "Add section", exact: true });
   await add.scrollIntoViewIfNeeded();
-  await showDescriptions.uncheck();
   expect(await add.innerText()).toBe("");
   const dropdown = await report.getByRole("combobox", { name: "Add page or section", exact: true }).boundingBox();
   const addBox = await add.boundingBox();
-  await expect(descriptions).toHaveCount(0);
-  await expect(items.first().locator(".item-heading")).toContainText("Measured …");
-  await expect(items.first().locator("thead th em")).toHaveText("Foundation quantity");
   expect(addBox!.x).toBeGreaterThan(dropdown!.x + dropdown!.width);
   await expect(report.getByRole("button", { name: "Apply settings", exact: true })).toHaveCount(0);
   await expect(report.getByRole("button", { name: "Reload settings", exact: true })).toHaveCount(0);
@@ -809,6 +829,10 @@ test("editable history notes and custom facing templates preview, persist and re
   await notes.fill(
     (await notes.inputValue()).replace("Work group", "Electrical services").replace("Provision", "Lighting provision"),
   );
+  await notes.press("End");
+  await notes.press("Control+End");
+  await section.getByRole("button", { name: "Table without headers", exact: true }).click();
+  await expect(notes).toHaveValue(/\| --- \| --- \|\n\| Label \|/);
   const generate = report.getByRole("button", { name: "Generate preview", exact: true });
   await generate.click();
   const preview = page.frameLocator('iframe[title="Report preview"]');
@@ -830,10 +854,6 @@ test("editable history notes and custom facing templates preview, persist and re
   await expect(report.getByRole("alert")).toHaveCount(0);
   await generate.click();
   await expect(report.getByRole("button", { name: "Export…", exact: true })).toBeEnabled();
-  await notes.press("End");
-  await notes.press("Control+End");
-  await section.getByRole("button", { name: "Table without headers", exact: true }).click();
-  await expect(notes).toHaveValue(/\| --- \| --- \|\n\| Label \|/);
   await preview.locator("#narrative h2").scrollIntoViewIfNeeded();
   await page.screenshot({ path: "test-results/report-history-custom-light.png" });
   await page.getByRole("button", { name: "Switch to dark theme" }).click();

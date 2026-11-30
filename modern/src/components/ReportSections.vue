@@ -30,13 +30,6 @@ const defaultByKind = computed(() => new Map(props.defaultSections.map((section)
 function label(kind: string) {
   return kind.replaceAll("_", " ");
 }
-function move(index: number, target: number) {
-  if (props.locked || target < 0 || target >= sections.value.length) return;
-  const next = [...sections.value];
-  const [section] = next.splice(index, 1);
-  next.splice(target, 0, section!);
-  sections.value = next;
-}
 function structuredSignoff() {
   const blocks = defaultByKind.value.get("signoff")?.signoff_blocks ?? props.signoffDefaults;
   return blocks.length ? blocks.map((block) => ({ ...block })) : [{ caption: "Signature", body: "" }];
@@ -69,13 +62,12 @@ function add() {
     <p class="field-hint">
       Toggle a numbered badge to include a section. Drag its handle to reorder, or focus the handle and press Alt+↑/↓.
     </p>
-    <ol class="report-sections" aria-label="Report sections">
+    <ol class="report-sections" aria-label="Report sections" data-reorder-list>
       <li
         v-for="(section, index) in sections"
         :key="section.id"
         :class="reorder.indicator(section.id)"
-        @dragover="reorder.over($event, section.id)"
-        @drop="reorder.drop"
+        :data-reorder-key="section.id"
       >
         <details class="section-settings" name="report-settings">
           <summary>
@@ -93,15 +85,18 @@ function add() {
             <button
               type="button"
               class="icon-button drag-handle"
-              :draggable="!locked"
               :disabled="locked"
               :aria-label="`Reorder ${label(section.kind)}`"
               title="Drag to reorder; Alt+Up/Down to move"
-              @dragstart="reorder.start($event, section.id)"
-              @dragend="reorder.end"
+              data-report-reorder
+              @pointerdown.stop="reorder.start($event, section.id)"
+              @pointermove="reorder.pointerMove"
+              @pointerup="reorder.drop"
+              @pointercancel="reorder.cancel"
+              @lostpointercapture="reorder.cancel"
               @click.stop.prevent
-              @keydown.alt.up.prevent="move(index, index - 1)"
-              @keydown.alt.down.prevent="move(index, index + 1)"
+              @keydown.alt.up.prevent="reorder.keyboard($event, section.id, -1)"
+              @keydown.alt.down.prevent="reorder.keyboard($event, section.id, 1)"
             >
               <AppIcon name="grip" />
             </button>
@@ -146,6 +141,11 @@ function add() {
                 :aria-label="`${label(section.kind)} show name of work`"
               />Show name of work</label
             >
+            <label v-if="section.kind === 'signoff'"
+              >Text before signature blocks (Jinja2)
+              <textarea v-model="section.signoff_intro" rows="3" maxlength="10000" data-multiline />
+            </label>
+            <template v-if="section.kind === 'measurement_abstract' || section.kind === 'measurements'">
               <label v-if="section.kind === 'measurements'"
                 ><input
                   type="checkbox"
@@ -153,11 +153,6 @@ function add() {
                   @change="section.show_item_descriptions = ($event.target as HTMLInputElement).checked"
                 />Show item descriptions</label
               >
-            <label v-if="section.kind === 'signoff'"
-              >Text before signature blocks (Jinja2)
-              <textarea v-model="section.signoff_intro" rows="3" maxlength="10000" data-multiline />
-            </label>
-            <template v-if="section.kind === 'measurement_abstract' || section.kind === 'measurements'">
               <label
                 >Maximum description lines (0 for all)
                 <input
@@ -183,6 +178,7 @@ function add() {
             </template>
             <ReportSectionLayout
               :kind="section.kind"
+              :locked="locked"
               :inline="section.kind === 'signoff' && !section.new_page"
               v-model:columns="section.columns"
               v-model:orientation="section.orientation"
@@ -258,6 +254,8 @@ li {
 }
 .drag-handle {
   cursor: grab;
+  touch-action: none;
+  user-select: none;
 }
 .drag-handle:active {
   cursor: grabbing;

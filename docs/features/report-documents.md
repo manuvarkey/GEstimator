@@ -259,7 +259,9 @@ instances, numbered enable buttons, keyboard/drag-handle ordering and adding/rem
 sections (up to 20). A section's badge is a toggle button with `aria-pressed`;
 there is no separate inclusion checkbox. Drag the handle or focus it and press
 Alt+Up/Down. Customized columns use the same drag and keyboard controls.
-Pointer dragging shows an insertion line before or after the target row.
+Pointer dragging shows an insertion line before or after the target row and
+scrolls near the edges of the settings pane. Keyboard focus follows the moved
+handle and returns to it after a settings refresh when the row still exists.
 **Add page or section** can repeat any section, including independent
 signoff sections. Each instance retains its own title, body, columns, signatures
 and pagination. [`ReportSectionLayout.vue`](../../modern/src/components/ReportSectionLayout.vue)

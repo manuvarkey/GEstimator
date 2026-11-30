@@ -415,3 +415,12 @@ Measurement columns use a shared mapping for italic link remarks in HTML/PDF
 and Excel. Excel writes rich text inside the existing header cells, preserving
 record and total formula positions. Headerless notes use the shared
 presentation tree. The separate owner review of notes syntax remains open.
+
+
+## 2026-11-30 report reordering
+
+Report row reordering now shares a pointer-capture and keyboard helper. Native
+file drop stays with the desktop shell. The report editor restores the focused
+handle across a settings refresh when that control still exists. The dated
+[validation](migration/validation.md#report-reordering-2026-11-30) records the
+Windows WebView2 comparison and browser coverage.
