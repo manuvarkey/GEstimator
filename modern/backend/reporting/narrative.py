@@ -6,6 +6,7 @@ from jinja2 import StrictUndefined, TemplateError, nodes
 from jinja2.sandbox import ImmutableSandboxedEnvironment
 
 from .markup import render_html
+from .regional import NumberFormat
 
 ALLOWED = (
     nodes.Template,
@@ -45,15 +46,35 @@ class Narrative:
     pages: tuple[str, ...]
 
 
-def render(source, context, *, html=False):
+class _TemplateAmount(str):
+    """Keep the raw amount for comparisons and format it when Jinja inserts it."""
+
+
+def _text_filter(filter_value):
+    """Retain amount formatting when a text filter leaves the raw value intact."""
+
+    def apply(value, *args, **kwargs):
+        result = filter_value(value, *args, **kwargs)
+        return value if isinstance(value, _TemplateAmount) and result == value else result
+
+    return apply
+
+
+def render(source, context, *, html=False, numbers=NumberFormat()):
     """Allow substitution, conditionals and small text filters; reject calls/loops/imports.
 
     Parsing the allowlisted AST before compilation prevents repeated expansion or
     arbitrary computation. Only primitive estimate strings enter the environment.
     """
-    environment = ImmutableSandboxedEnvironment(undefined=StrictUndefined, autoescape=html)
+    environment = ImmutableSandboxedEnvironment(
+        undefined=StrictUndefined,
+        autoescape=html,
+        finalize=lambda value: numbers.format(value) if isinstance(value, _TemplateAmount) else value,
+    )
     environment.globals.clear()
-    environment.filters = {key: environment.filters[key] for key in ("upper", "lower", "title", "trim", "default")}
+    environment.filters = {
+        key: _text_filter(environment.filters[key]) for key in ("upper", "lower", "title", "trim", "default")
+    }
     try:
         tree = environment.parse(source)
         children = list(tree.find_all(nodes.Node))
@@ -85,7 +106,7 @@ def _context(spec, project, total, item_count, category_count):
         office=spec.office,
         reference=spec.reference,
         issue_date=spec.issue_date,
-        estimate_total=total,
+        estimate_total=_TemplateAmount(total),
         item_count=str(item_count),
         category_count=str(category_count),
         logo=spec.logo,
@@ -103,9 +124,9 @@ def context(document):
     )
 
 
-def _narrative_page(source, values, logo):
+def _narrative_page(source, values, logo, numbers=NumberFormat()):
     """Resolve and validate the HTML shared by all report outputs."""
-    return render_html(render(source, values, html=True), logo)
+    return render_html(render(source, values, html=True, numbers=numbers), logo)
 
 
 def validate_sources(spec, project_name):
@@ -125,21 +146,24 @@ def validate_sources(spec, project_name):
             render(section.signoff_intro, values)
 
 
-def build_facing(document):
+def build_facing(document, numbers):
     """Resolve placeholders before validating the custom offline facing fragment."""
     source = document.specification.facing_template
-    return render_html(render(source, context(document), html=True), document.specification.logo) if source else ""
+    return _narrative_page(source, context(document), document.specification.logo, numbers) if source else ""
 
 
-def build_narratives(document):
+def build_narratives(document, numbers):
     """Resolve each enabled notes instance against the immutable estimate."""
     spec = document.specification
     values = context(document)
 
     return tuple(
-        Narrative(section.id, tuple(_narrative_page(source, values, spec.logo) for source in section.body.split("\f")))
+        Narrative(
+            section.id,
+            tuple(_narrative_page(source, values, spec.logo, numbers) for source in section.body.split("\f")),
+        )
         if section.kind == "narrative"
-        else Narrative(section.id, (render(section.signoff_intro, values),))
+        else Narrative(section.id, (render(section.signoff_intro, values, numbers=numbers),))
         for section in spec.sections
         if section.enabled and (section.kind == "narrative" or section.kind == "signoff" and section.signoff_intro)
     )

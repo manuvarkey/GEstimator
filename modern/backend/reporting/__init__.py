@@ -14,7 +14,7 @@ from .specification import ReportSpec
 from .workbook import write_workbook
 
 
-def capture(service, params):
+def capture(service, params, *, numbers=None):
     """Validate a report request and capture only accepted working-project data."""
     if service.db is None:
         raise ValueError("Open a project first")
@@ -24,7 +24,9 @@ def capture(service, params):
     # A report must never silently apply, discard or omit a pending draft.
     service.guard_draft({})
     specification = ReportSpec.parse(params.get("specification", {}))
-    return build_document(service.db, revision, specification)
+    return build_document(
+        service.db, revision, specification, numbers or NumberFormat.parse(params.get("number_format"))
+    )
 
 
 def document(service, params):
@@ -34,16 +36,15 @@ def document(service, params):
 
 def preview(service, params):
     """Return fixed-layout offline HTML plus the captured revision and definition."""
-    snapshot = capture(service, params)
-    return dict(
-        document=snapshot.to_dict(), html=render_html(snapshot, NumberFormat.parse(params.get("number_format")))
-    )
+    numbers = NumberFormat.parse(params.get("number_format"))
+    snapshot = capture(service, params, numbers=numbers)
+    return dict(document=snapshot.to_dict(), html=render_html(snapshot, numbers))
 
 
 def start_paginated_preview(service, params):
     """Capture the report on the owner thread and render its proof in the background."""
-    snapshot = capture(service, params)
     numbers = NumberFormat.parse(params.get("number_format"))
+    snapshot = capture(service, params, numbers=numbers)
     return export_jobs.start(_paginated_preview, snapshot, numbers)
 
 
@@ -98,20 +99,15 @@ def start_export(service, params):
 
 def _export_arguments(service, params):
     """Only immutable values cross the thread boundary."""
-    snapshot = capture(service, params)
+    numbers = NumberFormat.parse(params.get("number_format"))
+    snapshot = capture(service, params, numbers=numbers)
     format = params.get("format")
     if format not in ("html", "xlsx", "pdf"):
         raise ValueError("Choose HTML, Excel or PDF report output")
     destination = Path(text(params.get("path"))).resolve()
     if destination.suffix.lower() != f".{format}":
         raise ValueError(f"Choose a .{format} report filename")
-    return (
-        snapshot,
-        format,
-        destination,
-        params.get("replace_selected") is True,
-        NumberFormat.parse(params.get("number_format")),
-    )
+    return (snapshot, format, destination, params.get("replace_selected") is True, numbers)
 
 
 def _render_export(snapshot, format, destination, replace_selected, number_format):

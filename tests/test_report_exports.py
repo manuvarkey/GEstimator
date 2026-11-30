@@ -82,6 +82,47 @@ class ReportExports(unittest.TestCase):
         self.assertEqual(preview["html"], self.call("report.preview")["html"])
         self.assertEqual(self.service.revision, revision)
 
+    def test_template_amounts_use_the_regional_profile_in_every_output(self):
+        schedule = self.service.db.ScheduleTable
+        schedule.update(qty=200000).execute()
+        value = "14.26.000,00"
+        self.spec.update(
+            facing_template="<p>Cover total {{ estimate_total }}</p>",
+            sections=[
+                dict(
+                    id="notes",
+                    kind="narrative",
+                    body_format="html",
+                    body='{% if estimate_total == "1426000.00" %}<p>Notes total {{ estimate_total | trim }}</p>{% endif %}',
+                )
+            ],
+        )
+        number_format = dict(group=".", decimal=",", primary=3, secondary=2, minimum=4, digits="0123456789")
+        preview = self.call("report.preview", number_format=number_format)
+        self.assertEqual(preview["document"]["total"], "1426000.00")
+        self.assertIn(f"<p>Cover total {value}</p>", preview["html"])
+        self.assertIn(f"<p>Notes total {value}</p>", preview["html"])
+
+        html_path = self.root / "localized.html"
+        self.call("report.export", format="html", path=str(html_path), number_format=number_format)
+        self.assertEqual(html_path.read_text(encoding="utf-8"), preview["html"])
+        xlsx_path = self.root / "localized.xlsx"
+        self.call("report.export", format="xlsx", path=str(xlsx_path), number_format=number_format)
+        workbook = load_workbook(xlsx_path)
+        self.addCleanup(workbook.close)
+        self.assertEqual(workbook["Cover"]["A1"].value, f"Cover total {value}")
+        self.assertEqual(workbook["Notes"]["A3"].value, f"Notes total {value}")
+
+        with (
+            patch("modern.backend.reporting.find_renderer", return_value=Path("renderer")),
+            patch("modern.backend.reporting.render_pdf", return_value=(b"%PDF-example", "")) as render,
+        ):
+            token = self.call("report.preview.start", number_format=number_format)["token"]
+            jobs[token].result(timeout=5)
+            self.service.call("report.export.status", dict(token=token))
+            self.call("report.export", format="pdf", path=str(self.root / "localized.pdf"), number_format=number_format)
+        self.assertEqual([call.args[0] for call in render.call_args_list], [preview["html"], preview["html"]])
+
     def test_excel_recalculates_amounts_and_preserves_literal_author_text(self):
         self.export("xlsx")
         workbook = load_workbook(self.root / "report.xlsx")

@@ -343,7 +343,10 @@ stored note text. Each starts a new printed page or Excel row break. Long text
 can flow farther. Templates resolve once against the immutable captured
 estimate. Fields include `project_name`, `name_of_work`, `title`, `organization`, `office`,
 `reference`, `issue_date`, `estimate_total`, `item_count`, `category_count`.
-The `logo` field exposes the validated embedded image for HTML templates.
+Inserted `estimate_total` values use the selected regional digit grouping,
+decimal separator and numerals in the facing page, notes and signoff.
+Template comparisons still use the captured decimal string. The `logo` field
+exposes the validated embedded image for HTML templates.
 For example: `Work: {{ name_of_work }} — {{ estimate_total }}`. Jinja2 `if`
 conditions and `upper`, `lower`, `title`, `trim`, `default` filters are supported.
 The sandbox parser allowlists the AST before compilation; loops, calls, attributes,

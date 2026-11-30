@@ -3925,7 +3925,10 @@ test("schedule overall estimate total stays visible across search edits and undo
 test("schedule estimate adjustments chain percentages and support undo", async ({ page }) => {
   await refinementFixture(page);
   const total = page.getByRole("status", { name: "Overall estimate total" });
-  await page.getByRole("button", { name: "Estimate adjustments", exact: true }).click();
+  const adjustments = page.getByRole("button", { name: "Estimate adjustments", exact: true });
+  const [buttonBox, totalBox] = await Promise.all([adjustments.boundingBox(), total.boundingBox()]);
+  expect(buttonBox!.x + buttonBox!.width).toBeLessThan(totalBox!.x);
+  await adjustments.click();
   const dialog = page.getByRole("dialog", { name: "Estimate adjustments" });
   const add = dialog.getByRole("button", { name: "Add adjustment" });
   await add.click();

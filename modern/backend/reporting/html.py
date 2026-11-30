@@ -257,7 +257,7 @@ def _estimate_breakdown(document, numbers):
     output = [f'<p class="total">Schedule subtotal: {_text(numbers.format(document.estimate_subtotal))}</p>']
     output.append(
         '<table aria-label="Estimate adjustments"><thead><tr>'
-        "<th>Adjustment</th><th>Operation</th><th>Value</th><th>Amount</th>"
+        '<th>Adjustment</th><th>Operation</th><th class="number">Value</th><th class="number">Amount</th>'
         "</tr></thead><tbody>"
     )
     for row in document.estimate_adjustments:

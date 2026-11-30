@@ -11,6 +11,7 @@ from ..estimate_adjustments import Adjustment
 from .datasets import Analysis, ResourceRow, UsageRow, build_datasets
 from .measurements import MeasurementSheet, build_measurements
 from .narrative import Narrative, build_facing, build_narratives
+from .regional import NumberFormat
 from .specification import ReportSpec
 
 
@@ -79,7 +80,7 @@ def _json_values(value):
     return value
 
 
-def build_document(db, revision, specification):
+def build_document(db, revision, specification, numbers=NumberFormat()):
     """Capture all enabled datasets inside one owner-thread read transaction."""
     with db.database.atomic():
         snapshot = _schedule_document(db, revision, specification)
@@ -91,7 +92,7 @@ def build_document(db, revision, specification):
             resource_usage=usage,
             measurements=build_measurements(db, snapshot.schedule, specification),
         )
-        return replace(snapshot, narratives=build_narratives(snapshot), facing=build_facing(snapshot))
+        return replace(snapshot, narratives=build_narratives(snapshot, numbers), facing=build_facing(snapshot, numbers))
 
 
 def _schedule_document(db, revision, specification):

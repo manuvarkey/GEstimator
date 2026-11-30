@@ -772,12 +772,12 @@ watch(
         :run="run"
       />
       <div v-if="view === 'schedule' && state" class="schedule-estimate-total">
-        <div role="status" aria-label="Overall estimate total">
-          <span>Overall estimate total </span><strong>{{ formatMoney(state.grand_total ?? "0.00") }}</strong>
-        </div>
         <button v-if="!source" type="button" :disabled="busy" @click="estimateAdjustments?.show()">
           Estimate adjustments
         </button>
+        <div class="schedule-total-value" role="status" aria-label="Overall estimate total">
+          <span>Overall estimate total </span><strong>{{ formatMoney(state.grand_total ?? "0.00") }}</strong>
+        </div>
         <EstimateAdjustmentsDialog
           v-if="!source"
           ref="estimateAdjustments"

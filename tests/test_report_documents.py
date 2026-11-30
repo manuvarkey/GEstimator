@@ -131,6 +131,8 @@ class ReportDocuments(unittest.TestCase):
         rendered = render_html(document)
         self.assertIn("&lt;Tax&gt;", rendered)
         self.assertIn('<p class="total">Schedule subtotal: 14.28</p>', rendered)
+        for caption in ("Value", "Amount"):
+            self.assertIn(f'<th class="number">{caption}</th>', rendered)
         self.assertIn("Estimate total: 36.00", rendered)
         output = Path(self.temp.name) / "adjustments.xlsx"
         write_workbook(document, output)

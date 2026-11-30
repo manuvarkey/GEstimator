@@ -2673,7 +2673,6 @@ textarea.measurement-entry-title {
 .schedule-estimate-total {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   flex: none;
   gap: 16px;
   padding: 10px 12px;
@@ -2682,6 +2681,10 @@ textarea.measurement-entry-title {
   background: var(--accent-soft);
   color: var(--text);
   font-weight: 700;
+}
+.schedule-total-value {
+  margin-inline-start: auto;
+  text-align: end;
 }
 .schedule-estimate-total strong {
   color: var(--accent);

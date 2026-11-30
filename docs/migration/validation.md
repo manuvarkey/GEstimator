@@ -3365,3 +3365,15 @@ sections. The focused light and dark theme test and formatting checks passed.
 - The production build, changed-file formatting and documentation checks
   passed. Vite emitted its chunk-size warning. Installed native WebView
   verification remains open.
+
+## Schedule totals and regional template amounts (2026-12-01)
+
+- The full Python suite passed 319 tests. Coverage verifies right-aligned
+  adjustment headings and the same localized template amounts in preview,
+  HTML, Excel and PDF. A rendered PDF confirmed 1.426.000,00 on the cover
+  and in Notes under the German regional format.
+- Chromium passed all 22 Reports workflows and 116 other workspace workflows.
+  The opt-in performance profile was skipped. The Schedule adjustment
+  workflow verifies left-to-right footer placement and undo/redo.
+- The production build, changed-file formatting and documentation checks
+  passed. Vite retained its chunk-size warning.
