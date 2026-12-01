@@ -69,7 +69,7 @@ function edit(index: number, value: string) {
       Jinja2 fields:
       <code v-pre
         >{{ name_of_work }}, {{ organization }}, {{ office }}, {{ reference }}, {{ issue_date }}, {{ estimate_total }},
-        {{ title }}, {{ item_count }}, {{ category_count }}</code
+        {{ title }}, {{ item_count }}, {{ category_count }}, {{ logo }}</code
       >. Text filters (upper, lower, title, trim, default) and if conditions are supported. Each page starts a new
       printed page; long text may flow further.
     </p>

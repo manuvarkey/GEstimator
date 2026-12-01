@@ -68,6 +68,9 @@ Section visibility/order never changes the shared selected dataset or totals.
 
 The project can apply an ordered series of analysis operations to its schedule
 subtotal. The starting base and running total both equal the schedule subtotal.
+The **Estimate adjustments** dialog shares the row editor used by **Default
+analysis template** and **Library Modify & Add**. Use the operation buttons to
+append rows, and use the row controls to move or remove them before applying.
 
 | Operation | Effect |
 | --- | --- |
@@ -368,8 +371,10 @@ source stays in the saved definition. Project field values remain primitive text
 
 Notes and custom facing pages share the rich-text toolbar and an **Advanced HTML**
 view in Reports and program estimate defaults. Both views edit the same HTML
-source. The advanced editor provides direct source entry. The facing page also
-provides a separate CSS field.
+source. Rich-text edits produce line breaks between blocks and indentation for
+nested lists and tables. The advanced editor provides direct source entry and
+keeps hand-edited whitespace when switching views. The facing page also provides
+a separate CSS field.
 
 New notes use rich text. **Insert history-sheet structure** inserts editable
 headings, lists, a table and estimate placeholders on an empty rich-text page.
@@ -387,6 +392,12 @@ in Reports and program estimate defaults. The visual starter inserts common
 estimate fields.
 Empty content restores the standard cover. Project edits, undo and Save preserve
 the source. The facing template replaces the cover only.
+
+**Insert logo** places the reusable estimate logo field at the cursor in either
+editor. Rich text displays `{{ logo }}` and Advanced HTML shows
+`<img src="{{ logo }}" alt="Estimate logo">`. HTML and PDF resolve it to the
+report's selected logo. An empty logo omits the image. Excel retains the
+surrounding text.
 
 The editor loads existing HTML through the read-only `report.editor.visual`
 operation. Python uses the existing presentation validator and returns canonical

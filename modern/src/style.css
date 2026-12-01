@@ -1601,27 +1601,6 @@ kbd {
   color: var(--accent);
   border-bottom-color: var(--accent);
 }
-.template-rows {
-  max-height: 330px;
-  overflow: auto;
-  margin-bottom: 12px;
-}
-.template-row {
-  display: grid;
-  grid-template-columns: 130px minmax(130px, 1fr) 90px repeat(3, 29px);
-  gap: 6px;
-  align-items: end;
-  margin-bottom: 8px;
-}
-.template-row label {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-.template-row input,
-.template-row select {
-  width: 100%;
-}
 .batch-preview {
   margin-top: 12px;
 }
@@ -2753,13 +2732,13 @@ textarea.measurement-entry-title {
   align-items: center;
   gap: 6px;
 }
-.draft-headerbar .button.apply,
+.button.apply,
 .draft-headerbar .button.primary {
   background: var(--green);
   color: var(--bg);
   border-color: var(--green);
 }
-.draft-headerbar .button.apply:hover:not(:disabled),
+.button.apply:hover:not(:disabled),
 .draft-headerbar .button.primary:hover:not(:disabled) {
   filter: brightness(1.12);
 }

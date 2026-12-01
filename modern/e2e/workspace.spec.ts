@@ -1922,8 +1922,8 @@ test("program settings persist, control Modify & Add, default rows and workbook 
   await settings.getByLabel("Default row 1 description", { exact: true }).fill("PROGRAM MATERIALS");
   await settings.getByLabel("Default row 1 code", { exact: true }).fill("PM");
   await settings.getByRole("tab", { name: "Library Modify & Add", exact: true }).click();
-  await settings.getByRole("button", { name: "Add template row", exact: true }).click();
-  await settings.getByLabel("Modify row 1 type", { exact: true }).selectOption("Multiply");
+  await settings.getByRole("button", { name: "Multiply", exact: true }).click();
+  await expect(settings.getByLabel("Modify row 1 type", { exact: true })).toHaveValue("Multiply");
   await settings.getByLabel("Modify row 1 description", { exact: true }).fill("Configured replacement");
   await settings.getByLabel("Modify row 1 value", { exact: true }).fill("3");
   await settings.getByRole("button", { name: "Save program settings" }).click();
@@ -3930,23 +3930,54 @@ test("schedule estimate adjustments chain percentages and support undo", async (
   expect(buttonBox!.x + buttonBox!.width).toBeLessThan(totalBox!.x);
   await adjustments.click();
   const dialog = page.getByRole("dialog", { name: "Estimate adjustments" });
-  const add = dialog.getByRole("button", { name: "Add adjustment" });
+  const add = dialog.getByRole("button", { name: "Percentage addition", exact: true });
+  const apply = dialog.getByRole("button", { name: "Apply adjustments" });
+  await expect(apply).toBeDisabled();
   await add.click();
-  await dialog.getByRole("group", { name: "Adjustment 1" }).getByLabel("Description").fill("Contingencies");
+  await dialog.getByLabel("Adjustment 1 description", { exact: true }).fill("Contingencies");
   await dialog.getByRole("group", { name: "Adjustment 1" }).getByLabel("Percentage", { exact: true }).fill("20");
   await add.click();
-  const second = dialog.getByRole("group", { name: "Adjustment 2" });
-  await second.getByRole("combobox", { name: "Operation" }).click();
-  await page.getByRole("listbox").getByRole("option", { name: "Subtotal", exact: true }).click();
-  await add.click();
-  await dialog.getByRole("group", { name: "Adjustment 3" }).getByLabel("Percentage", { exact: true }).fill("10");
-  await dialog.getByRole("button", { name: "Apply adjustments" }).click();
+  await dialog.getByRole("group", { name: "Adjustment 2" }).getByLabel("Percentage", { exact: true }).fill("10");
+  await dialog.getByRole("button", { name: "Subtotal", exact: true }).click();
+  await dialog.getByRole("button", { name: "Move adjustment 3 up", exact: true }).click();
+  await expect(dialog.getByLabel("Adjustment 2 type", { exact: true })).toHaveValue("Subtotal");
+  await dialog.getByRole("button", { name: "Round", exact: true }).click();
+  await expect(dialog.getByLabel("Adjustment 4 type", { exact: true })).toHaveValue("Round");
+  await dialog.getByRole("button", { name: "Remove adjustment 4", exact: true }).click();
+  const background = async (element: ReturnType<Page["locator"]>, token: string) => {
+    await expect
+      .poll(() =>
+        element.evaluate((node, token) => {
+          const swatch = document.createElement("span");
+          swatch.style.backgroundColor = `var(${token})`;
+          document.body.append(swatch);
+          const matches = getComputedStyle(node).backgroundColor === getComputedStyle(swatch).backgroundColor;
+          swatch.remove();
+          return matches;
+        }, token),
+      )
+      .toBe(true);
+  };
+  const assertTheme = async () => {
+    await page.mouse.move(0, 0);
+    await background(adjustments, "--raised");
+    await background(add, "--raised");
+    await background(apply, "--green");
+    await background(dialog.getByLabel("Adjustment 1 description", { exact: true }), "--well");
+  };
+  await assertTheme();
+  await apply.click();
   await expect(dialog).not.toBeVisible();
   await expect(total).toContainText("33.00");
   await page.locator(".titlebar").getByRole("button", { name: "Undo", exact: true }).click();
   await expect(total).toContainText("25.00");
   await page.locator(".titlebar").getByRole("button", { name: "Redo", exact: true }).click();
   await expect(total).toContainText("33.00");
+  await page.getByRole("button", { name: "Switch to dark theme" }).click();
+  await adjustments.click();
+  await assertTheme();
+  await expect(dialog.getByRole("group", { name: "Adjustment 1" })).toContainText("5.00");
+  await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
 });
 
 test("keyboard shortcut help groups commands into accessible categories", async ({ page }) => {

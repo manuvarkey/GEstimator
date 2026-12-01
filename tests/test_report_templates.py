@@ -86,6 +86,18 @@ class ReportTemplates(unittest.TestCase):
         self.assertEqual(cell.fill.fgColor.rgb, "FFFFEE00")
         self.assertEqual((cell.border.left.style, cell.border.left.color.rgb), ("medium", "FF0C2238"))
 
+    def test_visual_logo_placeholder_keeps_the_report_image_offline(self):
+        source = '<p>Before <img src="{{ logo }}" alt="Estimate logo"> after</p>'
+        self.assertEqual(visual_editor({"source": source}), "<p>Before {{ logo }} after</p>")
+        for image in (
+            '<img src="{{ logo }}" alt="Custom caption">',
+            '<img src="{{ logo }}" alt="Estimate logo" style="width:40px">',
+            '<img src="https://example.com/logo" alt="Estimate logo">',
+        ):
+            with self.subTest(image=image):
+                self.assertIsNone(visual_editor({"source": image}))
+        self.assertIn("<p>Before  after</p>", render_html(self.document(facing_template=source)))
+
     def test_facing_and_notes_escape_fields_keep_structure_and_write_literal_excel(self):
         source = "<h1>{{ title }}</h1><p>{{ name_of_work }}</p><table><tr><th>Cost</th><td>{{ estimate_total }}</td></tr></table>"
         body = '<h2 style="text-align:center">Scope</h2><p><strong>Bold</strong> and <em>italic</em></p><ol><li>Group<ol><li>Provision</li></ol></li></ol><p>=SUM(A1)</p>'

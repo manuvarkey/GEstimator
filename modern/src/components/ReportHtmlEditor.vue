@@ -2,6 +2,7 @@
 /** Keep visual and advanced editing on the same source without rewriting it on view changes. */
 import { computed, defineAsyncComponent, ref, watch } from "vue";
 import { request } from "../backend";
+import { logoMarkup } from "../reportEditorHtml";
 import ReportMarkupEditor from "./ReportMarkupEditor.vue";
 
 const ReportVisualEditor = defineAsyncComponent(() => import("./ReportVisualEditor.vue"));
@@ -15,6 +16,8 @@ const prepared = ref<string>();
 const error = ref("");
 const unsupported = ref(false);
 const showSource = computed(() => advanced.value || props.customLayout);
+const markupEditor = ref<InstanceType<typeof ReportMarkupEditor>>();
+const visualEditor = ref<InstanceType<typeof ReportVisualEditor>>();
 let visualEdit: string | undefined;
 
 watch(
@@ -58,6 +61,11 @@ function change(html: string) {
   visualEdit = html;
   source.value = html;
 }
+
+function insertLogo() {
+  if (showSource.value) void markupEditor.value?.insert(logoMarkup);
+  else visualEditor.value?.insertLogo();
+}
 </script>
 
 <template>
@@ -71,6 +79,15 @@ function change(html: string) {
       >
         {{ showSource ? "Rich text" : "Advanced HTML" }}
       </button>
+      <button
+        type="button"
+        class="button secondary small"
+        :disabled="disabled || (!showSource && !visualEditor)"
+        @mousedown.prevent
+        @click="insertLogo"
+      >
+        Insert logo
+      </button>
       <slot v-if="!showSource" name="visual-actions" />
     </div>
     <template v-if="showSource">
@@ -78,7 +95,13 @@ function change(html: string) {
         This content uses custom markup or styles. Edit it in the advanced editor.
       </p>
       <p v-if="error" class="error" role="alert">{{ error }}</p>
-      <ReportMarkupEditor v-model="source" :label="sourceLabel" :maxlength="maxlength" :disabled="disabled" />
+      <ReportMarkupEditor
+        ref="markupEditor"
+        v-model="source"
+        :label="sourceLabel"
+        :maxlength="maxlength"
+        :disabled="disabled"
+      />
       <slot name="source-options" />
     </template>
     <template v-else>
@@ -86,6 +109,7 @@ function change(html: string) {
       <p v-if="prepared === undefined" class="field-hint" role="status">Loading rich text…</p>
       <ReportVisualEditor
         v-else
+        ref="visualEditor"
         :key="prepared"
         :html="prepared"
         :label="label"

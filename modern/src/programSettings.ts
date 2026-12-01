@@ -3,12 +3,11 @@ import { ref } from "vue";
 import { request, type RowKind } from "./backend";
 import { appearance, programSettingsKey, validateAppearance, type Appearance } from "./appearance";
 
-export interface TemplateRow {
-  kind: Exclude<RowKind, "Resource">;
-  description: string;
-  value: string;
-  code?: string;
-}
+type TemplateKind = Exclude<RowKind, "Resource" | "GroupTotal">;
+export type TemplateRow = {
+  [K in TemplateKind]: { kind: K; description: string; value: string; code?: string };
+}[TemplateKind];
+export const analysisTemplateKinds = ["Group", "Subtotal", "Weight", "Multiply", "Round"] as const;
 export interface ProgramSettings {
   estimate_defaults: EstimateFields;
   number_locale: string;

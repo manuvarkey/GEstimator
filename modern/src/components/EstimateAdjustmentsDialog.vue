@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import { ref } from "vue";
+/** Collect estimate operations while the project editor owns validation and history. */
+import { computed, ref } from "vue";
 import type { EstimateAdjustment, EstimateOperation } from "../projectViewTypes";
 import { formatMoney } from "../numberFormatting";
+import type { TemplateRow } from "../programSettings";
+import AnalysisRowEditor from "./AnalysisRowEditor.vue";
 import PersistentDialog from "./PersistentDialog.vue";
 
 const props = defineProps<{
@@ -13,38 +16,38 @@ const props = defineProps<{
   apply: (rows: EstimateOperation[], revision: number) => Promise<boolean>;
 }>();
 
-const kinds = { Weight: "Percentage addition", Subtotal: "Subtotal", Multiply: "Multiply", Round: "Round" };
-const labels = { Weight: "Percentage", Subtotal: "", Multiply: "Multiplier", Round: "Rounding places or increment" };
+const kinds = ["Weight", "Subtotal", "Multiply", "Round"] as const;
 const open = ref(false);
 const revision = ref(0);
-const rows = ref<(EstimateOperation & { id: number; amount?: string })[]>([]);
-const edited = ref(false);
+const original = ref<readonly EstimateAdjustment[]>([]);
+const rows = ref<TemplateRow[]>([]);
 const attempted = ref(false);
-let nextId = 0;
+const operations = computed(() =>
+  rows.value
+    .filter((row) => row.kind !== "Group")
+    .map(({ kind, description, value }) => ({ kind, description, value: kind === "Subtotal" ? "" : value })),
+);
+const edited = computed(
+  () =>
+    operations.value.length !== original.value.length ||
+    operations.value.some((row, index) => {
+      const before = original.value[index]!;
+      return row.kind !== before.kind || row.description !== before.description || row.value !== before.value;
+    }),
+);
 
 function show() {
   revision.value = props.revision;
-  rows.value = props.rows.map((row) => ({ ...row, id: nextId++ }));
-  edited.value = false;
+  original.value = props.rows;
+  rows.value = props.rows.map(({ kind, description, value }) => ({ kind, description, value }));
   attempted.value = false;
   open.value = true;
 }
 
-function add() {
-  rows.value.push({ id: nextId++, kind: "Weight", description: "", value: "" });
-  edited.value = true;
-}
-
-function move(index: number, direction: number) {
-  const destination = index + direction;
-  [rows.value[index], rows.value[destination]] = [rows.value[destination], rows.value[index]];
-  edited.value = true;
-}
-
 async function apply() {
+  if (props.busy || !edited.value) return;
   attempted.value = true;
-  const operations = rows.value.map(({ kind, description, value }) => ({ kind, description, value }));
-  if (await props.apply(operations, revision.value)) open.value = false;
+  if (await props.apply(operations.value, revision.value)) open.value = false;
 }
 
 defineExpose({ show });
@@ -52,57 +55,22 @@ defineExpose({ show });
 
 <template>
   <PersistentDialog v-model:visible="open" header="Estimate adjustments" :busy="busy">
-    <form @submit.prevent="apply" @input="edited = true">
-      <p>
-        Schedule subtotal <strong>{{ formatMoney(subtotal) }}</strong>
+    <form @submit.prevent="apply">
+      <p class="dialog-intro">
+        Schedule subtotal <strong>{{ formatMoney(subtotal) }}</strong
+        ><br />
+        Insert a Subtotal row to include earlier additions in the base for the next percentage or multiplier.
       </p>
-      <p>Insert a Subtotal row to include earlier additions in the base for the next percentage or multiplier.</p>
-      <fieldset v-for="(row, index) in rows" :key="row.id" class="estimate-operation" :disabled="busy">
-        <legend>Adjustment {{ index + 1 }}</legend>
-        <label>
-          Operation
-          <select v-model="row.kind" @change="edited = true">
-            <option v-for="(label, kind) in kinds" :key="kind" :value="kind">{{ label }}</option>
-          </select>
-        </label>
-        <label>Description <input v-model="row.description" :placeholder="kinds[row.kind]" /></label>
-        <label v-if="row.kind !== 'Subtotal'">
-          {{ labels[row.kind] }}
-          <input v-model="row.value" required />
-        </label>
-        <div class="dialog-footer">
-          <output v-if="!edited && row.amount !== undefined">{{ formatMoney(row.amount) }}</output>
-          <button type="button" :disabled="index === 0" @click="move(index, -1)">Move up</button>
-          <button type="button" :disabled="index === rows.length - 1" @click="move(index, 1)">Move down</button>
-          <button
-            type="button"
-            @click="
-              rows.splice(index, 1);
-              edited = true;
-            "
-          >
-            Remove
-          </button>
-        </div>
-      </fieldset>
-      <p v-if="attempted && error" role="alert">{{ error }}</p>
+      <AnalysisRowEditor v-model="rows" :kinds="kinds" prefix="Adjustment" :limit="30" :disabled="busy" estimate>
+        <template #default="{ index }">
+          <output v-if="!edited && original[index]">{{ formatMoney(original[index].amount) }}</output>
+        </template>
+      </AnalysisRowEditor>
+      <p v-if="attempted && error" class="dialog-error" role="alert">{{ error }}</p>
       <div class="dialog-footer">
-        <button type="button" :disabled="busy || rows.length >= 30" @click="add">Add adjustment</button>
-        <button type="button" :disabled="busy" @click="open = false">Cancel</button>
-        <button type="submit" class="apply" :disabled="busy || !edited">Apply adjustments</button>
+        <button type="button" class="button secondary" :disabled="busy" @click="open = false">Cancel</button>
+        <button type="submit" class="button apply" :disabled="busy || !edited">Apply adjustments</button>
       </div>
     </form>
   </PersistentDialog>
 </template>
-
-<style scoped>
-.estimate-operation {
-  margin-block: 12px;
-  border: 1px solid var(--line);
-}
-.estimate-operation label {
-  display: grid;
-  gap: 4px;
-  margin-block: 8px;
-}
-</style>

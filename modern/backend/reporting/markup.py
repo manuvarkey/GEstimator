@@ -19,6 +19,8 @@ TAGS = set(
 )
 VOID = {"br", "col", "hr", "img"}
 VISUAL_TAGS = TAGS - {"small", "img"}
+LOGO_FIELD = "{{ logo }}"
+VISUAL_LOGO_ATTRS = {"src": LOGO_FIELD, "alt": "Estimate logo"}
 VISUAL_STYLES = {
     "text-align",
     "text-decoration",
@@ -166,11 +168,12 @@ def table_layout(table):
 class _Parser(HTMLParser):
     """Reject unsupported markup explicitly instead of silently stripping author work."""
 
-    def __init__(self, logo):
+    def __init__(self, logo, allow_logo_field):
         super().__init__(convert_charrefs=True)
         self.root = Element("div")
         self.stack = [self.root]
         self.logo = logo
+        self.allow_logo_field = allow_logo_field
         self.count = 0
 
     def handle_starttag(self, tag, attrs):
@@ -222,6 +225,8 @@ class _Parser(HTMLParser):
                 tag == "img" and key == "src" and value == self.logo and (not value or value.startswith("data:image/"))
             ):
                 values[key] = value
+            elif self.allow_logo_field and tag == "img" and key == "src" and value == LOGO_FIELD:
+                values[key] = value
             else:
                 raise ValueError(f"Unsupported template HTML attribute: {key}")
         if tag == "img" and "src" not in values:
@@ -255,9 +260,9 @@ class _Parser(HTMLParser):
         raise ValueError("Unsupported template processing instruction")
 
 
-def parse(source, logo=""):
+def parse(source, logo="", *, allow_logo_field=False):
     """Return bounded canonical presentation nodes, with no executable attributes."""
-    parser = _Parser(logo)
+    parser = _Parser(logo, allow_logo_field)
     parser.feed(source)
     parser.close()
     if len(parser.stack) != 1:
@@ -282,23 +287,28 @@ def visual_editor(params):
     if "<!--" in source or any(marker in remaining for marker in ("{%", "{#", "{{")):
         return None
     try:
-        root = parse(source)
+        root = parse(source, allow_logo_field=True)
     except ValueError:
         return None
-    pending = list(root.children)
+    pending = [root]
     while pending:
         node = pending.pop()
-        if isinstance(node, Element):
-            if node.tag not in VISUAL_TAGS or node.attrs.keys() - {"style", "start", "colspan", "rowspan"}:
-                return None
-            allowed_styles = VISUAL_STYLES
-            if node.tag in TABLE_TAGS:
-                allowed_styles = allowed_styles | TABLE_STYLES
-            elif node.tag == "hr":
-                allowed_styles = allowed_styles | {"border", "border-top"}
-            if any(
-                d.lower_name not in allowed_styles for d in tinycss2.parse_declaration_list(node.attrs.get("style", ""))
-            ):
-                return None
-            pending.extend(node.children)
+        if node.tag not in VISUAL_TAGS or node.attrs.keys() - {"style", "start", "colspan", "rowspan"}:
+            return None
+        allowed_styles = VISUAL_STYLES
+        if node.tag in TABLE_TAGS:
+            allowed_styles = allowed_styles | TABLE_STYLES
+        elif node.tag == "hr":
+            allowed_styles = allowed_styles | {"border", "border-top"}
+        if any(
+            d.lower_name not in allowed_styles for d in tinycss2.parse_declaration_list(node.attrs.get("style", ""))
+        ):
+            return None
+        for index, child in enumerate(node.children):
+            if isinstance(child, Element):
+                # The visual editor receives a text placeholder, never an unresolved image URL.
+                if child.tag == "img" and child.attrs == VISUAL_LOGO_ATTRS:
+                    node.children[index] = LOGO_FIELD
+                else:
+                    pending.append(child)
     return "".join(child.html() if isinstance(child, Element) else escape(child) for child in root.children)

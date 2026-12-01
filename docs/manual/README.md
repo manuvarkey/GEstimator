@@ -120,7 +120,8 @@ GEstimator copies each item with its rate analysis, the resources the analysis u
 
 The **Overall estimate total** below the table always covers the whole project, whatever the search or filter shows.
 Open **Estimate adjustments** next to it to add percentage components, subtotals,
-multipliers and rounding in calculation order. Enter `5` for a 5% addition. To
+multipliers and rounding in calculation order. Use the operation buttons above
+the rows and the arrows to reorder them. Enter `5` for a 5% addition. To
 calculate another percentage on a total that includes earlier additions, insert
 a **Subtotal** first. Select **Apply adjustments** to update the working project,
 then save the project to keep the changes. See the
@@ -251,7 +252,8 @@ Use the toolbar to change font size or color, highlight text, or insert tables
 and horizontal rules. To format a table cell, click the cell, open **Cell menu**
 and choose **Cell properties** for alignment, fill, and borders.
 For a custom layout, use **Advanced HTML** to edit the HTML and facing-page CSS.
-Notes use the same rich-text and **Advanced HTML** editor.
+Notes use the same rich-text and **Advanced HTML** editor. Use **Insert logo**
+in either mode to place the selected report logo at the cursor in HTML and PDF.
 
 Notes and signature blocks have up to six numbered tabs each. You can add a tab
 or remove the selected tab after the first. Notes and the text before signature

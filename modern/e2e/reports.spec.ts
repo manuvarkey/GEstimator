@@ -637,7 +637,7 @@ test("program estimate defaults seed Reports and Project settings links to the r
   await expect(facing.getByRole("textbox", { name: "Facing page text" })).toHaveAttribute("contenteditable", "true");
   await facing.getByRole("button", { name: "Advanced HTML", exact: true }).click();
   await expect(facing.getByRole("textbox", { name: "Facing page HTML" })).toBeVisible();
-  await expect(facing.getByRole("button")).toHaveText(["Rich text"]);
+  await expect(facing.getByRole("button")).toHaveText(["Rich text", "Insert logo"]);
   await program.getByText("Default notes pages", { exact: true }).click();
   await expect(program.getByLabel("Notes format", { exact: true })).toHaveCount(0);
   await expect(program.getByRole("button", { name: "Remove current page" })).toBeDisabled();
@@ -930,7 +930,7 @@ test("editable history notes and custom facing templates preview, persist and re
   await report.getByLabel("Report title", { exact: true }).fill("History estimate");
   await report.getByText("Custom facing page template", { exact: true }).click();
   await report.getByRole("button", { name: "Advanced HTML", exact: true }).click();
-  await expect(report.locator(".facing-editor").getByRole("button")).toHaveText(["Rich text"]);
+  await expect(report.locator(".facing-editor").getByRole("button")).toHaveText(["Rich text", "Insert logo"]);
   const facing = report.getByRole("textbox", { name: "Facing page HTML", exact: true });
   await facing.fill(
     '<h1 class="custom-title">{{ title }}</h1><p>{{ name_of_work }}</p><table><tr><td>Reference</td><td>{{ reference }}</td></tr></table>',
@@ -988,6 +988,8 @@ test("editable history notes and custom facing templates preview, persist and re
 test("rich report editing retains source and provides a wider working area", async ({ page }) => {
   const report = await openReport(page);
   const settings = report.getByRole("complementary", { name: "Report settings" });
+  const settingsScroll = settings.locator(".report-scroll");
+  const overflow = () => settingsScroll.evaluate((node) => node.scrollWidth - node.clientWidth);
   const narrow = await settings.boundingBox();
   const expand = settings.getByRole("button", { name: "Expand settings", exact: true });
   const collapse = settings.getByRole("button", { name: "Narrow settings", exact: true });
@@ -1000,6 +1002,7 @@ test("rich report editing retains source and provides a wider working area", asy
   await facing.click();
   await expect(collapse).toHaveAttribute("aria-pressed", "true");
   expect((await settings.boundingBox())!.width).toBeGreaterThan(narrow!.width + 200);
+  await expect.poll(overflow).toBeLessThanOrEqual(1);
   await facing.fill("Office cover");
   await facing.press("ControlOrMeta+a");
   const coverEditor = report.locator(".facing-editor");
@@ -1024,6 +1027,7 @@ test("rich report editing retains source and provides a wider working area", asy
   await expect(expand).toBeVisible();
   await notes.click();
   await expect(collapse).toBeVisible();
+  await expect.poll(overflow).toBeLessThanOrEqual(1);
   await notes.fill("Prepared for {{ title }}");
   await section.getByRole("button", { name: "Add notes page" }).click();
   await section.getByRole("textbox", { name: "Notes text page 2", exact: true }).fill("Second visual page");
@@ -1041,6 +1045,7 @@ test("rich report editing retains source and provides a wider working area", asy
   await page.setViewportSize({ width: 700, height: 900 });
   await notes.scrollIntoViewIfNeeded();
   await expect(notes).toHaveText("Prepared for {{ title }}");
+  await expect.poll(overflow).toBeLessThanOrEqual(1);
   await page.screenshot({ path: "test-results/report-rich-dark-narrow.png" });
   await collapse.click();
   await expect(expand).toHaveAttribute("aria-pressed", "false");
@@ -1091,7 +1096,9 @@ test("SunEditor typography, tables, and rules survive report preview and reopeni
   await expect(cell).toHaveCSS("border-top-color", "rgb(12, 34, 56)");
 
   await cover.getByRole("button", { name: "Advanced HTML", exact: true }).click();
-  await expect(cover.getByRole("textbox", { name: "Facing page HTML" })).toHaveValue(/<table[^>]*><colgroup>/);
+  await expect(cover.getByRole("textbox", { name: "Facing page HTML" })).toHaveValue(
+    /<\/p>\n<hr[^>]*>\n<table[^>]*>\n  <colgroup>\n    <col[^>]*>/,
+  );
   await cover.getByRole("button", { name: "Rich text", exact: true }).click();
   await expect(cell).toHaveText("Scope item");
   await expect(cell).toHaveCSS("border-top-color", "rgb(12, 34, 56)");
@@ -1109,4 +1116,57 @@ test("SunEditor typography, tables, and rules survive report preview and reopeni
   await expect(preview.locator("td").first()).toHaveText("Scope item");
   await expect(preview.locator("td").first()).toHaveCSS("border-top", "2px solid rgb(12, 34, 56)");
   await expect(preview.locator("td").nth(1)).toHaveText("Cost");
+});
+
+test("report editors insert and render the reusable logo field", async ({ page }) => {
+  const report = await openReport(page);
+  const logoMarkup = '<img src="{{ logo }}" alt="Estimate logo">';
+  await report.getByLabel("Report logo", { exact: true }).setInputFiles({
+    name: "office.svg",
+    mimeType: "image/svg+xml",
+    buffer: Buffer.from(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><rect width="40" height="20"/></svg>',
+    ),
+  });
+  await report.getByText("Custom facing page template", { exact: true }).click();
+  const cover = report.locator(".facing-editor");
+  const visual = cover.getByRole("textbox", { name: "Facing page text", exact: true });
+  await visual.click();
+  await page.keyboard.insertText("Cover");
+  await visual.press("Enter");
+  await cover.getByRole("button", { name: "Insert logo", exact: true }).click();
+  await expect(visual).toContainText("{{ logo }}");
+  await cover.getByRole("button", { name: "Advanced HTML", exact: true }).click();
+  const coverSource = cover.getByRole("textbox", { name: "Facing page HTML", exact: true });
+  await expect(coverSource).toHaveValue(
+    /^<p>Cover<\/p>\n<p><img src="\{\{ logo \}\}" alt="Estimate logo">(?:<br>)?<\/p>$/,
+  );
+  await cover.getByRole("button", { name: "Rich text", exact: true }).click();
+  await expect(visual).toContainText("{{ logo }}");
+
+  const notes = report.locator(".report-sections > li").filter({ has: page.getByLabel("Include narrative") });
+  await notes.getByLabel("Include narrative").click();
+  await notes.locator("summary").click();
+  await notes.getByRole("button", { name: "Advanced HTML", exact: true }).click();
+  const notesSource = notes.getByRole("textbox", { name: "Notes HTML", exact: true });
+  await notesSource.fill("<p>Prepared for <strong>{{ organization }}</strong></p>\n  <p></p>");
+  await notesSource.evaluate((node: HTMLTextAreaElement) =>
+    node.setSelectionRange(node.value.length - 4, node.value.length - 4),
+  );
+  await notes.getByRole("button", { name: "Insert logo", exact: true }).press("Enter");
+  const authored = `<p>Prepared for <strong>{{ organization }}</strong></p>\n  <p>${logoMarkup}</p>`;
+  await expect(notesSource).toHaveValue(authored);
+  await notes.getByRole("button", { name: "Rich text", exact: true }).click();
+  await expect(notes.getByRole("textbox", { name: "Notes text", exact: true })).toContainText("{{ logo }}");
+  await notes.getByRole("button", { name: "Advanced HTML", exact: true }).click();
+  await expect(notesSource).toHaveValue(authored);
+
+  await expect(report.getByText("Report edits update the working project.", { exact: false })).toBeVisible();
+  await generatePreview(page, report.getByRole("button", { name: "Generate preview", exact: true }));
+  const preview = await inspectHtml(page);
+  for (const location of [".custom-facing", "#narrative"]) {
+    const image = preview.locator(location).getByRole("img", { name: "Estimate logo", exact: true });
+    await expect(image).toBeVisible();
+    await expect(image).toHaveAttribute("src", /^data:image\/svg\+xml;base64,/);
+  }
 });

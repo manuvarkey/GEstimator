@@ -3466,3 +3466,35 @@ sections. The focused light and dark theme test and formatting checks passed.
   All three cases passed in 47.2 seconds. This is targeted rerun evidence; the
   full browser suite was not repeated after the two wait adjustments. Final
   changed-file quality, documentation and diff checks passed.
+
+## Estimate adjustment and report editor corrections (2026-12-01)
+
+- Estimate adjustments share operation insertion and row controls with the two
+  analysis template settings. The Schedule entry and dialog controls use the
+  workspace theme. Calculation and undo still use the project editor.
+- Rich-text edits write indented source while retaining inline spaces. Switching
+  views preserves authored source. Both source and rich-text editors insert the
+  reusable logo field. SunEditor toolbar tooltips no longer extend the report
+  settings scroll area.
+- Changed-file quality checks, documentation links, and the diff check passed.
+  The production build passed with the existing Vite large-chunk warning.
+- The focused Python run passed 13 tests, including logo validation, visual
+  markup, and estimate adjustment calculations. The full Python run executed
+  326 tests with three skips and one pre-existing failure. The shipped history
+  starter test expects a `History` heading while the checked-in starter uses
+  `Design & Scope`. That mismatch is present on the branch before this change.
+  The final run used a process-local environment without the injected
+  `GIT_CONFIG_COUNT` setting, which caused a separate Git error on the first run.
+- The full Chromium run on port 1421 finished with 138 passes, one opt-in
+  performance skip and one history starter scenario failure on the older
+  toolbar assertion. The finished run covered the themed estimate adjustments
+  and the new logo case. The desktop light and narrow dark editor screenshots
+  were inspected. Installed WebView verification remains open.
+- A focused browser rerun of the history starter scenario reached its original
+  table assertion after updating the toolbar assertion for **Insert logo**.
+  The test expects one notes table and the shipped starter on the branch has
+  two. The separate rich-text, formatting, and logo browser cases passed.
+- After a separate edit to the facing starter, the final editor rerun passed
+  all three cases for expanded settings, HTML source formatting and logo
+  insertion. That rerun included the final change to insert the logo field as
+  an inline text node. The production build passed again.

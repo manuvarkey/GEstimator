@@ -6,6 +6,7 @@ import { moneyFormatter } from "../numberFormatting";
 import Dialog from "primevue/dialog";
 import AnalysisRowEditor from "./AnalysisRowEditor.vue";
 import {
+  analysisTemplateKinds,
   programSettings,
   programSettingsWarning,
   initializeProgramSettings,
@@ -267,7 +268,12 @@ async function reset() {
             Used by Analysis → Default rows and when opening an analysis with no calculation rows. An empty template
             leaves blank analyses empty.
           </p>
-          <AnalysisRowEditor v-model="draft.ana_default_rows" prefix="Default row" :disabled="busy" />
+          <AnalysisRowEditor
+            v-model="draft.ana_default_rows"
+            :kinds="analysisTemplateKinds"
+            prefix="Default row"
+            :disabled="busy"
+          />
         </template>
         <template v-else>
           <div class="settings-import-options">
@@ -296,7 +302,12 @@ async function reset() {
                 <p class="field-hint">
                   Add replacement rows below. This applies to source analyses with more rows than the count.
                 </p>
-                <AnalysisRowEditor v-model="draft.ana_copy_rows" prefix="Modify row" :disabled="busy" />
+                <AnalysisRowEditor
+                  v-model="draft.ana_copy_rows"
+                  :kinds="analysisTemplateKinds"
+                  prefix="Modify row"
+                  :disabled="busy"
+                />
               </template>
             </section>
           </div>

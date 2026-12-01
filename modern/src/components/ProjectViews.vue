@@ -772,7 +772,13 @@ watch(
         :run="run"
       />
       <div v-if="view === 'schedule' && state" class="schedule-estimate-total">
-        <button v-if="!source" type="button" :disabled="busy" @click="estimateAdjustments?.show()">
+        <button
+          v-if="!source"
+          type="button"
+          class="button secondary"
+          :disabled="busy"
+          @click="estimateAdjustments?.show()"
+        >
           Estimate adjustments
         </button>
         <div class="schedule-total-value" role="status" aria-label="Overall estimate total">

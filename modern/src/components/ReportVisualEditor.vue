@@ -3,7 +3,7 @@
 import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 import suneditor, { helper } from "suneditor";
 import { align, backgroundColor, blockStyle, fontColor, fontSize, hr, list, table } from "suneditor/plugins";
-import { reportEditorHtml } from "../reportEditorHtml";
+import { logoField, reportEditorHtml } from "../reportEditorHtml";
 import "suneditor/css/editor";
 import "suneditor/css/contents";
 
@@ -84,6 +84,15 @@ function finishComposition() {
   publish();
 }
 
+function insertLogo() {
+  if (!ready || !instance || props.disabled) return;
+  // Insert the literal field as inline text so SunEditor cannot wrap it in a new block.
+  const field = instance.$.frameContext.get("wysiwyg");
+  instance.$.html.insert(field.ownerDocument.createTextNode(logoField));
+  publish();
+}
+
+defineExpose({ insertLogo });
 onBeforeUnmount(() => instance?.destroy());
 </script>
 
@@ -130,6 +139,11 @@ onBeforeUnmount(() => instance?.destroy());
 }
 .report-visual-editor :deep(.sun-editor) {
   border-radius: var(--control-radius);
+}
+.report-visual-editor :deep(.se-btn-tray) {
+  /* The widget's positioned tooltip boxes can extend past both ends of the toolbar. */
+  overflow-x: clip;
+  overflow-y: visible;
 }
 .report-visual-editor :deep(.sun-editor-editable) {
   --se-edit-background-color: var(--well);
