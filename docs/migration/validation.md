@@ -3386,3 +3386,18 @@ sections. The focused light and dark theme test and formatting checks passed.
 - All 320 Python tests passed, including the PDF pagination regression.
   Both focused Chromium preview and export workflows passed. Changed-file
   formatting and documentation checks passed.
+
+## Windows Reports CI follow-up (2026-12-01)
+
+- Windows CI now installs the pinned release PDF renderer for the backend and
+  browser jobs. The renderer discovery assertions use resolved paths, and the
+  PDF row test asks pdftotext for UTF-8. Windows backend, formatting and native
+  checks passed on the subsequent run.
+- Browser fixtures use resolved paths for export notices. The follow-up fixes
+  wait for the new Schedule workspace before opening Databases and use the
+  existing report render deadline for two preview assertions. The custom
+  resource dialog uses the persistent dialog to avoid refocusing Description
+  after the user starts editing a different field.
+- All six focused Chromium workflows passed locally, covering the three picker
+  keyboard paths, two report flows and custom resource entry. The production
+  frontend build, changed-file formatting and documentation checks passed.

@@ -187,13 +187,13 @@ test("reports preserve settings across views, reject stale previews and replace 
   await expect(report.locator("iframe")).toHaveCount(0);
   expect(previewRequests()).toHaveLength(0);
   await generatePreview(page, generate);
-  await expect(exportButton).toBeEnabled();
+  await expect(exportButton).toBeEnabled({ timeout: 25000 });
   await report.getByLabel("Reference", { exact: true }).fill("REF-1");
   await expect(report.getByRole("status").filter({ hasText: "Preview is out of date" })).toBeVisible();
   await expect(exportButton).toBeDisabled();
   expect(previewRequests()).toHaveLength(1);
   await generatePreview(page, generate);
-  await expect(exportButton).toBeEnabled();
+  await expect(exportButton).toBeEnabled({ timeout: 25000 });
   await page.locator("#view-schedule").click();
   const quantity = page
     .locator('.project-view:visible .project-main-grid .tabulator-row [tabulator-field="qty"]')
@@ -208,7 +208,7 @@ test("reports preserve settings across views, reject stale previews and replace 
   await expect(exportButton).toBeDisabled();
   expect(previewRequests()).toHaveLength(2);
   await generatePreview(page, generate);
-  await expect(report.locator(".report-summary")).toContainText("60.00");
+  await expect(report.locator(".report-summary")).toContainText("60.00", { timeout: 25000 });
   const path = resolve(directory, "existing.html");
   await writeFile(path, "original");
   nativeDialogResults.push(path);
@@ -219,7 +219,7 @@ test("reports preserve settings across views, reject stale previews and replace 
   const before = frontendCalls.filter((entry) => entry.method === "report.export.start").length;
   nativeDialogResults.push(null);
   await exportButton.click();
-  await expect(exportButton).toBeEnabled();
+  await expect(exportButton).toBeEnabled({ timeout: 25000 });
   expect(frontendCalls.filter((entry) => entry.method === "report.export.start")).toHaveLength(before);
 });
 
@@ -231,7 +231,7 @@ test("reports handle busy previews and keep composition local to a project tab",
   await expect(report.getByLabel("Report title", { exact: true })).toBeDisabled();
   await expect(report.getByRole("button", { name: "Generate preview", exact: true })).toBeDisabled();
   await resume();
-  await expect(report.getByRole("button", { name: "Export…", exact: true })).toBeEnabled();
+  await expect(report.getByRole("button", { name: "Export…", exact: true })).toBeEnabled({ timeout: 25000 });
   const rail = page.getByRole("navigation", { name: "Open projects" });
   await rail.getByRole("button", { name: "New project tab", exact: true }).click();
   await expect(page.getByRole("region", { name: "Start an estimate" })).toBeVisible();

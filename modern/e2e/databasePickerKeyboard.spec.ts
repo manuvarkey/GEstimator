@@ -32,6 +32,8 @@ for (const { kind, title, gridLabel, codes, key, modify } of [
   test(`${kind} picker imports the keyboard-selected range with ${key}`, async ({ page }) => {
     const source = await refinementFixture(page);
     await page.locator(".titlebar").getByRole("button", { name: "New project", exact: true }).click();
+    // New project replaces the mounted workspace after the backend is ready.
+    await expect(page.getByRole("grid", { name: "Schedule of quantities", exact: true })).toContainText("No items.");
     await attachDatabase(page, source, kind);
     // Open from outside the grid so closing the picker cannot just restore old grid focus.
     await page.locator(".ribbon").getByRole("button", { name: title, exact: true }).focus();
