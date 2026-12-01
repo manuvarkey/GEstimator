@@ -20,6 +20,7 @@ TAGS = set(
 VOID = {"br", "col", "hr", "img"}
 VISUAL_TAGS = TAGS - {"small", "img"}
 LOGO_EXPRESSION = re.compile(r"\{\{\s*logo\s*\}\}")
+LOGO_FIELD = "{{ logo }}"
 LOGO_ALT = "Estimate logo"
 VISUAL_STYLES = {
     "text-align",
@@ -314,25 +315,17 @@ def visual_editor(params):
             d.lower_name not in allowed_styles for d in tinycss2.parse_declaration_list(node.attrs.get("style", ""))
         ):
             return None
-        children = []
-        marker = {"data-se-report-logo": ""}
-        for child in node.children:
-            if isinstance(child, Element):
-                if (
-                    child.tag == "img"
-                    and child.attrs.keys() == {"src", "alt"}
-                    and child.attrs["alt"] == LOGO_ALT
-                    and LOGO_EXPRESSION.fullmatch(child.attrs["src"])
-                ):
-                    children.append(Element("span", marker))
-                else:
-                    pending.append(child)
-                    children.append(child)
+        for index, child in enumerate(node.children):
+            if not isinstance(child, Element):
+                continue
+            if (
+                child.tag == "img"
+                and child.attrs.keys() <= {"src", "alt"}
+                and child.attrs.get("alt", LOGO_ALT) == LOGO_ALT
+                and LOGO_EXPRESSION.fullmatch(child.attrs["src"])
+            ):
+                # Show the reusable field in rich text. Keep custom image markup in source mode.
+                node.children[index] = LOGO_FIELD
             else:
-                # Send inert markers for both authored image tags and standalone fields.
-                first, *remaining = LOGO_EXPRESSION.split(child)
-                children.append(first)
-                for part in remaining:
-                    children.extend((Element("span", marker), part))
-        node.children = children
+                pending.append(child)
     return "".join(child.html() if isinstance(child, Element) else escape(child) for child in root.children)

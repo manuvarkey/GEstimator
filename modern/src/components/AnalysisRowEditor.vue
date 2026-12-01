@@ -57,6 +57,7 @@ function move(index: number, delta: number) {
       v-for="(row, index) in rows"
       :key="keyFor(row)"
       class="template-row"
+      :data-kind="row.kind"
       :class="{ 'template-row-with-amount': $slots.amount }"
       role="group"
       :aria-label="`${prefix} ${index + 1}`"
@@ -160,7 +161,7 @@ function move(index: number, delta: number) {
   gap: 6px;
 }
 .template-row-with-amount {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) minmax(0, 0.9fr) min(16ch, 20%) auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) minmax(0, 0.9fr) max(20ch, 15%) auto;
 }
 .template-row > :is(input, select) {
   min-inline-size: 0;
@@ -178,5 +179,17 @@ function move(index: number, delta: number) {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+}
+.template-row[data-kind="Subtotal"] > .template-amount {
+  color: var(--green);
+  font-weight: 550;
+}
+.template-row[data-kind="Weight"] > .template-amount,
+.template-row[data-kind="Multiply"] > .template-amount {
+  color: var(--amber);
+}
+.template-row[data-kind="Round"] > .template-amount {
+  color: var(--accent);
+  font-weight: 600;
 }
 </style>

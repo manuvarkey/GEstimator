@@ -3531,3 +3531,13 @@ sections. The focused light and dark theme test and formatting checks passed.
   links and diff checks passed. The build retained its usual Vite chunk warning.
   Regression coverage was updated for draft preview, report percentage output,
   aligned amounts and logo sizing. Test execution stayed paused at the user's request.
+
+## Logo fields in rich text (2026-12-01)
+
+- Rich text inserts and shows the editable logo field. It presents basic saved
+  logo image tags as the same field and keeps styled images in source mode.
+  Report preview and exports still resolve the field to the validated logo.
+- The production build, changed-file quality, documentation and diff checks
+  passed. The build retained its usual Vite chunk warning. Regression coverage
+  was updated for field insertion, switching modes and rendering both source
+  forms. Test execution stayed paused.

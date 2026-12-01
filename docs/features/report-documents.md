@@ -400,19 +400,17 @@ Empty content restores the standard cover. Project edits, undo and Save preserve
 the source. The facing template replaces the cover only.
 
 **Insert logo** places the reusable estimate logo field at the cursor in either
-editor. Rich text shows a locked image with the selected logo or a placeholder.
-It keeps its aspect ratio and editor size when reopened. Select and delete it
-as one item. Advanced HTML inserts
+editor. Rich text inserts the editable text `{{ logo }}`. Advanced HTML inserts
 `<img src="{{ logo }}" alt="Estimate logo">` and also accepts a standalone
 `{{ logo }}` in the body. HTML and PDF resolve either form to the selected logo.
 An empty logo omits the image. Excel retains the surrounding text.
 
 The editor loads existing HTML through the read-only `report.editor.visual`
 operation. Python uses the existing presentation validator and returns canonical
-markup for the visual subset, with inert markers that the editor shows as locked
-images. Custom markup, CSS and template logic open in
-source mode. Changing views leaves stored source untouched. Preview and export
-resolve fields through the existing report renderer.
+markup for the visual subset, presenting basic logo image tags as the editable
+field. Custom markup, CSS and template logic open in source mode. Changing views
+leaves stored source untouched. Preview and export resolve fields through the
+existing report renderer.
 
 [`markup.py`](../../modern/backend/reporting/markup.py) owns validation for
 author HTML. Supported elements are layout containers, paragraphs, headings, emphasis,

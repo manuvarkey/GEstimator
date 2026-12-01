@@ -1,4 +1,12 @@
-<p class="total">Schedule subtotal: {{ subtotal }}</p><table aria-label="Estimate adjustments"><thead><tr><th>Adjustment</th><th>Operation</th><th class="number">Value</th><th class="number">Amount</th></tr></thead><tbody>
+<p class="total">Schedule subtotal: {{ subtotal }}</p>
+<table aria-label="Estimate adjustments">
+<colgroup>
+  <col style="width: 40%">
+  <col style="width: 25%">
+  <col style="width: 10%">
+  <col style="width: 25%">
+</colgroup>
+<thead><tr><th>Adjustment</th><th>Operation</th><th class="number">Value</th><th class="number">Amount</th></tr></thead><tbody>
 {%- for row in rows -%}
 <tr><td>{{ row.description }}</td><td>{{ row.operation }}</td><td class="number">{{ row.value }}</td><td class="number">{{ row.amount }}</td></tr>
 {%- endfor -%}

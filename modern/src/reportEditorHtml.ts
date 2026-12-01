@@ -1,54 +1,6 @@
 /** Convert rich-text edits to readable report presentation source. */
-const logoAlt = "Estimate logo";
-export const logoMarkup = `<img src="{{ logo }}" alt="${logoAlt}">`;
-const logoMarker = "data-se-report-logo";
-const logoPlaceholder =
-  "data:image/svg+xml," +
-  encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="36"><rect width="64" height="36" rx="4" fill="#e4e4e7"/><text x="32" y="22" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#3f3f46">Logo</text></svg>',
-  );
-
-function editorLogoSource(logo: string) {
-  return logo.startsWith("data:image/") ? logo : logoPlaceholder;
-}
-
-export function updateEditorLogos(field: ParentNode, logo: string) {
-  const source = editorLogoSource(logo);
-  field.querySelectorAll<HTMLImageElement>(`img[${logoMarker}]`).forEach((image) => {
-    if (image.getAttribute("src") !== source) image.setAttribute("src", source);
-    if (image.contentEditable !== "false") image.contentEditable = "false";
-    // The editor owns the display size for this locked image, including after a reload.
-    for (const dimension of ["width", "height", "inline-size", "block-size"]) {
-      image.removeAttribute(dimension);
-      image.style.removeProperty(dimension);
-    }
-  });
-}
-
-export function createEditorLogo(document: Document, logo: string) {
-  const locked = document.createElement("span");
-  locked.className = "se-report-logo";
-  locked.setAttribute(logoMarker, "");
-  locked.setAttribute("contenteditable", "false");
-  const image = document.createElement("img");
-  image.setAttribute(logoMarker, "");
-  image.contentEditable = "false";
-  image.setAttribute("draggable", "false");
-  image.alt = logoAlt;
-  image.src = editorLogoSource(logo);
-  locked.append(image);
-  return locked;
-}
-
-/** Python validates the fragment and marks logo positions before it reaches the editor. */
-export function reportVisualHtml(html: string, logo: string) {
-  const template = document.createElement("template");
-  template.innerHTML = html;
-  template.content.querySelectorAll(`span[${logoMarker}]`).forEach((marker) => {
-    marker.replaceWith(createEditorLogo(marker.ownerDocument, logo));
-  });
-  return template.innerHTML;
-}
+export const logoField = "{{ logo }}";
+export const logoMarkup = `<img src="${logoField}" alt="Estimate logo">`;
 
 const blockTags = new Set(
   "div p h1 h2 h3 h4 h5 h6 hr ul ol li table caption colgroup col thead tbody tfoot tr th td".split(" "),
@@ -79,9 +31,7 @@ function indentBlocks(parent: HTMLElement, depth: number) {
 }
 
 export function reportEditorHtml(field: HTMLElement): string {
-  // The template keeps the cloned markup inert, including the unresolved image URL.
-  const template = field.ownerDocument.createElement("template");
-  const copy = template.content.appendChild(field.cloneNode(true)) as HTMLElement;
+  const copy = field.cloneNode(true) as HTMLElement;
 
   // SunEditor stores table sizing and placement on its resizable figure.
   copy.querySelectorAll<HTMLTableElement>("figure.se-input-component > table").forEach((table) => {
@@ -116,16 +66,6 @@ export function reportEditorHtml(field: HTMLElement): string {
       }
       if (!element.style.length) element.removeAttribute("style");
     });
-  // Store the template field rather than the locked element or its current preview image.
-  const logo = copy.ownerDocument.createElement("template");
-  logo.innerHTML = logoMarkup;
-  copy.querySelectorAll(`img[${logoMarker}]`).forEach((image) => {
-    const marker = image.closest(`span[${logoMarker}]`) ?? image;
-    // SunEditor puts an invisible caret stop next to an inline object.
-    if (marker.previousSibling?.nodeValue === "\u200b") marker.previousSibling.remove();
-    if (marker.nextSibling?.nodeValue === "\u200b") marker.nextSibling.remove();
-    marker.replaceWith(logo.content.cloneNode(true));
-  });
   indentBlocks(copy, 0);
   return copy.innerHTML;
 }

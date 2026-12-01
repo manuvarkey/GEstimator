@@ -11,7 +11,6 @@ const props = withDefaults(
   defineProps<{
     label: string;
     sourceLabel: string;
-    logo: string;
     maxlength?: number;
     customLayout?: boolean;
     disabled?: boolean;
@@ -120,7 +119,6 @@ function insertLogo() {
         :key="prepared"
         :html="prepared"
         :label="label"
-        :logo="logo"
         :disabled="disabled"
         @change="change"
       />

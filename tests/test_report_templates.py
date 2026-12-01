@@ -87,11 +87,11 @@ class ReportTemplates(unittest.TestCase):
         self.assertEqual(cell.fill.fgColor.rgb, "FFFFEE00")
         self.assertEqual((cell.border.left.style, cell.border.left.color.rgb), ("medium", "FF0C2238"))
 
-    def test_visual_logo_placeholder_keeps_the_report_image_offline(self):
+    def test_visual_editor_shows_basic_logo_images_as_a_text_field(self):
         source = '<p>Before <img src="{{ logo }}" alt="Estimate logo"> after</p>'
-        marker = '<p>Before <span data-se-report-logo=""></span> after</p>'
-        self.assertEqual(visual_editor({"source": source}), marker)
-        self.assertEqual(visual_editor({"source": "<p>Before {{logo}} after</p>"}), marker)
+        self.assertEqual(visual_editor({"source": source}), "<p>Before {{ logo }} after</p>")
+        self.assertEqual(visual_editor({"source": '<img src="{{logo}}">'}), "{{ logo }}")
+        self.assertEqual(visual_editor({"source": "<p>Before {{logo}} after</p>"}), "<p>Before {{logo}} after</p>")
         for image in (
             '<img src="{{ logo }}" alt="Custom caption">',
             '<img src="{{ logo }}" alt="Estimate logo" style="width:40px">',
@@ -101,16 +101,17 @@ class ReportTemplates(unittest.TestCase):
                 self.assertIsNone(visual_editor({"source": image}))
         self.assertIn("<p>Before  after</p>", render_html(self.document(facing_template=source)))
 
-    def test_bare_logo_fields_render_as_images_in_facing_pages_and_notes(self):
+    def test_logo_fields_render_as_images_in_facing_pages_and_notes(self):
         logo = "data:image/svg+xml;base64," + b64encode(
             b'<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><rect width="40" height="20"/></svg>'
         ).decode("ascii")
-        source = "<p>Before {{ logo }} after</p>"
-        notes = dict(id="notes", kind="narrative", body=source, body_format="html")
-        present = self.document(logo=logo, facing_template=source, sections=[notes])
-        self.assertEqual(render_html(present).count('<p>Before <img src="'), 2)
+        bare = "<p>Before {{logo}} after</p>"
+        image = '<p>Before <img src="{{ logo }}" alt="Estimate logo"> after</p>'
+        notes = dict(id="notes", kind="narrative", body=image, body_format="html")
+        present = self.document(logo=logo, facing_template=bare, sections=[notes])
+        self.assertEqual(render_html(present).count('<p>Before <img src="data:image/svg+xml;base64,'), 2)
         self.assertEqual(render_html(present).count('alt="Estimate logo"> after</p>'), 2)
-        absent = self.document(facing_template=source, sections=[notes])
+        absent = self.document(facing_template=bare, sections=[notes])
         self.assertEqual(render_html(absent).count("<p>Before  after</p>"), 2)
 
     def test_facing_and_notes_escape_fields_keep_structure_and_write_literal_excel(self):

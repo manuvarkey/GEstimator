@@ -3,11 +3,11 @@
 import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 import suneditor, { helper } from "suneditor";
 import { align, backgroundColor, blockStyle, fontColor, fontSize, hr, list, table } from "suneditor/plugins";
-import { createEditorLogo, reportEditorHtml, reportVisualHtml, updateEditorLogos } from "../reportEditorHtml";
+import { logoField, reportEditorHtml } from "../reportEditorHtml";
 import "suneditor/css/editor";
 import "suneditor/css/contents";
 
-const props = defineProps<{ html: string; label: string; disabled: boolean; logo: string }>();
+const props = defineProps<{ html: string; label: string; disabled: boolean }>();
 const emit = defineEmits<{ change: [html: string] }>();
 const target = ref<HTMLElement>();
 let instance: ReturnType<typeof suneditor.create> | undefined;
@@ -18,7 +18,6 @@ let composing = false;
 function publish() {
   if (!ready || !instance || props.disabled || composing) return;
   const field = instance.$.frameContext.get("wysiwyg");
-  updateEditorLogos(field, props.logo);
   const html = instance.isEmpty() ? "" : reportEditorHtml(field);
   if (html === initial) return;
   initial = html;
@@ -35,8 +34,7 @@ function updateField() {
 onMounted(() => {
   if (!target.value) return;
   instance = suneditor.create(target.value, {
-    value: reportVisualHtml(props.html, props.logo),
-    attributeWhitelist: { img: "draggable" },
+    value: props.html,
     plugins: [align, backgroundColor, blockStyle, fontColor, fontSize, hr, list, table],
     buttonList: [
       ["undo", "redo"],
@@ -59,7 +57,6 @@ onMounted(() => {
         field.setAttribute("role", "textbox");
         field.setAttribute("aria-multiline", "true");
         field.setAttribute("data-multiline", "");
-        updateEditorLogos(field, props.logo);
         initial = instance?.isEmpty() ? "" : reportEditorHtml(field);
         ready = true;
         updateField();
@@ -70,12 +67,6 @@ onMounted(() => {
 });
 
 watch(() => [props.label, props.disabled], updateField);
-watch(
-  () => props.logo,
-  (logo) => {
-    if (ready && instance) updateEditorLogos(instance.$.frameContext.get("wysiwyg"), logo);
-  },
-);
 
 function paste(event: ClipboardEvent) {
   // Read clipboard text before the widget processes rich clipboard markup.
@@ -95,9 +86,9 @@ function finishComposition() {
 
 function insertLogo() {
   if (!ready || !instance || props.disabled) return;
-  // Use a native image without the widget's image-editing plugin.
+  // Insert the field as text. Report rendering resolves it to the selected image.
   const field = instance.$.frameContext.get("wysiwyg");
-  instance.$.html.insert(createEditorLogo(field.ownerDocument, props.logo));
+  instance.$.html.insert(field.ownerDocument.createTextNode(logoField));
   publish();
 }
 
@@ -161,14 +152,5 @@ onBeforeUnmount(() => instance?.destroy());
   font-family: var(--ui-font-family);
   font-size: var(--text-size-ui);
   overflow-wrap: anywhere;
-}
-.report-visual-editor :deep(img[data-se-report-logo]) {
-  display: inline-block;
-  inline-size: auto;
-  block-size: auto;
-  max-inline-size: min(100%, 48mm);
-  max-block-size: 40mm;
-  object-fit: contain;
-  vertical-align: middle;
 }
 </style>

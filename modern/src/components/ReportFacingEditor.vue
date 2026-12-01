@@ -3,7 +3,7 @@
 import { ref } from "vue";
 import { facingPageStructure } from "../reportNoteExamples";
 import ReportHtmlEditor from "./ReportHtmlEditor.vue";
-defineProps<{ disabled?: boolean; logo: string }>();
+defineProps<{ disabled?: boolean }>();
 const source = defineModel<string>("source", { default: "" });
 const css = defineModel<string>("css", { default: "" });
 const open = ref(false);
@@ -25,7 +25,6 @@ function visualStarter() {
         v-model="source"
         label="Facing page text"
         source-label="Facing page HTML"
-        :logo="logo"
         :maxlength="10000"
         :custom-layout="!!css.trim()"
         :disabled="disabled"

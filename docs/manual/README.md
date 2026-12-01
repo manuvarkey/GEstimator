@@ -254,9 +254,9 @@ and horizontal rules. To format a table cell, click the cell, open **Cell menu**
 and choose **Cell properties** for alignment, fill, and borders.
 For a custom layout, use **Advanced HTML** to edit the HTML and facing-page CSS.
 Notes use the same rich-text and **Advanced HTML** editor. Use **Insert logo**
-in either mode to place the selected report logo at the cursor in HTML and PDF.
-Rich text shows the logo as a locked image that you can delete as one item.
-In Advanced HTML, you can also type `{{ logo }}` anywhere in the body text.
+in either mode to place the logo field at the cursor. You can also type
+`{{ logo }}` in either editor. The selected image appears in the report preview
+and HTML and PDF exports.
 
 Notes and signature blocks have up to six numbered tabs each. You can add a tab
 or remove the selected tab after the first. Notes and the text before signature

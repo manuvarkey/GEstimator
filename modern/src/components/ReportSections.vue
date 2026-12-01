@@ -12,7 +12,6 @@ const props = defineProps<{
   locked: boolean;
   defaultSections: ReportSection[];
   signoffDefaults: SignoffBlock[];
-  logo: string;
 }>();
 const reorder = useDragReorder(
   sections,
@@ -169,7 +168,6 @@ function remove(section: ReportSection) {
             <ReportNotesEditor
               v-if="section.kind === 'narrative' && openedNotes.has(section.id)"
               :disabled="locked"
-              :logo="logo"
               v-model="section.body"
             />
             <SignoffEditor

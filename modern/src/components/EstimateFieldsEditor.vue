@@ -39,12 +39,7 @@ function headingCaption(kind: string) {
       </label>
     </div>
     <ReportLogoEditor v-model="values.logo" label="Program default logo" />
-    <ReportFacingEditor
-      v-model:source="values.facing_template"
-      v-model:css="values.facing_css"
-      :logo="values.logo"
-      :disabled="disabled"
-    />
+    <ReportFacingEditor v-model:source="values.facing_template" v-model:css="values.facing_css" :disabled="disabled" />
     <details>
       <summary>Default block headings</summary>
       <div class="default-group-body">
@@ -61,7 +56,7 @@ function headingCaption(kind: string) {
     <details>
       <summary>Default notes pages</summary>
       <div class="default-group-body">
-        <ReportNotesEditor v-model="values.notes" :logo="values.logo" :disabled="disabled" />
+        <ReportNotesEditor v-model="values.notes" :disabled="disabled" />
       </div>
     </details>
     <details>

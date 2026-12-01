@@ -1128,16 +1128,8 @@ test("report editors insert and render the reusable logo field", async ({ page }
   await page.keyboard.insertText("Cover");
   await visual.press("Enter");
   await cover.getByRole("button", { name: "Insert logo", exact: true }).click();
-  const coverImage = visual.getByRole("img", { name: "Estimate logo", exact: true });
-  await expect(coverImage).toBeVisible();
-  await expect(coverImage).toHaveAttribute("src", /^data:image\/svg\+xml,/);
-  expect(await coverImage.evaluate((image: HTMLElement) => image.isContentEditable)).toBe(false);
-  await expect(visual).not.toContainText("{{ logo }}");
-  await cover.getByRole("button", { name: /^Undo/ }).click();
-  await expect(coverImage).toHaveCount(0);
-  await cover.getByRole("button", { name: /^Redo/ }).click();
-  await expect(coverImage).toBeVisible();
-  expect(await coverImage.evaluate((image: HTMLElement) => image.isContentEditable)).toBe(false);
+  await expect(visual).toContainText("{{ logo }}");
+  await expect(visual.getByRole("img")).toHaveCount(0);
 
   await report.getByLabel("Report logo", { exact: true }).setInputFiles({
     name: "office.svg",
@@ -1146,25 +1138,15 @@ test("report editors insert and render the reusable logo field", async ({ page }
       '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="80"><rect width="640" height="80"/></svg>',
     ),
   });
-  await expect(coverImage).toHaveAttribute("src", /^data:image\/svg\+xml;base64,/);
-  await expect.poll(() => coverImage.evaluate((node: HTMLImageElement) => node.naturalWidth)).toBe(640);
-  const dimensions = () =>
-    coverImage.evaluate((node) => {
-      const box = node.getBoundingClientRect();
-      return { width: Math.round(box.width), height: Math.round(box.height) };
-    });
-  const insertedSize = await dimensions();
-  expect(insertedSize.width).toBeLessThan(200);
-  expect(insertedSize.width / insertedSize.height).toBeCloseTo(8, 0);
+  await expect(report.getByRole("img", { name: "Selected report logo", exact: true })).toBeVisible();
+  await expect(visual.getByRole("img")).toHaveCount(0);
   await cover.getByRole("button", { name: "Advanced HTML", exact: true }).click();
   const coverSource = cover.getByRole("textbox", { name: "Facing page HTML", exact: true });
   const coverHtml = await coverSource.inputValue();
-  expect(coverHtml).toContain(logoMarkup);
-  expect(coverHtml).not.toContain("data:image/");
+  expect(coverHtml).toContain("{{ logo }}");
+  expect(coverHtml).not.toContain("<img");
   await cover.getByRole("button", { name: "Rich text", exact: true }).click();
-  await expect(coverImage).toHaveAttribute("src", /^data:image\/svg\+xml;base64,/);
-  await expect.poll(dimensions).toEqual(insertedSize);
-  expect(await coverImage.evaluate((image: HTMLElement) => image.isContentEditable)).toBe(false);
+  await expect(visual).toContainText("{{ logo }}");
 
   const notes = report.locator(".report-sections > li").filter({ has: page.getByLabel("Include narrative") });
   await notes.getByLabel("Include narrative").click();
@@ -1178,11 +1160,13 @@ test("report editors insert and render the reusable logo field", async ({ page }
   await notes.getByRole("button", { name: "Insert logo", exact: true }).press("Enter");
   const authored = `<p>Prepared for <strong>{{ organization }}</strong></p>\n  <p>${logoMarkup}</p>`;
   await expect(notesSource).toHaveValue(authored);
-  const withBareLogo = authored + "\n<p>Office {{ logo }}</p>";
+  const withBareLogo = authored + "\n<p>Office {{logo}}</p>";
   await notesSource.fill(withBareLogo);
   await notes.getByRole("button", { name: "Rich text", exact: true }).click();
   const notesText = notes.getByRole("textbox", { name: "Notes text", exact: true });
-  await expect(notesText.getByRole("img", { name: "Estimate logo", exact: true })).toHaveCount(2);
+  await expect(notesText).toContainText("{{ logo }}");
+  await expect(notesText).toContainText("{{logo}}");
+  await expect(notesText.getByRole("img")).toHaveCount(0);
   await notes.getByRole("button", { name: "Advanced HTML", exact: true }).click();
   await expect(notesSource).toHaveValue(withBareLogo);
 
