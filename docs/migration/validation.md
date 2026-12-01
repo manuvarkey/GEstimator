@@ -3498,3 +3498,36 @@ sections. The focused light and dark theme test and formatting checks passed.
   all three cases for expanded settings, HTML source formatting and logo
   insertion. That rerun included the final change to insert the logo field as
   an inline text node. The production build passed again.
+
+## Locked report logos and compact calculation rows (2026-12-01)
+
+- Rich text shows an atomic logo image with the current selection or a placeholder.
+  The source still uses the report field. The shared HTML renderer also accepts
+  bare logo fields in body text and applies the existing image validation limits.
+- Shared analysis template and estimate adjustment rows use in-field hints and
+  line up the move and delete controls with the inputs.
+- Five focused Chromium cases passed. They covered logo insertion, undo and redo,
+  source round trips, bare-field rendering, the default settings and compact
+  adjustments. The production build passed with its usual Vite chunk warning.
+  Changed-file quality, documentation and diff checks passed.
+- Three focused Python tests passed. The final full Python run executed 327 tests
+  with three skips and the existing history-starter heading assertion failure.
+- The earlier three-worker browser run recorded 131 passes, one opt-in skip,
+  the existing history-starter table-count failure and seven engine-startup
+  timeouts. All seven startup cases passed on the single-worker rerun.
+
+## Weighted inputs, live adjustment amounts and logo sizing (2026-12-01)
+
+- Weighted additions accept fractions and explicit percent input. The estimate
+  operation stores fractions directly. Report HTML and PDF format the fraction
+  as a percentage, and Excel stores the numeric fraction with its percentage
+  format. Existing stored estimate weights are interpreted as fractions.
+- The wider adjustment dialog shows aligned draft amounts. Its read-only
+  request checks the captured revision and runs the shared analysis
+  accumulator. It returns amounts up to the first invalid or incomplete row.
+- Fresh and reloaded rich-text logos share the same aspect-preserving size
+  constraints. The editor discards widget-generated dimensions for locked logos.
+- The frontend type and production build, changed-file quality, documentation
+  links and diff checks passed. The build retained its usual Vite chunk warning.
+  Regression coverage was updated for draft preview, report percentage output,
+  aligned amounts and logo sizing. Test execution stayed paused at the user's request.

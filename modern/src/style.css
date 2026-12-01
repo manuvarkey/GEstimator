@@ -1581,7 +1581,8 @@ kbd {
   width: 860px;
   max-width: 94vw;
 }
-.workspace-dialog.program-settings-dialog {
+.workspace-dialog.program-settings-dialog,
+.workspace-dialog.estimate-adjustments-dialog {
   width: min(94vw, 960px);
 }
 .settings-tabs {

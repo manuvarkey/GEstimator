@@ -639,6 +639,8 @@ class ProjectEditor:
             return self.record_import_preview(p)  # read-only
         if p.get("revision") != self.owner.revision and not method.startswith("project.export"):
             raise ValueError("Stale project edit; refresh the view")
+        if method == "schedule.editor.estimate_adjustments.preview":
+            return estimate_adjustments.preview(p.get("subtotal"), p.get("rows"))
         if method.startswith("measurement.draft."):
             return self.draft_command(method.rsplit(".", 1)[1], p)
         records = self.records_operation(method, p)

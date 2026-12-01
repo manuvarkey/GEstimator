@@ -5,7 +5,7 @@ import AppIcon from "./AppIcon.vue";
 import SettingsTabs from "./SettingsTabs.vue";
 import { historyNotesStructure } from "../reportNoteExamples";
 import ReportHtmlEditor from "./ReportHtmlEditor.vue";
-defineProps<{ disabled?: boolean }>();
+defineProps<{ disabled?: boolean; logo: string }>();
 const body = defineModel<string>({ default: "" });
 const pages = computed(() => body.value.split("\f"));
 const selected = ref("0");
@@ -40,6 +40,7 @@ function edit(index: number, value: string) {
       <ReportHtmlEditor
         :key="index"
         :disabled="disabled"
+        :logo="logo"
         :model-value="pages[index]"
         :label="index ? `Notes text page ${index + 1}` : 'Notes text'"
         :source-label="index ? `Notes HTML page ${index + 1}` : 'Notes HTML'"

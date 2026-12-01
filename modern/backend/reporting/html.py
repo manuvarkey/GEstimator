@@ -148,7 +148,9 @@ def _estimate_breakdown(document, numbers):
             dict(
                 description=row.description,
                 operation=LABELS[row.kind],
-                value=row.value + ("%" if row.kind == "Weight" else ""),
+                value=numbers.format(Decimal(row.value).scaleb(2).normalize()) + "%"
+                if row.kind == "Weight"
+                else row.value,
                 amount=numbers.format(row.amount),
             )
             for row in document.estimate_adjustments

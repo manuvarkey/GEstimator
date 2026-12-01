@@ -70,11 +70,15 @@ The project can apply an ordered series of analysis operations to its schedule
 subtotal. The starting base and running total both equal the schedule subtotal.
 The **Estimate adjustments** dialog shares the row editor used by **Default
 analysis template** and **Library Modify & Add**. Use the operation buttons to
-append rows, and use the row controls to move or remove them before applying.
+append rows. The inputs show in-field hints and the move and delete controls
+sit on the same line as each row. A fixed amount column updates as you edit
+the draft. The preview uses the schedule subtotal captured when the dialog
+opened and applies the shared analysis calculations without saving. A dash
+marks the first incomplete row and the rows after it.
 
 | Operation | Effect |
 | --- | --- |
-| Percentage addition | Add the entered percentage of the current base to the running total. Negative percentages deduct. |
+| Weighted addition | Add a fraction of the current base to the running total. Enter `5%` or `0.05` for a 5% addition. Negative fractions deduct. |
 | Subtotal | Use the running total as the base for subsequent percentages and multipliers. |
 | Multiply | Multiply the current base and use the result as both the base and the running total. |
 | Round | Round the running total using the analysis rounding convention. A later Subtotal uses the rounded amount as its base. |
@@ -88,8 +92,10 @@ The Schedule displays the adjusted total across the whole project. For a report
 with an item or category selection, the same operations apply to the selected
 schedule subtotal. Abstract and Schedule report sections show the adjustment
 breakdown when rows exist. Report XLSX and the Schedule workbook export use
-formulas linked to the applicable subtotal. The `estimate_total` template field
-uses the adjusted report total.
+formulas linked to the applicable subtotal. The project stores weighted
+additions as fractions. Reports label them **Percentage addition** and display
+the fraction as a percentage in HTML, PDF and Excel. The `estimate_total`
+template field uses the adjusted report total.
 
 
 ## Ownership and preservation
@@ -394,14 +400,17 @@ Empty content restores the standard cover. Project edits, undo and Save preserve
 the source. The facing template replaces the cover only.
 
 **Insert logo** places the reusable estimate logo field at the cursor in either
-editor. Rich text displays `{{ logo }}` and Advanced HTML shows
-`<img src="{{ logo }}" alt="Estimate logo">`. HTML and PDF resolve it to the
-report's selected logo. An empty logo omits the image. Excel retains the
-surrounding text.
+editor. Rich text shows a locked image with the selected logo or a placeholder.
+It keeps its aspect ratio and editor size when reopened. Select and delete it
+as one item. Advanced HTML inserts
+`<img src="{{ logo }}" alt="Estimate logo">` and also accepts a standalone
+`{{ logo }}` in the body. HTML and PDF resolve either form to the selected logo.
+An empty logo omits the image. Excel retains the surrounding text.
 
 The editor loads existing HTML through the read-only `report.editor.visual`
 operation. Python uses the existing presentation validator and returns canonical
-markup for the visual subset. Custom markup, CSS and template logic open in
+markup for the visual subset, with inert markers that the editor shows as locked
+images. Custom markup, CSS and template logic open in
 source mode. Changing views leaves stored source untouched. Preview and export
 resolve fields through the existing report renderer.
 

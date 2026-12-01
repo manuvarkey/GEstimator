@@ -418,8 +418,7 @@ def write_estimate_adjustments(sheet, adjustments, base_row, label_column, amoun
         label = LABELS[row.kind]
         _text(sheet, index, label_column, f"{row.description} ({label})" if row.description else label)
         if row.value:
-            value = Decimal(row.value)
-            cell = sheet.cell(index, factor_column, value.scaleb(-2) if row.kind == "Weight" else value)
+            cell = sheet.cell(index, factor_column, Decimal(row.value))
             if row.kind == "Weight":
                 cell.number_format = "0.############%"
         _formula(sheet, index, amount_column, tracker.amount(row.kind, index, row.value))

@@ -8,7 +8,7 @@ from estimator import misc
 from estimator.data.schedule import Currency, ResourceItemModel
 
 from .analysis_import import import_analysis
-from .numbers import decimal
+from .numbers import decimal, weighted_fraction
 from .program_settings import legacy_rows
 from .validation import request_text as text
 
@@ -133,7 +133,7 @@ def _add_calculation_row(service, p):
     elif kind == "Subtotal":
         service.model.add_ana_sum(description, pos=pos)
     elif kind in ("Weight", "Multiply", "Round"):
-        value = decimal(p["value"])
+        value = weighted_fraction(p["value"]) if kind == "Weight" else decimal(p["value"])
         if kind == "Round" and (abs(value) > 12 or (value != int(value) and int((value - int(value)) * 10) == 0)):
             raise ValueError("Use rounding places from -12 to 12 with a non-zero tenth for interval rounding")
         {
@@ -286,7 +286,7 @@ def _edit_field(service, p, j, row):
     elif field == "description" or (field == "code" and row["itemtype"] == 0):
         row[field] = text(value)
     elif field == "value" and row["itemtype"] in (2, 3, 4):
-        value = decimal(value)
+        value = weighted_fraction(value) if row["itemtype"] == 2 else decimal(value)
         if row["itemtype"] == 4 and (abs(value) > 12 or (value != int(value) and int((value - int(value)) * 10) == 0)):
             raise ValueError("Unsupported rounding places")
         row[field] = value

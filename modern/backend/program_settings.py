@@ -10,7 +10,7 @@ from estimator import misc
 from estimator.data.schedule import Currency, ScheduleItemModel
 
 from .mcp_skills import DEFAULT_LIBRARY, SHARED_LIBRARY, validate_library_id
-from .numbers import decimal
+from .numbers import decimal, weighted_fraction
 from .reporting.estimate_fields import defaults as estimate_defaults
 from .reporting.estimate_fields import validate as validate_estimate
 
@@ -92,7 +92,10 @@ def validate_rows(rows, *, parse_number=decimal):
         code = text(row.get("code", "")) if kind == "Group" else ""
         value = ""
         if kind in ("Weight", "Multiply", "Round"):
-            number = parse_number(row.get("value", ""))
+            entered = row.get("value", "")
+            number = (
+                weighted_fraction(entered, parse_number=parse_number) if kind == "Weight" else parse_number(entered)
+            )
             if kind == "Round" and (
                 abs(number) > 12 or (number != int(number) and int((number - int(number)) * 10) == 0)
             ):

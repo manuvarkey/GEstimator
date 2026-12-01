@@ -161,6 +161,8 @@ the analysis authority. Row order matters:
   total and sets the weight base.
 - Subtotal captures the cumulative total as the next weight base.
 - Weight adds a rounded fraction of that base without changing the base.
+  Weighted inputs can use a bare fraction or a trailing percent sign.
+  The engine and stored estimate adjustments use fractions in both cases.
 - Multiply replaces total and base; Round changes the total while preserving
   the prior weight base.
 - `get_ana_rate` uses the last calculated result. A stored schedule rate may

@@ -119,9 +119,10 @@ GEstimator copies each item with its rate analysis, the resources the analysis u
 - **Renumber schedule…** renumbers item codes in order; **Row colour** highlights rows; **Rate discrepancies** lists items whose stored rate differs from their analysis.
 
 The **Overall estimate total** below the table always covers the whole project, whatever the search or filter shows.
-Open **Estimate adjustments** next to it to add percentage components, subtotals,
+Open **Estimate adjustments** next to it to add weighted additions, subtotals,
 multipliers and rounding in calculation order. Use the operation buttons above
-the rows and the arrows to reorder them. Enter `5` for a 5% addition. To
+the rows and the arrows to reorder them. Enter `5%` or `0.05` for a 5% addition.
+Amounts update as you edit. To
 calculate another percentage on a total that includes earlier additions, insert
 a **Subtotal** first. Select **Apply adjustments** to update the working project,
 then save the project to keep the changes. See the
@@ -140,7 +141,7 @@ An analysis is a list of rows, calculated from top to bottom:
 |---|---|
 | **Group** | A heading such as MATERIALS or LABOUR, followed by resource rows (code, quantity, rate, amount) and a group total. |
 | **Subtotal** | Sums the rows above it and becomes the base for the next rows. |
-| **Weighted addition** | Adds a fraction of the base, for example `Add CP&OH @ 15%` (0.15) or water charges (0.01). |
+| **Weighted addition** | Adds a fraction of the base. Enter `15%` or `0.15` for CP&OH at 15%, or `1%` or `0.01` for water charges at 1%. |
 | **Multiplier** | Replaces the running total with the base multiplied by a factor, for example to divide a lot rate by its quantity. |
 | **Round off** | Rounds the running total, for example to the nearest 0.05. |
 
@@ -254,6 +255,8 @@ and choose **Cell properties** for alignment, fill, and borders.
 For a custom layout, use **Advanced HTML** to edit the HTML and facing-page CSS.
 Notes use the same rich-text and **Advanced HTML** editor. Use **Insert logo**
 in either mode to place the selected report logo at the cursor in HTML and PDF.
+Rich text shows the logo as a locked image that you can delete as one item.
+In Advanced HTML, you can also type `{{ logo }}` anywhere in the body text.
 
 Notes and signature blocks have up to six numbered tabs each. You can add a tab
 or remove the selected tab after the first. Notes and the text before signature

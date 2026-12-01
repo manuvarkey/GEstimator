@@ -27,6 +27,17 @@ def stored_decimal(value):
     return decimal(value, max_places=324)
 
 
+def weighted_fraction(value, *, parse_number=decimal):
+    """Accept a bare fraction or an explicitly suffixed percentage."""
+    if isinstance(value, str) and (percentage := value.rstrip()).endswith("%"):
+        with localcontext() as context:
+            context.prec = 40
+            fraction = parse_number(percentage[:-1]).scaleb(-2).normalize()
+        # Enforce the same precision as a bare, stored fraction.
+        return parse_number(str(fraction))
+    return parse_number(value)
+
+
 def tax_text(value):
     """Tax percentage rounded to four places, shown without padding zeros (18, 2.5, 1.2345)."""
     from estimator.data.schedule import Currency

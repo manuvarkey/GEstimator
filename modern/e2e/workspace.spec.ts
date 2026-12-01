@@ -3930,17 +3930,41 @@ test("schedule estimate adjustments chain percentages and support undo", async (
   expect(buttonBox!.x + buttonBox!.width).toBeLessThan(totalBox!.x);
   await adjustments.click();
   const dialog = page.getByRole("dialog", { name: "Estimate adjustments" });
-  const add = dialog.getByRole("button", { name: "Percentage addition", exact: true });
+  await expect(dialog).toHaveCSS("width", "960px");
+  const add = dialog.getByRole("button", { name: "Weighted addition", exact: true });
   const apply = dialog.getByRole("button", { name: "Apply adjustments" });
+  const amount = (index: number) => dialog.getByLabel(`Adjustment ${index} amount`, { exact: true });
   await expect(apply).toBeDisabled();
   await add.click();
+  const firstRow = dialog.getByRole("group", { name: "Adjustment 1" });
+  await expect(firstRow.getByLabel("Adjustment 1 description", { exact: true })).toHaveAttribute(
+    "placeholder",
+    "Description",
+  );
+  await expect(firstRow.getByLabel("Adjustment 1 value", { exact: true })).toHaveAttribute("placeholder", "5% or 0.05");
+  await expect(amount(1)).toHaveText("—");
+  const sameLine = await firstRow.evaluate((row) => {
+    const controls = Array.from(row.querySelectorAll("select, input, button"));
+    const centers = controls.map((control) => {
+      const bounds = control.getBoundingClientRect();
+      return bounds.top + bounds.height / 2;
+    });
+    return Math.max(...centers) - Math.min(...centers) < 2;
+  });
+  expect(sameLine).toBe(true);
   await dialog.getByLabel("Adjustment 1 description", { exact: true }).fill("Contingencies");
-  await dialog.getByRole("group", { name: "Adjustment 1" }).getByLabel("Percentage", { exact: true }).fill("20");
+  await dialog.getByLabel("Adjustment 1 value", { exact: true }).fill("20%");
+  await expect(amount(1)).toHaveText("5.00");
   await add.click();
-  await dialog.getByRole("group", { name: "Adjustment 2" }).getByLabel("Percentage", { exact: true }).fill("10");
+  await expect(amount(1)).toHaveText("5.00");
+  await expect(amount(2)).toHaveText("—");
+  await dialog.getByLabel("Adjustment 2 value", { exact: true }).fill("0.10");
+  await expect(amount(2)).toHaveText("2.50");
   await dialog.getByRole("button", { name: "Subtotal", exact: true }).click();
   await dialog.getByRole("button", { name: "Move adjustment 3 up", exact: true }).click();
   await expect(dialog.getByLabel("Adjustment 2 type", { exact: true })).toHaveValue("Subtotal");
+  await expect(amount(2)).toHaveText("30.00");
+  await expect(amount(3)).toHaveText("3.00");
   await dialog.getByRole("button", { name: "Round", exact: true }).click();
   await expect(dialog.getByLabel("Adjustment 4 type", { exact: true })).toHaveValue("Round");
   await dialog.getByRole("button", { name: "Remove adjustment 4", exact: true }).click();
@@ -3976,8 +4000,17 @@ test("schedule estimate adjustments chain percentages and support undo", async (
   await page.getByRole("button", { name: "Switch to dark theme" }).click();
   await adjustments.click();
   await assertTheme();
-  await expect(dialog.getByRole("group", { name: "Adjustment 1" })).toContainText("5.00");
+  await expect(dialog.getByLabel("Adjustment 1 value", { exact: true })).toHaveValue("0.2");
+  await expect(amount(1)).toHaveText("5.00");
+  const columnWidths = await dialog
+    .locator(".template-amount")
+    .evaluateAll((cells) => cells.map((cell) => cell.getBoundingClientRect().width));
+  expect(new Set(columnWidths).size).toBe(1);
+  await dialog.getByLabel("Adjustment 1 value", { exact: true }).fill("40%");
+  await expect(amount(1)).toHaveText("10.00");
+  await expect(amount(3)).toHaveText("3.50");
   await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(total).toContainText("33.00");
 });
 
 test("keyboard shortcut help groups commands into accessible categories", async ({ page }) => {

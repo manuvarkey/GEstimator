@@ -19,8 +19,8 @@ TAGS = set(
 )
 VOID = {"br", "col", "hr", "img"}
 VISUAL_TAGS = TAGS - {"small", "img"}
-LOGO_FIELD = "{{ logo }}"
-VISUAL_LOGO_ATTRS = {"src": LOGO_FIELD, "alt": "Estimate logo"}
+LOGO_EXPRESSION = re.compile(r"\{\{\s*logo\s*\}\}")
+LOGO_ALT = "Estimate logo"
 VISUAL_STYLES = {
     "text-align",
     "text-decoration",
@@ -168,12 +168,13 @@ def table_layout(table):
 class _Parser(HTMLParser):
     """Reject unsupported markup explicitly instead of silently stripping author work."""
 
-    def __init__(self, logo, allow_logo_field):
+    def __init__(self, logo, allow_logo_field, expand_text_logo):
         super().__init__(convert_charrefs=True)
         self.root = Element("div")
         self.stack = [self.root]
         self.logo = logo
         self.allow_logo_field = allow_logo_field
+        self.expand_text_logo = expand_text_logo
         self.count = 0
 
     def handle_starttag(self, tag, attrs):
@@ -225,7 +226,7 @@ class _Parser(HTMLParser):
                 tag == "img" and key == "src" and value == self.logo and (not value or value.startswith("data:image/"))
             ):
                 values[key] = value
-            elif self.allow_logo_field and tag == "img" and key == "src" and value == LOGO_FIELD:
+            elif self.allow_logo_field and tag == "img" and key == "src" and LOGO_EXPRESSION.fullmatch(value):
                 values[key] = value
             else:
                 raise ValueError(f"Unsupported template HTML attribute: {key}")
@@ -251,7 +252,16 @@ class _Parser(HTMLParser):
     def handle_data(self, data):
         if data.strip() and self.stack[-1].tag in {"table", "colgroup", "thead", "tbody", "tfoot", "tr", "ul", "ol"}:
             raise ValueError("Place template text inside table cells or list items")
-        self.stack[-1].children.append(data)
+        children = self.stack[-1].children
+        if self.expand_text_logo and self.logo and self.logo in data:
+            # Resolve bare fields in text only. Generated images follow the same validation limits.
+            first, *remaining = data.split(self.logo)
+            children.append(first)
+            for part in remaining:
+                self.handle_starttag("img", [("src", self.logo), ("alt", LOGO_ALT)])
+                children.append(part)
+        else:
+            children.append(data)
 
     def handle_decl(self, decl):
         raise ValueError("Use an HTML fragment without a document declaration")
@@ -260,9 +270,9 @@ class _Parser(HTMLParser):
         raise ValueError("Unsupported template processing instruction")
 
 
-def parse(source, logo="", *, allow_logo_field=False):
+def parse(source, logo="", *, allow_logo_field=False, expand_text_logo=False):
     """Return bounded canonical presentation nodes, with no executable attributes."""
-    parser = _Parser(logo, allow_logo_field)
+    parser = _Parser(logo, allow_logo_field, expand_text_logo)
     parser.feed(source)
     parser.close()
     if len(parser.stack) != 1:
@@ -272,7 +282,7 @@ def parse(source, logo="", *, allow_logo_field=False):
 
 def render_html(source, logo=""):
     """Escape text leaves and emit only validated HTML elements and attributes."""
-    root = parse(source, logo)
+    root = parse(source, logo, expand_text_logo=True)
     return "".join(child.html() if isinstance(child, Element) else escape(child) for child in root.children)
 
 
@@ -304,11 +314,25 @@ def visual_editor(params):
             d.lower_name not in allowed_styles for d in tinycss2.parse_declaration_list(node.attrs.get("style", ""))
         ):
             return None
-        for index, child in enumerate(node.children):
+        children = []
+        marker = {"data-se-report-logo": ""}
+        for child in node.children:
             if isinstance(child, Element):
-                # The visual editor receives a text placeholder, never an unresolved image URL.
-                if child.tag == "img" and child.attrs == VISUAL_LOGO_ATTRS:
-                    node.children[index] = LOGO_FIELD
+                if (
+                    child.tag == "img"
+                    and child.attrs.keys() == {"src", "alt"}
+                    and child.attrs["alt"] == LOGO_ALT
+                    and LOGO_EXPRESSION.fullmatch(child.attrs["src"])
+                ):
+                    children.append(Element("span", marker))
                 else:
                     pending.append(child)
+                    children.append(child)
+            else:
+                # Send inert markers for both authored image tags and standalone fields.
+                first, *remaining = LOGO_EXPRESSION.split(child)
+                children.append(first)
+                for part in remaining:
+                    children.extend((Element("span", marker), part))
+        node.children = children
     return "".join(child.html() if isinstance(child, Element) else escape(child) for child in root.children)

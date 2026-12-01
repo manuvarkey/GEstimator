@@ -17,10 +17,11 @@ withDefaults(
 const captions = {
   Group: { label: "Resource group", value: "Code" },
   Subtotal: { label: "Subtotal", value: "" },
-  Weight: { label: "Percentage addition", value: "Percentage" },
+  Weight: { label: "Weighted addition", value: "5% or 0.05" },
   Multiply: { label: "Multiply", value: "Multiplier" },
   Round: { label: "Round", value: "Rounding places or increment" },
 };
+
 const keys = new WeakMap<TemplateRow, number>();
 let nextKey = 0;
 function keyFor(row: TemplateRow) {
@@ -52,72 +53,77 @@ function move(index: number, delta: number) {
     </button>
   </div>
   <div class="template-rows" v-if="rows.length">
-    <fieldset v-for="(row, index) in rows" :key="keyFor(row)" class="template-row" :disabled="disabled">
-      <legend>{{ prefix }} {{ index + 1 }}</legend>
-      <div class="template-fields">
-        <label>
-          Type
-          <select v-model="row.kind" :aria-label="`${prefix} ${index + 1} type`" :disabled="disabled">
-            <option v-for="kind in kinds ?? analysisTemplateKinds" :key="kind" :value="kind">
-              {{ kinds ? captions[kind].label : kind }}
-            </option>
-          </select>
-        </label>
-        <label>
-          Description
-          <input
-            v-model="row.description"
-            :aria-label="`${prefix} ${index + 1} description`"
-            :placeholder="estimate ? captions[row.kind].label : undefined"
-          />
-        </label>
-        <label v-if="row.kind !== 'Subtotal'">
-          {{ row.kind === "Weight" && !estimate ? "Factor" : captions[row.kind].value }}
-          <input v-if="row.kind === 'Group'" v-model="row.code" :aria-label="`${prefix} ${index + 1} code`" />
-          <input
-            v-else
-            v-model="row.value"
-            :aria-label="estimate ? undefined : `${prefix} ${index + 1} value`"
-            :required="estimate"
-          />
-        </label>
+    <div
+      v-for="(row, index) in rows"
+      :key="keyFor(row)"
+      class="template-row"
+      :class="{ 'template-row-with-amount': $slots.amount }"
+      role="group"
+      :aria-label="`${prefix} ${index + 1}`"
+    >
+      <select v-model="row.kind" :aria-label="`${prefix} ${index + 1} type`" title="Row type" :disabled="disabled">
+        <option v-for="kind in kinds ?? analysisTemplateKinds" :key="kind" :value="kind">
+          {{ kinds || kind === "Weight" ? captions[kind].label : kind }}
+        </option>
+      </select>
+      <input
+        v-model="row.description"
+        :aria-label="`${prefix} ${index + 1} description`"
+        placeholder="Description"
+        :disabled="disabled"
+      />
+      <input
+        v-if="row.kind === 'Group'"
+        v-model="row.code"
+        :aria-label="`${prefix} ${index + 1} code`"
+        placeholder="Code"
+        :disabled="disabled"
+      />
+      <input
+        v-else-if="row.kind !== 'Subtotal'"
+        v-model="row.value"
+        :aria-label="`${prefix} ${index + 1} value`"
+        :placeholder="captions[row.kind].value"
+        :title="captions[row.kind].value"
+        :disabled="disabled"
+        :required="estimate"
+      />
+      <div v-if="$slots.amount" class="template-amount">
+        <slot name="amount" :index="index" />
       </div>
-      <div class="template-actions">
-        <slot :index="index" />
-        <div class="template-order">
-          <button
-            type="button"
-            class="icon-button"
-            :aria-label="`Move ${prefix.toLowerCase()} ${index + 1} up`"
-            :disabled="disabled || index === 0"
-            title="Move this row earlier"
-            @click="move(index, -1)"
-          >
-            <AppIcon name="up" />
-          </button>
-          <button
-            type="button"
-            class="icon-button"
-            :aria-label="`Move ${prefix.toLowerCase()} ${index + 1} down`"
-            :disabled="disabled || index === rows.length - 1"
-            title="Move this row later"
-            @click="move(index, 1)"
-          >
-            <AppIcon name="down" />
-          </button>
-          <button
-            type="button"
-            class="icon-button danger"
-            :aria-label="`Remove ${prefix.toLowerCase()} ${index + 1}`"
-            :disabled="disabled"
-            title="Remove this row"
-            @click="rows.splice(index, 1)"
-          >
-            <AppIcon name="trash" />
-          </button>
-        </div>
+      <div class="template-order">
+        <button
+          type="button"
+          class="icon-button"
+          :aria-label="`Move ${prefix.toLowerCase()} ${index + 1} up`"
+          :disabled="disabled || index === 0"
+          title="Move this row earlier"
+          @click="move(index, -1)"
+        >
+          <AppIcon name="up" />
+        </button>
+        <button
+          type="button"
+          class="icon-button"
+          :aria-label="`Move ${prefix.toLowerCase()} ${index + 1} down`"
+          :disabled="disabled || index === rows.length - 1"
+          title="Move this row later"
+          @click="move(index, 1)"
+        >
+          <AppIcon name="down" />
+        </button>
+        <button
+          type="button"
+          class="icon-button danger"
+          :aria-label="`Remove ${prefix.toLowerCase()} ${index + 1}`"
+          :disabled="disabled"
+          title="Remove this row"
+          @click="rows.splice(index, 1)"
+        >
+          <AppIcon name="trash" />
+        </button>
       </div>
-    </fieldset>
+    </div>
   </div>
   <button
     v-if="!kinds"
@@ -131,9 +137,7 @@ function move(index: number, delta: number) {
 </template>
 
 <style scoped>
-.analysis-row-tools,
-.template-actions,
-.template-order {
+.analysis-row-tools {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -141,8 +145,8 @@ function move(index: number, delta: number) {
 }
 .template-rows {
   display: grid;
-  gap: 8px;
-  margin-block-start: 12px;
+  gap: 4px;
+  margin-block-start: 8px;
 }
 .template-rows:has(+ button) {
   max-block-size: 330px;
@@ -150,27 +154,29 @@ function move(index: number, delta: number) {
   margin-block-end: 12px;
 }
 .template-row {
-  margin: 0;
-  padding: 6px 10px;
-  min-inline-size: 0;
-  border: 1px solid var(--line);
-  border-radius: var(--control-radius);
-}
-.template-fields {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
-  align-items: end;
-  gap: 8px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) minmax(0, 0.9fr) auto;
+  align-items: center;
+  gap: 6px;
 }
-.template-fields label {
-  display: grid;
+.template-row-with-amount {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) minmax(0, 0.9fr) min(16ch, 20%) auto;
+}
+.template-row > :is(input, select) {
   min-inline-size: 0;
-  gap: 3px;
-}
-.template-actions {
-  margin-block-start: 4px;
+  inline-size: 100%;
 }
 .template-order {
-  margin-inline-start: auto;
+  display: flex;
+  align-items: center;
+  grid-column: -2 / -1;
+}
+.template-amount {
+  grid-column: 4;
+  text-align: end;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 </style>

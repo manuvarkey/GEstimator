@@ -8,7 +8,14 @@ import ReportMarkupEditor from "./ReportMarkupEditor.vue";
 const ReportVisualEditor = defineAsyncComponent(() => import("./ReportVisualEditor.vue"));
 const source = defineModel<string>({ default: "" });
 const props = withDefaults(
-  defineProps<{ label: string; sourceLabel: string; maxlength?: number; customLayout?: boolean; disabled?: boolean }>(),
+  defineProps<{
+    label: string;
+    sourceLabel: string;
+    logo: string;
+    maxlength?: number;
+    customLayout?: boolean;
+    disabled?: boolean;
+  }>(),
   { maxlength: 20000 },
 );
 const advanced = ref(false);
@@ -113,6 +120,7 @@ function insertLogo() {
         :key="prepared"
         :html="prepared"
         :label="label"
+        :logo="logo"
         :disabled="disabled"
         @change="change"
       />

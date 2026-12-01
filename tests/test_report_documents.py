@@ -92,13 +92,33 @@ class ReportDocuments(unittest.TestCase):
         self.assertEqual(before, self.state())
         json.dumps(result, allow_nan=False)
 
+    def test_estimate_adjustment_preview_uses_fractional_weights_without_a_write(self):
+        service = self.service
+        subtotal = service.call("schedule.editor.state", {})["estimate_subtotal"]
+        before = self.state()
+        rows = [
+            dict(kind="Weight", description="", value="10%"),
+            dict(kind="Weight", description="", value="0.10"),
+            dict(kind="Subtotal", description="", value=""),
+            dict(kind="Multiply", description="", value=""),
+            dict(kind="Round", description="", value="0"),
+        ]
+        params = dict(revision=service.revision, subtotal=subtotal, rows=rows)
+        method = "schedule.editor.estimate_adjustments.preview"
+        self.assertEqual(service.call(method, params), ["1.43", "1.43", "17.14", None, None])
+        rows[3]["value"] = "2"
+        self.assertEqual(service.call(method, params), ["1.43", "1.43", "17.14", "34.28", "34"])
+        with self.assertRaisesRegex(ValueError, "Stale project edit"):
+            service.call(method, {**params, "revision": service.revision - 1})
+        self.assertEqual(before, self.state())
+
     def test_estimate_adjustments_chain_round_trip_and_exports(self):
         service = self.service
         rows = [
-            dict(kind="Weight", description="Contingencies", value="20/2"),
-            dict(kind="Weight", description="Discount", value="-5"),
+            dict(kind="Weight", description="Contingencies", value="10%"),
+            dict(kind="Weight", description="Discount", value="-0.05"),
             dict(kind="Subtotal", description="Before tax", value=""),
-            dict(kind="Weight", description="<Tax>", value="20"),
+            dict(kind="Weight", description="<Tax>", value="20/100"),
             dict(kind="Subtotal", description="With tax", value=""),
             dict(kind="Multiply", description="Multiplier", value="2"),
             dict(kind="Round", description="Rounded", value="0"),
@@ -117,6 +137,7 @@ class ReportDocuments(unittest.TestCase):
         self.assertEqual(view["grand_total"], "36.00")
         self.assertEqual(view["estimate_adjustments"], report["estimate_adjustments"])
         self.assertEqual(report["total"], "36.00")
+        self.assertEqual(report["estimate_adjustments"][0]["value"], "0.1")
         self.assertEqual(
             [row["amount"] for row in report["estimate_adjustments"]],
             ["1.43", "-0.71", "15.00", "3.00", "18.00", "36.00", "36"],
@@ -130,6 +151,7 @@ class ReportDocuments(unittest.TestCase):
         document = build_document(service.db, service.revision, ReportSpec.parse({}))
         rendered = render_html(document)
         self.assertIn("&lt;Tax&gt;", rendered)
+        self.assertIn('<td>Percentage addition</td><td class="number">10%</td>', rendered)
         self.assertIn('<p class="total">Schedule subtotal: 14.28</p>', rendered)
         for caption in ("Value", "Amount"):
             self.assertIn(f'<th class="number">{caption}</th>', rendered)
@@ -141,6 +163,8 @@ class ReportDocuments(unittest.TestCase):
         amounts = {label.value: amount.value for label, amount in abstract.iter_rows(min_col=1, max_col=2)}
         self.assertEqual(amounts["Schedule subtotal"], "=SUM(B4:B5)")
         self.assertEqual(amounts["Contingencies (Percentage addition)"], "=ROUND(C8*B7,2)")
+        self.assertEqual(abstract["C8"].value, 0.1)
+        self.assertEqual(abstract["C8"].number_format, "0.############%")
         self.assertEqual(amounts["Estimate total"], "=ROUND(B14,2)")
         workbook.close()
 

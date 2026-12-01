@@ -1121,13 +1121,6 @@ test("SunEditor typography, tables, and rules survive report preview and reopeni
 test("report editors insert and render the reusable logo field", async ({ page }) => {
   const report = await openReport(page);
   const logoMarkup = '<img src="{{ logo }}" alt="Estimate logo">';
-  await report.getByLabel("Report logo", { exact: true }).setInputFiles({
-    name: "office.svg",
-    mimeType: "image/svg+xml",
-    buffer: Buffer.from(
-      '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><rect width="40" height="20"/></svg>',
-    ),
-  });
   await report.getByText("Custom facing page template", { exact: true }).click();
   const cover = report.locator(".facing-editor");
   const visual = cover.getByRole("textbox", { name: "Facing page text", exact: true });
@@ -1135,14 +1128,43 @@ test("report editors insert and render the reusable logo field", async ({ page }
   await page.keyboard.insertText("Cover");
   await visual.press("Enter");
   await cover.getByRole("button", { name: "Insert logo", exact: true }).click();
-  await expect(visual).toContainText("{{ logo }}");
+  const coverImage = visual.getByRole("img", { name: "Estimate logo", exact: true });
+  await expect(coverImage).toBeVisible();
+  await expect(coverImage).toHaveAttribute("src", /^data:image\/svg\+xml,/);
+  expect(await coverImage.evaluate((image: HTMLElement) => image.isContentEditable)).toBe(false);
+  await expect(visual).not.toContainText("{{ logo }}");
+  await cover.getByRole("button", { name: /^Undo/ }).click();
+  await expect(coverImage).toHaveCount(0);
+  await cover.getByRole("button", { name: /^Redo/ }).click();
+  await expect(coverImage).toBeVisible();
+  expect(await coverImage.evaluate((image: HTMLElement) => image.isContentEditable)).toBe(false);
+
+  await report.getByLabel("Report logo", { exact: true }).setInputFiles({
+    name: "office.svg",
+    mimeType: "image/svg+xml",
+    buffer: Buffer.from(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="80"><rect width="640" height="80"/></svg>',
+    ),
+  });
+  await expect(coverImage).toHaveAttribute("src", /^data:image\/svg\+xml;base64,/);
+  await expect.poll(() => coverImage.evaluate((node: HTMLImageElement) => node.naturalWidth)).toBe(640);
+  const dimensions = () =>
+    coverImage.evaluate((node) => {
+      const box = node.getBoundingClientRect();
+      return { width: Math.round(box.width), height: Math.round(box.height) };
+    });
+  const insertedSize = await dimensions();
+  expect(insertedSize.width).toBeLessThan(200);
+  expect(insertedSize.width / insertedSize.height).toBeCloseTo(8, 0);
   await cover.getByRole("button", { name: "Advanced HTML", exact: true }).click();
   const coverSource = cover.getByRole("textbox", { name: "Facing page HTML", exact: true });
-  await expect(coverSource).toHaveValue(
-    /^<p>Cover<\/p>\n<p><img src="\{\{ logo \}\}" alt="Estimate logo">(?:<br>)?<\/p>$/,
-  );
+  const coverHtml = await coverSource.inputValue();
+  expect(coverHtml).toContain(logoMarkup);
+  expect(coverHtml).not.toContain("data:image/");
   await cover.getByRole("button", { name: "Rich text", exact: true }).click();
-  await expect(visual).toContainText("{{ logo }}");
+  await expect(coverImage).toHaveAttribute("src", /^data:image\/svg\+xml;base64,/);
+  await expect.poll(dimensions).toEqual(insertedSize);
+  expect(await coverImage.evaluate((image: HTMLElement) => image.isContentEditable)).toBe(false);
 
   const notes = report.locator(".report-sections > li").filter({ has: page.getByLabel("Include narrative") });
   await notes.getByLabel("Include narrative").click();
@@ -1156,17 +1178,21 @@ test("report editors insert and render the reusable logo field", async ({ page }
   await notes.getByRole("button", { name: "Insert logo", exact: true }).press("Enter");
   const authored = `<p>Prepared for <strong>{{ organization }}</strong></p>\n  <p>${logoMarkup}</p>`;
   await expect(notesSource).toHaveValue(authored);
+  const withBareLogo = authored + "\n<p>Office {{ logo }}</p>";
+  await notesSource.fill(withBareLogo);
   await notes.getByRole("button", { name: "Rich text", exact: true }).click();
-  await expect(notes.getByRole("textbox", { name: "Notes text", exact: true })).toContainText("{{ logo }}");
+  const notesText = notes.getByRole("textbox", { name: "Notes text", exact: true });
+  await expect(notesText.getByRole("img", { name: "Estimate logo", exact: true })).toHaveCount(2);
   await notes.getByRole("button", { name: "Advanced HTML", exact: true }).click();
-  await expect(notesSource).toHaveValue(authored);
+  await expect(notesSource).toHaveValue(withBareLogo);
 
   await expect(report.getByText("Report edits update the working project.", { exact: false })).toBeVisible();
   await generatePreview(page, report.getByRole("button", { name: "Generate preview", exact: true }));
   const preview = await inspectHtml(page);
-  for (const location of [".custom-facing", "#narrative"]) {
-    const image = preview.locator(location).getByRole("img", { name: "Estimate logo", exact: true });
-    await expect(image).toBeVisible();
-    await expect(image).toHaveAttribute("src", /^data:image\/svg\+xml;base64,/);
-  }
+  const facingLogo = preview.locator(".custom-facing").getByRole("img", { name: "Estimate logo", exact: true });
+  await expect(facingLogo).toBeVisible();
+  await expect(facingLogo).toHaveAttribute("src", /^data:image\/svg\+xml;base64,/);
+  const notesLogos = preview.locator("#narrative").getByRole("img", { name: "Estimate logo", exact: true });
+  await expect(notesLogos).toHaveCount(2);
+  await expect(notesLogos.last()).toHaveAttribute("src", /^data:image\/svg\+xml;base64,/);
 });

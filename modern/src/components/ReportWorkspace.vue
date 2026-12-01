@@ -231,6 +231,7 @@ defineExpose({ exportWorkbook: exportReport, canExport, commit, pending });
                 <ReportFacingEditor
                   v-model:source="specification.facing_template"
                   v-model:css="specification.facing_css"
+                  :logo="specification.logo"
                   :disabled="editingLocked"
                 />
               </div>
@@ -248,6 +249,7 @@ defineExpose({ exportWorkbook: exportReport, canExport, commit, pending });
             </details>
             <ReportSections
               v-model="specification.sections"
+              :logo="specification.logo"
               :locked="editingLocked"
               :default-sections="defaults?.sections ?? []"
               :signoff-defaults="
