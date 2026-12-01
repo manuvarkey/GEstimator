@@ -166,8 +166,12 @@ test("real project navigation protects unsaved drafts and save-copy clears dirty
   // The other project opens in a new tab; this project and its draft stay open.
   const projectTabs = page.getByRole("navigation", { name: "Open projects" }).getByRole("tab");
   await expect(projectTabs).toHaveCount(2);
-  await expect(projectTabs.nth(1)).toHaveAttribute("aria-selected", "true");
-  await projectTabs.nth(0).click();
+  const openedProject = projectTabs.nth(1);
+  await expect(openedProject).toHaveAccessibleName("DSR 2021");
+  await expect(openedProject).toHaveAttribute("aria-selected", "true");
+  const originalProject = projectTabs.nth(0);
+  await originalProject.click();
+  await expect(originalProject).toHaveAttribute("aria-selected", "true");
   await expect(page.locator(".draft-badge")).toContainText("Unsaved changes");
   const output = resolve(directory, "review.eproj");
   nativeDialogResults.push(output);

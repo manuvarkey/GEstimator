@@ -3401,3 +3401,8 @@ sections. The focused light and dark theme test and formatting checks passed.
 - All six focused Chromium workflows passed locally, covering the three picker
   keyboard paths, two report flows and custom resource entry. The production
   frontend build, changed-file formatting and documentation checks passed.
+- The next Windows run cleared the previous browser failures and found two
+  remaining test issues. The project navigation check now waits for the
+  opened tab before returning to the original draft, and the GTK shortcut
+  check uses the custom resource dialog's accessible close label. Both
+  focused Chromium workflows passed locally.

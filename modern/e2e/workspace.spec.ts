@@ -1528,7 +1528,7 @@ test("GTK insertion shortcuts retain schedule parents and target the active edit
   await page.keyboard.press("ControlOrMeta+Shift+i");
   const custom = page.getByRole("dialog", { name: "Add custom resource", exact: true });
   await expect(custom).toBeVisible();
-  await custom.getByRole("button", { name: "Close", exact: true }).click();
+  await custom.getByRole("button", { name: "Close dialog", exact: true }).click();
   await expect(custom).not.toBeVisible();
   await applyRecordsIfDirty(page);
   await page.locator("#view-resources").click();
