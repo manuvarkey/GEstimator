@@ -25,6 +25,7 @@ interface ProjectFilesContext {
   closeProjectTab: ReturnType<typeof useDocumentTabs>["closeProjectTab"];
   continueAfterSave: () => Promise<void>;
   showSchedule: () => void;
+  commitReport: () => Promise<boolean>;
 }
 
 /** Project file dialogs, recovery and queued opens for one mounted workspace.
@@ -105,6 +106,7 @@ export function useProjectFiles(context: ProjectFilesContext) {
   }
 
   async function showFile(mode: "open" | "save") {
+    if (mode === "save" && !(await context.commitReport())) return;
     // Step 1: offer recent files and recovery before opening the native picker.
     filePath.value =
       mode === "save" ? state.value?.source_path?.replace(/\.eproj$/i, "-edited.eproj") || "estimate.eproj" : "";
@@ -187,6 +189,7 @@ export function useProjectFiles(context: ProjectFilesContext) {
   }
 
   async function saveProject() {
+    if (!(await context.commitReport())) return;
     if (!state.value?.source_path) {
       await showFile("save");
       return;

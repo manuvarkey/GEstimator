@@ -89,6 +89,14 @@ holds author-maintained database notes in Markdown. See
 [`metadata.py`](../../modern/backend/metadata.py) for `## Category: <name>` note
 sections and [MCP source notes](mcp.md#sources-and-placement).
 
+`project_report_specification` optionally stores the version-one report definition
+as bounded JSON. It is additive metadata: no file-version/table change is required.
+The [report contract](../features/report-documents.md#saved-report-definitions)
+owns validation, unsupported-data preservation and project edit behavior. Report
+snapshot and preview operations themselves are read-only. Report edits use project
+transactions and undo; ordinary saves/recovery copy it with the other project data. Persisted
+row filters are excluded until their deletion/ID-reuse lifecycle is implemented.
+
 `project_measurement` contains JSON from
 [`Measurement.get_model`](../../estimator/data/measurement.py):
 
@@ -145,6 +153,9 @@ user/library databases. Their columns are owned by
   The Flatpak Save Copy chooser can confirm replacement of an existing file.
   GEstimator stages the complete copy and preserves the previous file before
   replacement. Direct path requests still require an unused filename.
+- Workbook and report exports stage chooser-confirmed replacements on every
+  platform and replace the destination only after successful rendering. Failed
+  rendering preserves the previous file; unconfirmed paths use exclusive creation.
 - Recovery writes staged snapshots and uses per-copy OS claims to keep active
   documents in other processes from offering/deleting the same recovery copy.
   Recovery includes pending analysis/record drafts; it does not persist undo history.
@@ -171,3 +182,22 @@ Relevant tests include [modern backend](../../tests/test_modern_backend.py),
 [document sessions](../../tests/test_document_sessions.py) and
 [MCP queries](../../tests/test_mcp_query.py). Follow the [testing guide](../testing.md)
 and record actual results in the [validation log](../migration/validation.md).
+
+
+### Estimate field defaults
+
+`project_estimate_fields` is a legacy optional JSON ProjectTable value for
+report metadata, templates, notes and signoff. Reports reads it when a project
+lacks a saved report definition. New projects use program defaults until a
+report edit creates `project_report_specification`. General project settings,
+ordinary saves and recovery retain the legacy key. See the [report contract](../features/report-documents.md#estimate-defaults-signature-blocks-and-notes-templates).
+
+
+### Estimate adjustment rows
+
+`project_estimate_adjustments` is an optional JSON array in ProjectTable. Each
+row stores its operation kind, description and normalized numeric value as
+text. Calculated amounts are derived on read. An absent key means an empty
+sequence and requires no migration. Schedule edits to this setting use the
+existing revision check and project undo/redo transaction. See the
+[estimate adjustment contract](../features/report-documents.md#estimate-adjustments).

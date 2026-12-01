@@ -5,6 +5,7 @@ import MeasurementRecordLayout from "./MeasurementRecordLayout.vue";
 import MeasurementRecordRibbon from "./MeasurementRecordRibbon.vue";
 import MeasurementPropertiesDialog from "./MeasurementPropertiesDialog.vue";
 import type { ColumnDefinition, CellComponent } from "tabulator-tables";
+import EstimateAdjustmentsDialog from "./EstimateAdjustmentsDialog.vue";
 import DataTable from "./DataTable.vue";
 import AppIcon from "./AppIcon.vue";
 import ProjectListRibbon from "./ProjectListRibbon.vue";
@@ -63,6 +64,7 @@ const emit = defineEmits<{
   discardRecords: [];
 }>();
 const state = ref<GridState>();
+const estimateAdjustments = ref<InstanceType<typeof EstimateAdjustmentsDialog>>();
 const rateDiscrepancies = ref<InstanceType<typeof ScheduleRateDiscrepancies>>();
 
 const emptyRows: [] = [];
@@ -769,13 +771,26 @@ watch(
         :source="source"
         :run="run"
       />
-      <div
-        v-if="view === 'schedule' && state"
-        class="schedule-estimate-total"
-        role="status"
-        aria-label="Overall estimate total"
-      >
-        <span>Overall estimate total</span><strong>{{ formatMoney(state.grand_total ?? "0.00") }}</strong>
+      <div v-if="view === 'schedule' && state" class="schedule-estimate-total">
+        <button v-if="!source" type="button" :disabled="busy" @click="estimateAdjustments?.show()">
+          Estimate adjustments
+        </button>
+        <div class="schedule-total-value" role="status" aria-label="Overall estimate total">
+          <span>Overall estimate total </span><strong>{{ formatMoney(state.grand_total ?? "0.00") }}</strong>
+        </div>
+        <EstimateAdjustmentsDialog
+          v-if="!source"
+          ref="estimateAdjustments"
+          :rows="state.estimate_adjustments ?? []"
+          :subtotal="state.estimate_subtotal ?? '0.00'"
+          :revision="state.revision"
+          :busy="busy"
+          :error="error"
+          :apply="
+            (rows, revision) =>
+              command('project.settings.edit', { revision, settings: { project_estimate_adjustments: rows } })
+          "
+        />
       </div>
       <div v-if="!isMeasurement" class="pagination">
         <button class="text-button" :disabled="busy || page === 0" @click="goToPage(page - 1)">Previous</button

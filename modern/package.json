@@ -15,7 +15,9 @@
     "@tauri-apps/api": "^2.0.0",
     "@tauri-apps/plugin-clipboard-manager": "^2.5.0",
     "@tauri-apps/plugin-dialog": "^2.8.4",
+    "pdfjs-dist": "6.5.438",
     "primevue": "^4.0.0",
+    "suneditor": "3.4.3",
     "tabulator-tables": "^6.3.0",
     "vue": "^3.5.0"
   },

@@ -1,5 +1,6 @@
 """Build read-only Schedule and Resources table pages and incremental updates."""
 
+from dataclasses import asdict
 from decimal import Decimal
 
 from peewee import fn
@@ -7,6 +8,7 @@ from peewee import fn
 from estimator import misc
 from estimator.data.schedule import Currency
 
+from . import estimate_adjustments
 from .metadata import presentation
 from .numbers import tax_text
 from .search import desktop_codes
@@ -23,7 +25,7 @@ def state(editor, kind, p):
     table = db.ResourceTable if resource else db.ScheduleTable
     category = db.ResourceCategoryTable if resource else db.ScheduleCategoryTable
     query, filters, offset, limit = _page_request(p)
-    summary = {} if resource else _schedule_summary(table, category)
+    summary = {} if resource else _schedule_summary(db, table, category)
     if not p.get("source") and "since" in p and not p.get("reveal_id"):
         delta = _row_delta(editor, kind, p, query, db, table, resource, summary)
         if delta is not None:
@@ -108,27 +110,30 @@ def _page_request(p):
     return query, filters, offset, limit
 
 
-def _schedule_summary(table, category):
+def _schedule_summary(db, table, category):
     """Total all billable schedule rows using a tuple query."""
     # Tuples, not models: hydrating every schedule row dominated this request.
-    return dict(
-        grand_total=str(
-            Currency(
-                sum(
-                    (
-                        Currency((rate or 0) * (qty or 0))
-                        for rate, qty, unit, description in table.select(
-                            table.rate, table.qty, table.unit, category.description
-                        )
-                        .join(category)
-                        .tuples()
-                        if unit and description != misc.SUB_ANA_TITLE
-                    ),
-                    Decimal(0),
+    base = Currency(
+        sum(
+            (
+                Currency((rate or 0) * (qty or 0))
+                for rate, qty, unit, description in table.select(
+                    table.rate, table.qty, table.unit, category.description
                 )
-            )
+                .join(category)
+                .tuples()
+                if unit and description != misc.SUB_ANA_TITLE
+            ),
+            Decimal(0),
         )
     )
+    # Fetch just the optional key, avoiding large unrelated project settings.
+    settings = db.ProjectTable
+    row = settings.get_or_none(settings.key == estimate_adjustments.KEY)
+    total, breakdown = estimate_adjustments.evaluate(
+        base, estimate_adjustments.load({row.key: row.value} if row else {})
+    )
+    return dict(grand_total=total, estimate_subtotal=str(base), estimate_adjustments=[asdict(row) for row in breakdown])
 
 
 def _row_delta(editor, kind, p, query, db, table, resource, summary):

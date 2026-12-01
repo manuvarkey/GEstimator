@@ -2673,7 +2673,6 @@ textarea.measurement-entry-title {
 .schedule-estimate-total {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   flex: none;
   gap: 16px;
   padding: 10px 12px;
@@ -2682,6 +2681,10 @@ textarea.measurement-entry-title {
   background: var(--accent-soft);
   color: var(--text);
   font-weight: 700;
+}
+.schedule-total-value {
+  margin-inline-start: auto;
+  text-align: end;
 }
 .schedule-estimate-total strong {
   color: var(--accent);
@@ -3544,6 +3547,12 @@ button.danger .app-icon,
 .project-settings .field {
   margin: 0;
 }
+.project-settings-body {
+  display: grid;
+  gap: 16px;
+  padding-block-start: 16px;
+  min-inline-size: 0;
+}
 .notes-heading {
   display: flex;
   align-items: center;
@@ -3738,4 +3747,35 @@ button.danger .app-icon,
 }
 .type-ahead.missing .type-ahead-text {
   color: var(--danger);
+}
+
+/* Insertion edges follow the pointer in report section and column lists. */
+.drop-before::before,
+.drop-after::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  block-size: 3px;
+  background: var(--accent);
+  border-radius: 2px;
+  pointer-events: none;
+  z-index: 1;
+}
+.drop-before::before {
+  inset-block-start: -2px;
+}
+.drop-after::after {
+  inset-block-end: -2px;
+}
+
+/* Notes and signature editors share their two-action footer in every settings host. */
+.editor-page-actions {
+  display: flex;
+  gap: 8px;
+  margin-block-start: 12px;
+}
+.editor-page-actions .button {
+  flex: 1;
+  min-inline-size: 0;
+  white-space: normal;
 }

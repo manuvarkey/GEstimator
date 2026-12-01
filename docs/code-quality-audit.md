@@ -171,3 +171,249 @@ to verify native chooser behavior, file forwarding and Documents mount access.
 
 Actual commands, results and platform limits are recorded in the
 [validation log](migration/validation.md).
+
+## 2026-11-29 report release packaging blocker
+
+The initial audit at report commit `818a93d` tested the frozen Linux backend outside the checkout with all
+eight measurement templates, bundled fonts and an isolated PATH. HTML and XLSX
+exports succeeded, but PDF availability was false without an external renderer.
+Supplying the development WeasyPrint executable made PDF export succeed.
+
+That build did not satisfy the [required renderer release gate](releasing.md#required-pdf-renderer-gate).
+At that point, root runtime requirements omitted WeasyPrint; `modern/bundle_backend.py` built
+only the backend, and the Tauri configuration shipped no renderer resource or
+additional renderer binary. Required work remains: package the managed renderer
+and native libraries for each distribution, update offline package inputs, and
+verify PDF export from clean Linux/Windows installations. The standalone Windows
+executable remains an allowed route. Passing source tests or this frozen-backend
+smoke test must not be described as complete release readiness.
+
+The follow-up implements the required dependency closure, embedded Linux renderer,
+checksum-verified Windows onedir payload and offline Flatpak inputs. Sidecar
+builds must pass PDF export with no renderer on PATH. The implementation blocker
+is resolved; clean installed package verification remains a release gate. See
+the [validation log](migration/validation.md) for current local evidence.
+
+The build-only PDF smoke-check routine is 83 lines including its nested 13-line
+JSON request helper. It intentionally keeps subprocess startup, export proof,
+watchdog and failure cleanup in one lifecycle; no application domain module was
+extended to own packaging concerns.
+
+
+## 2026-11-24 report prototype audit limit
+
+The [report rendering experiment](report-module-plan.md) is isolated under tools;
+its optional dependencies are not yet shipped by the application. No oversized
+app module was extended. Before production integration, prove real-project amount
+parity and revision/draft preservation, bound custom-template rendering in an
+isolated worker, validate template bundles and saved definitions, and verify
+native font/Pango packaging. Sample-document success does not close those gates.
+
+
+## 2026-11-26 report foundation boundary
+
+The initial [report document contract](features/report-documents.md) lives in a
+dedicated reporting package with a small Service forward. No runtime dependency,
+project schema, transaction owner or public MCP surface was added. Frozen values
+separate data assembly from the optional rendering experiment. Production export
+publication, additional section datasets, workspace/browser workflows and
+packaged rendering remain unfinished; this does not close the prototype gates.
+
+
+## 2026-11-26 initial Reports workflow
+
+The named ReportWorkspace component owns its form, preview, chooser and error
+state. The shell only adds navigation/forwarding; reporting calculations remain
+in Python. Fixed HTML and Excel renderers consume one immutable document. The
+managed CLI adapter is shared with the prototype via a compatibility import,
+with no new runtime dependencies or packaged template assets. Native Windows
+CLI distribution, quotas/cancellation, richer section adapters, persisted report
+settings and custom template lifecycle remain open. The new workflow does not
+claim the complete report proposal or production package gates are finished.
+
+
+## 2026-11-26 core report datasets
+
+Added a bounded reporting dataset adapter for batch analysis/catalog reads and
+engine-owned direct usage. The engine change is an optional selection on the
+existing usage read plus joined schedule data; no arithmetic rule changed.
+The large schedule module was not structurally expanded beyond that owner method.
+HTML/workbook section bodies have named helpers rather than growing shell
+functions past the review threshold. Full baseline usage and analysis parity
+were compared against bundled databases. GElectrical's supplied template/CSS
+were reviewed for layout patterns; the runtime uses GEstimator's own fixed output.
+Measurements/narrative, persisted definitions, customization and renderer release
+hardening remain future work.
+
+
+## 2026-11-26 measurement and narrative reports
+
+A dedicated measurement report adapter snapshots accepted engine records without
+allocating editor IDs or activating drafts. Existing column/output metadata and
+renderer helpers are reused. Multi-output sheets retain all outputs when filtered
+by a matching schedule link; unlike units are never aggregated. Narrative bodies
+are bounded plain text per section and use the existing HTML escaping and literal
+Excel cell boundaries. No engine, persistence schema or runtime dependency changed.
+Saved definitions, custom layouts/templates and renderer release hardening remain
+open. Native installed-package and portal behavior were not exercised here.
+
+
+## 2026-11-26 report column and orientation settings
+
+Fixed-table column definitions, validation and immutable row projection share a
+small reporting module instead of duplicating column selection in HTML and Excel.
+Default renderer differences are retained, while explicit selections agree across
+formats. The new ReportSectionLayout component owns bounded presentation input;
+financial data and validation remain in Python. Explicit orientation overrides
+apply to each section after renderer defaults. No engine, project schema, native
+code or runtime dependency changed. Saved definitions, office templates, custom
+layouts and release hardening remain open. Browser checks can use a separate
+PLAYWRIGHT_PORT, including secondary contexts, to avoid occupying the Tauri port.
+
+
+## 2026-11-27 optional saved report definitions
+
+A dedicated reporting settings adapter validates/normalizes an optional project
+key. Service adds only forwards; ProjectEditor.mutate retains transaction/undo
+ownership. A single App.vue changed-event forward refreshes authoritative state.
+Read-only snapshots and local composition remain separate from explicit Apply
+and normal project Save. Unknown/future optional JSON survives untouched until
+explicit replacement. The archived engine's existing writers were exercised on
+a disposable project before enabling persistence; no tables or file marker changed.
+Persisted selection filters are rejected until deletion/key-reuse invalidation
+is covered. Office templates, packaging and renderer hardening remain open.
+
+
+## 2026-11-27 report presentation
+
+Added a focused ReportAppearance component reusing the existing system-font
+operation; no new font enumerator, native command or runtime dependency. Python
+validates saved typography, quotes CSS family strings and applies margins/font
+roles in the existing document renderers. Shared proportional widths follow
+column meaning and survive projection/reordering without changing amounts.
+ReportWorkspace uses numbered native disclosure groups; section settings share
+one open group, with inclusion/order controls still available when collapsed.
+The fixed stylesheet now has a GElectrical-inspired running header and ruled
+footer. Office templates and installed-platform renderer/font verification
+remain outside this change. Validation evidence is recorded in the dated log.
+
+
+## 2026-11-27 estimate report composition
+
+ReportSections now owns repeated instances, drag/keyboard ordering and numbered
+include toggles. EstimateFieldsEditor, SignoffEditor and ReportNotesEditor share
+bounded form controls across program/project/report settings. Project settings
+writes forward to a focused metadata helper, retaining ProjectEditor transactions.
+Grouped immutable datasets and a bounded Jinja AST renderer supply HTML/Excel
+without new calculations. Original Iosevka faces/license are packaged and embedded
+for offline HTML/PDF. Full renderer cancellation/quotas, office layout bundles and
+installed Windows/portal verification remain open; local frozen Linux evidence
+is recorded in validation. XLSX retains font names rather than embedding fonts.
+
+## 2026-11-27 report settings and export follow-up
+
+Settings use shared, keyboard-accessible tabs for notes and signature blocks.
+The report sidebar keeps scrolling input separate from preview and export
+controls. The Tauri WebView permits embedded images and fonts. The preview
+frame retains its sandbox and restrictive content policy.
+
+The project owner still validates revisions and captures accepted data.
+Background rendering uses an immutable snapshot and the existing export
+publication boundary. The PDF renderer has its own 120-second limit.
+Renderer process-tree cancellation, installed WebView and Flatpak portal
+verification remain deployment work.
+
+Excel formulas refer to generated cells and validated numeric inputs. Formula
+addressing and analysis state live in a separate workbook module. The HTML
+measurement layout owns printable cross-references. The engine continues to
+own accepted quantities and rates. Stored schedule overrides retain their value
+in the workbook. Measurement formula inputs may appear beside the print area
+when an installed template's visible record precision differs from its sum inputs.
+
+## 2026-11-29 browser teardown validation limit
+
+The full Chromium run reported one `write after end` in the report busy-preview
+scenario, with its stack at `workspaceHarness.ts` writing to backend stdin.
+`useWorkspaceHarness` ends that stream in `afterEach` before the page fixture is
+closed, leaving a possible race with late frontend requests. All 18 report cases,
+including the affected scenario, passed on the subsequent focused run. This does
+not establish a clean full-suite result. Follow-up should coordinate page/request
+shutdown before backend teardown while retaining failure artifacts; no application
+behavior was changed to suppress this test error. Actual evidence is in the
+[validation log](migration/validation.md).
+
+## 2026-11-29 author report templates
+
+Formatted notes and custom facing pages share `reporting/markup.py` rather than
+adding independent HTML sanitizers in each editor/export. Estimate substitutions
+are escaped before presentation validation. Existing notes without a format stay
+plain text; new defaults use Markdown. The editable history-sheet starter is opt-in. `workbook_markup.py` owns the Excel
+projection and its row/cell bounds. CSS stays scoped to facing-page descendants;
+active content, external assets and unsupported syntax fail visibly.
+
+The existing `Section.parse` validator remains above the 80-line review trigger:
+it keeps one immutable section schema and its cross-field constraints together.
+The new format choice adds a bounded field to that owner. Workbook coordination
+remains in the existing writer; parsing and formatted output are separate modules.
+Custom browser CSS/positioning and images deliberately do not map to Excel.
+Native WebView/installed-package checks remain outside local browser/PDF proof.
+
+The report browser spec remains above the module-size trigger. The added scenario
+uses its existing real-backend fixture and report navigation helper; it keeps
+one complete author-template workflow together rather than duplicating the
+harness in a new test owner.
+
+## Pending notes review — 2026-11-30
+
+Report notes use the shared rich-text and Advanced HTML editor. Review the
+default notes and inheritance workflow against the
+[implemented contract](features/report-documents.md#formatted-notes-and-custom-facing-pages).
+The [historical validation record](migration/validation.md#markdown-history-notes-follow-up--2026-11-29)
+describes the earlier Markdown implementation.
+
+## 2026-11-30 report settings consolidation
+
+Reports owns editing of the project report definition. Its settings composable
+groups input edits and coordinates with the existing ProjectEditor transaction,
+history and save boundaries. The application shell connects the report editor to
+the existing file, navigation and history actions. Legacy estimate defaults
+remain readable and are retained during ordinary project saves.
+
+Template validation on edits checks markup using the report fields and sample
+totals and counts. Preview and export still validate the rendered output with
+actual estimate data, which can select other branches in a template. The pending
+notes syntax and export fidelity review remains open.
+
+
+## 2026-11-30 measurement and notes layout
+
+Measurement columns use a shared mapping for italic link remarks in HTML/PDF
+and Excel. Excel writes rich text inside the existing header cells, preserving
+record and total formula positions. Headerless notes use the shared
+presentation tree. The separate owner review of notes syntax remains open.
+
+
+## 2026-11-30 report reordering
+
+Report row reordering now shares a pointer-capture and keyboard helper. Native
+file drop stays with the desktop shell. The report editor restores the focused
+handle across a settings refresh when that control still exists. The dated
+[validation](migration/validation.md#report-reordering-2026-11-30) records the
+Windows WebView2 comparison and browser coverage.
+
+
+## 2026-11-30 visual report editing
+
+**Pending owner review.** Review the facing-page and notes toolbar, table cell
+properties and borders, and formatting in report exports. The
+[validation log](migration/validation.md#suneditor-formatting-and-table-controls-2026-11-30)
+records the checks performed.
+
+`ReportHtmlEditor` owns source and visual mode selection. `ReportVisualEditor`
+integrates the locally bundled SunEditor toolbar and only receives HTML prepared
+by the existing backend markup validator. The table adapter removes editor
+wrappers before saving cell and column presentation as standard HTML. Custom
+layout and complex template logic use the source editor. The report's autosave and preview
+boundaries continue to govern authored content. The editor is a separate Vite
+chunk loaded when the visual field mounts. Installed WebView behavior and the
+offline Flatpak build remain outside the Chromium checks.

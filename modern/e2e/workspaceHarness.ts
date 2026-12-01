@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { createInterface } from "node:readline";
 import { resolve } from "node:path";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, realpath, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 
 export const python = resolve(process.platform === "win32" ? "../.venv/Scripts/python.exe" : "../.venv/bin/python");
@@ -14,7 +14,7 @@ let measurementDelay = 0;
 export let systemClipboard = "";
 let clipboardUnavailable = false;
 export let frontendRequests: string[] = [];
-export let frontendCalls: { method: string; params: Record<string, any> }[] = [];
+export let frontendCalls: { method: string; params: Record<string, any>; session?: string }[] = [];
 export let nativeDialogResults: (string | null)[] = [];
 let backend: ReturnType<typeof createBackend>;
 export let requestTimings: { method: string; start: number; end: number }[] = [];
@@ -158,7 +158,8 @@ export async function connectDesktop(page: Page, transport = call) {
 /** Install the real Python bridge and a fresh workspace for each test in a spec. */
 export function useWorkspaceHarness({ isolateSkillLibraries = false } = {}) {
   test.beforeEach(async ({ page }) => {
-    directory = await mkdtemp(resolve(tmpdir(), "gestimator-ui-"));
+    // Windows may expose TEMP through a short path while the backend returns the resolved path.
+    directory = await realpath(await mkdtemp(resolve(tmpdir(), "gestimator-ui-")));
     measurementDelay = 0;
     systemClipboard = "";
     clipboardUnavailable = false;

@@ -152,9 +152,21 @@ interface GridHistory {
   revision: number;
 }
 
+export interface EstimateOperation {
+  kind: "Weight" | "Subtotal" | "Multiply" | "Round";
+  description: string;
+  value: string;
+}
+
+export interface EstimateAdjustment extends EstimateOperation {
+  amount: string;
+}
+
 interface ProjectTableStatus extends GridHistory {
   view_seq: number;
   grand_total?: string;
+  estimate_subtotal?: string;
+  estimate_adjustments?: EstimateAdjustment[];
   enrichment: { ai_generated: boolean; summary: string } | null;
 }
 

@@ -119,6 +119,13 @@ GEstimator copies each item with its rate analysis, the resources the analysis u
 - **Renumber schedule…** renumbers item codes in order; **Row colour** highlights rows; **Rate discrepancies** lists items whose stored rate differs from their analysis.
 
 The **Overall estimate total** below the table always covers the whole project, whatever the search or filter shows.
+Open **Estimate adjustments** next to it to add percentage components, subtotals,
+multipliers and rounding in calculation order. Enter `5` for a 5% addition. To
+calculate another percentage on a total that includes earlier additions, insert
+a **Subtotal** first. Select **Apply adjustments** to update the working project,
+then save the project to keep the changes. See the
+[operation rules and example](../features/report-documents.md#estimate-adjustments).
+
 
 ## 5. Check and edit rate analyses
 
@@ -204,6 +211,105 @@ use their template's calculation and display rounding.
 - **Import analyses** imports rate analyses laid out in a workbook.
 - **Export workbook** writes the whole estimate to a `.xlsx` workbook: schedule of rates, schedule of resources, details of measurements, resource usage and the analysis of rates of every item.
 
+### Compose an estimate report
+
+Open **Reports** with a project loaded. Enter the report title, organization,
+office, reference and issue date under **Report details**. Select a logo if you
+want it at the top left of the facing page. Organization and office appear at the bottom left.
+GEstimator embeds the image so it stays available
+when the project moves. The sidebar opens one group at a time. Number badges
+toggle inclusion. Drag section and column handles to reorder them, or focus a
+handle and press Alt+Up/Down. An insertion line shows the drop position.
+Choose **Expand settings** for more editing room, then **Narrow settings** to
+return to the compact sidebar. Clicking inside a report rich-text field also
+expands settings.
+Use **Add page or section** below the list to add
+another section.
+
+Open **Application menu → Program settings → Estimate defaults** to set the
+report title, organization, office, reference, logo, default block headings,
+custom facing page, notes and signoff blocks. Click **Save program settings**.
+Reports uses these values when there is no saved report definition or older
+project-specific estimate defaults.
+
+For one project, open **Reports** and edit **Report details**, **Page and
+typography**, and the section settings. Click a numbered section badge to
+include or exclude that section. Open the section to edit its checkboxes,
+orientation or columns where available. Save the project to keep those
+choices. The starting inclusion is Abstract, Schedule and Signoff, plus Notes
+when default notes contain content. Program settings has no global section
+or layout checkbox overrides.
+
+For other application defaults, use the **General**, **Appearance**,
+**Default analysis template**, and **Library Modify & Add** tabs. **Restore
+shipped defaults** loads the shipped values into the dialog. Click **Save
+program settings** to apply them, or **Cancel** to keep the saved preferences.
+
+Open **Custom facing page template** to design a cover with the rich text
+toolbar. **Start from standard fields** inserts editable estimate placeholders.
+Use the toolbar to change font size or color, highlight text, or insert tables
+and horizontal rules. To format a table cell, click the cell, open **Cell menu**
+and choose **Cell properties** for alignment, fill, and borders.
+For a custom layout, use **Advanced HTML** to edit the HTML and facing-page CSS.
+Notes use the same rich-text and **Advanced HTML** editor.
+
+Notes and signature blocks have up to six numbered tabs each. You can add a tab
+or remove the selected tab after the first. Notes and the text before signature
+blocks can use Jinja2 fields such as `{{ name_of_work }}`, `{{ office }}` or
+`{{ estimate_total }}`, with simple conditions and text filters. Signoff follows
+the schedule abstract by default. Saved report definitions retain their chosen order.
+Enable **Start signoff on a separate page** to print it
+separately.
+
+The cover and linked contents are included automatically. Schedule shows category
+subtotals and an estimate total. Resources and resource usage are grouped by
+category. The optional **Measurement abstract** lists the contributing
+measurements and total quantity for each linked schedule item. Set a word or
+line limit to shorten descriptions. Measurements has the same limits for its
+captions and linked item descriptions. Parent headings appear once above their
+measured subitems in the abstract. In Measurements, clear **Show item descriptions**
+to hide the linked parent and schedule item descriptions above each table.
+Link remarks appear in italics beneath the corresponding column captions.
+Enable **Measurements** as well to link
+**Qty B/F** and **Qty C/o Page No.** in both directions. Analyses and measurements
+link to individual items in the contents. Enable **Print each item on a
+separate page** when needed; it starts enabled for analyses. **Show name of work**
+starts enabled except in Measurements. Saved choices remain unchanged.
+
+Use **Page and typography** to choose an installed **Report font** and scale
+from 60% to 200%. HTML and PDF embed the default Iosevka font. Excel uses the
+selected font when it is installed in the workbook viewer. Printed pages use
+20 mm margins. Resources, resource usage and measurements default to portrait.
+Use a section's **Page orientation** setting to choose landscape. Enable
+**Customize columns** to choose and reorder fields. Keep at least one column.
+
+Use **Generate preview** to inspect the report as a scrolling stack of PDF pages.
+Choose **Fit page** to see whole pages or **Fit width** to fill the pane. Zoom in
+to check detail. Use **Jump to section** to go straight to
+a section. **Auto** uses the same orientation for PDF and Excel.
+Choose an output format and **Export…** when ready. Confirm replacement in the save chooser
+to update an existing export. A failed export preserves the previous file.
+If the bundled PDF renderer cannot run, Reports shows an export error. PDF shows printed
+page numbers, while Excel contents link to worksheets. Excel uses formulas for
+analysis calculations, measurement sums and links between available rate cells.
+Excel tabs use report section titles. Main headings and item descriptions span
+the table width; notes, analysis and measurement sheets have no frozen rows.
+XLSX analyses omit the stored/calculated rate summary lines and leave two blank
+rows between items when separate item pages are disabled.
+Measurement items use category/item numbers such as 1.1 and 2.1, and their totals
+appear under the template columns without an additional measured-quantity table.
+Stored schedule rate overrides retain their accepted values. You can keep
+working while the report exports. Progress and export errors appear in Reports.
+
+Project data or composition edits make the preview out of date. Generate it
+again before exporting. Apply or discard pending analysis and measurement drafts
+before generating reports. Valid report edits update the working project
+after a short pause. Use project Undo or Redo to review earlier changes and
+**Save project** to keep the report in the file. Correct invalid inputs or
+choose **Discard pending edits** to restore the last accepted settings. The
+full-project workbook export is also available from the Schedule or Resources
+ribbon.
+
 ## 9. Save, tabs and recovery
 
 - **Save project** in the title bar (Ctrl+S) writes the working copy back to the
@@ -224,13 +330,13 @@ replace an existing file after you confirm it in the Flatpak file chooser.
 ## 10. Settings
 
 - **Program settings** (application menu) controls number and currency formatting, live search, the MCP server and whether Enter opens the cell below. It also controls appearance, default analysis rows and the settings for **Modify & Add**.
-- **Project settings**: project name, code prefixes for items and resources, and project notes.
+- **Project settings** holds the project name, code prefixes and database notes. **Open Reports** opens the report editor.
 
 ## 11. Use an AI assistant (MCP)
 
 GEstimator can run a local [Model Context Protocol](https://modelcontextprotocol.io) server so that an AI assistant (Claude, or any MCP client) reads and prepares estimates in the open project, using the same operations as the application.
 
-1. Tick **Enable the MCP server for AI assistants** in **Program settings → General** and save. In the **MCP** ribbon, use **Estimation skillset** to see or change the active library. The choice is saved and takes effect immediately, even while the server is running.
+1. Tick **Enable the MCP server for AI assistants** in **Program settings → MCP** and save. In the **MCP** ribbon, use **Estimation skillset** to see or change the active library. The choice is saved and takes effect immediately, even while the server is running.
 2. Click **Configure server** to choose the port and the access mode: **Read only** or **Read and write**. Copy the client configuration (endpoint and connection token) into your AI client.
 3. Click **Start server**.
 

@@ -30,7 +30,7 @@ from decimal import Decimal
 log = logging.getLogger()
 
 
-def write_schedule(database, spreadsheet, break_lines=False):
+def write_schedule(database, spreadsheet, break_lines=False, *, write_adjustments=None, dependency_category=None):
     """Write schedule rows and subtotal formulas."""
     sch_table = database.get_item_table()
     proj_name = database.get_project_settings()["project_name"]
@@ -45,7 +45,9 @@ def write_schedule(database, spreadsheet, break_lines=False):
     s_row = 8
 
     # Insert data
+    billable_ranges = []
     for category, items in sch_table.items():
+        start = s_row + 1
         # Add category item
         rows = [[None, category]]
         spreadsheet.append_data(rows, bold=True)
@@ -111,10 +113,19 @@ def write_schedule(database, spreadsheet, break_lines=False):
                 spreadsheet.append_data([row], fill=colour)
                 spreadsheet.set_style(s_row, 1, horizontal="center", vertical="top")
                 s_row = s_row + 1
-    # Add sum of amount
+        if write_adjustments and category != dependency_category and start < s_row:
+            end = s_row - 1
+            billable_ranges.append(f'SUMIF(C{start}:C{end},"?*",F{start}:F{end})')
+    # Add sum of amount. When adjustments are active, use the same billable base as the workspace.
     amount = "=ROUND(SUM(F7:F" + str(s_row) + "),2)"
-    rows = [[None], [None, "TOTAL", None, None, None, amount]]
+    label = "TOTAL"
+    if write_adjustments:
+        amount = "=ROUND(" + ("+".join(billable_ranges) or "0") + ",2)"
+        label = "Schedule subtotal"
+    rows = [[None], [None, label, None, None, None, amount]]
     spreadsheet.append_data(rows, bold=True)
+    if write_adjustments:
+        write_adjustments(spreadsheet.sheet, spreadsheet.length())
 
     # General formating
     spreadsheet.set_title("Schedule")

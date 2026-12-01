@@ -223,7 +223,7 @@ onMounted(() => {
         tooltip: overflowTooltip(),
       },
       {
-        title: "QTY / FACTOR",
+        title: "QTY",
         field: "value",
         editor: tableInputEditor,
         hozAlign: "right",

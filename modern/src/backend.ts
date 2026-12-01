@@ -36,6 +36,8 @@ export interface AnalysisState {
   source_requires_folder?: boolean;
   dirty: boolean;
   workspace_dirty: boolean;
+  project_undo: boolean;
+  project_redo: boolean;
   project_name: string;
   ana_remarks: string;
   libraries: { id: string; name: string }[];

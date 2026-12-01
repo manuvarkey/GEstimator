@@ -13,6 +13,13 @@ The app uses Python 3.14, Node.js 22.12 or later with npm, stable Rust and the
 Windows builds use the MSVC toolchain, Visual Studio C++ desktop build tools,
 a Windows SDK and WebView2. Linux needs the Tauri WebKit/GTK development packages.
 Runtime requirements and lock files, not prose version lists, own dependencies.
+WeasyPrint is required for PDF export and must be included in application bundles
+with its native dependencies. `requirements-dev.txt` includes the pinned renderer
+and its runtime dependencies. Linux development/build hosts also need Pango,
+PangoFT2, HarfBuzz Subset and Fontconfig. Windows packages use the verified upstream
+standalone executable with its supporting files. Follow the canonical
+[renderer and bundling policy](../docs/features/report-documents.md#required-renderer-and-bundling-policy).
+Every sidecar build must pass a PDF export check with no renderer on PATH.
 
 The GTK interface is preserved on `archive/gtk`; `estimator/` in this checkout
 is the shared headless engine used by the modern backend.
@@ -32,6 +39,10 @@ npm.cmd run --prefix modern tauri -- dev
 Development uses `.venv/Scripts/python.exe`; PyInstaller builds the external
 binary Tauri expects. Rebuild the sidecar after Python/data changes before
 packaged validation. Production users do not need a separate Python installation.
+The build downloads the pinned WeasyPrint onedir archive, verifies its SHA-256,
+and embeds its executable, license and support tree inside the sidecar. Runtime
+requires no download. For source-mode Windows development, install Pango as
+described by WeasyPrint or place its onedir files in `.venv/Scripts/report-renderer/`.
 
 After the [required verification](../docs/testing.md), build an x64 NSIS installer:
 
@@ -65,6 +76,9 @@ Build the sidecar on the target OS/architecture; PyInstaller does not cross-comp
 From `modern/`, `npm run tauri -- build --bundles deb,appimage` writes bundles
 under `src-tauri/target/release/bundle/`. The release workflow uses Ubuntu 22.04
 for `.deb`/AppImage compatibility and the core22 Snap base.
+The backend also serves as the renderer child in packaged Linux applications;
+PyInstaller collects WeasyPrint, its shared libraries and Python license metadata.
+This keeps PDF support inside the existing sidecar for `.deb`, AppImage and Snap.
 
 [Flathub packaging](../packaging/flathub/README.md) builds from source offline,
 using the runtime's Python rather than a PyInstaller sidecar. Regenerate its

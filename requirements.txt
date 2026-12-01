@@ -4,3 +4,19 @@ openpyxl==3.1.5
 peewee==3.17.6
 prettytable==3.14.0
 wcwidth==0.9.4
+Jinja2==3.1.6
+MarkupSafe==3.0.3
+# PDF renderer and its complete runtime closure, also used by offline Flatpak builds.
+weasyprint==70.0
+pydyf==0.13.0
+cffi==2.1.1
+pycparser==3.12
+tinyhtml5==2.1.0
+tinycss2==1.5.1
+cssselect2==0.10.1
+pyphen==0.18.1
+pillow==13.0.0
+fonttools[woff]==4.69.1
+brotli==1.2.1
+zopfli==0.4.3
+webencodings==0.6.1

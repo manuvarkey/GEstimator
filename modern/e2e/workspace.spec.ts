@@ -396,6 +396,7 @@ test("MCP server is off until enabled in Program Settings", async ({ page }) => 
   await page.getByRole("button", { name: "Application menu", exact: true }).click();
   await page.getByRole("menuitem", { name: /Program settings/ }).click();
   const settings = page.getByRole("dialog", { name: /Program settings/ });
+  await settings.getByRole("tab", { name: "MCP", exact: true }).click();
   const option = settings.getByRole("checkbox", { name: "Enable the MCP server for AI assistants" });
   await expect(option).not.toBeChecked();
   await option.check();
@@ -418,6 +419,7 @@ test("MCP server is off until enabled in Program Settings", async ({ page }) => 
   await expect(page.getByRole("button", { name: "Stop MCP server", exact: true })).toBeEnabled();
   await page.getByRole("button", { name: "Application menu", exact: true }).click();
   await page.getByRole("menuitem", { name: /Program settings/ }).click();
+  await settings.getByRole("tab", { name: "MCP", exact: true }).click();
   await settings.getByRole("checkbox", { name: "Enable the MCP server for AI assistants" }).uncheck();
   await settings.getByRole("button", { name: /^Save/ }).click();
   await expect(page.locator("#view-mcp")).toHaveCount(0);
@@ -1283,7 +1285,7 @@ test("system row clipboard transfers schedule, resources and analysis between in
 
   const other = createBackend();
   const context = await browser.newContext({
-    baseURL: "http://127.0.0.1:1420",
+    baseURL: test.info().project.use.baseURL,
     viewport: { width: 1600, height: 1000 },
   });
   try {
@@ -1379,7 +1381,7 @@ test("measurement clipboard transfers whole items and template records with expl
 }) => {
   const other = createBackend();
   const context = await browser.newContext({
-    baseURL: "http://127.0.0.1:1420",
+    baseURL: test.info().project.use.baseURL,
     viewport: { width: 1600, height: 1000 },
   });
   async function edit(transport: typeof call, method: string, params: Record<string, unknown> = {}) {
@@ -1526,7 +1528,7 @@ test("GTK insertion shortcuts retain schedule parents and target the active edit
   await page.keyboard.press("ControlOrMeta+Shift+i");
   const custom = page.getByRole("dialog", { name: "Add custom resource", exact: true });
   await expect(custom).toBeVisible();
-  await custom.getByRole("button", { name: "Close", exact: true }).click();
+  await custom.getByRole("button", { name: "Close dialog", exact: true }).click();
   await expect(custom).not.toBeVisible();
   await applyRecordsIfDirty(page);
   await page.locator("#view-resources").click();
@@ -3918,6 +3920,33 @@ test("schedule overall estimate total stays visible across search edits and undo
   await applyRecordsIfDirty(page);
   await page.locator("#view-resources").click();
   await expect(total).not.toBeVisible();
+});
+
+test("schedule estimate adjustments chain percentages and support undo", async ({ page }) => {
+  await refinementFixture(page);
+  const total = page.getByRole("status", { name: "Overall estimate total" });
+  const adjustments = page.getByRole("button", { name: "Estimate adjustments", exact: true });
+  const [buttonBox, totalBox] = await Promise.all([adjustments.boundingBox(), total.boundingBox()]);
+  expect(buttonBox!.x + buttonBox!.width).toBeLessThan(totalBox!.x);
+  await adjustments.click();
+  const dialog = page.getByRole("dialog", { name: "Estimate adjustments" });
+  const add = dialog.getByRole("button", { name: "Add adjustment" });
+  await add.click();
+  await dialog.getByRole("group", { name: "Adjustment 1" }).getByLabel("Description").fill("Contingencies");
+  await dialog.getByRole("group", { name: "Adjustment 1" }).getByLabel("Percentage", { exact: true }).fill("20");
+  await add.click();
+  const second = dialog.getByRole("group", { name: "Adjustment 2" });
+  await second.getByRole("combobox", { name: "Operation" }).click();
+  await page.getByRole("listbox").getByRole("option", { name: "Subtotal", exact: true }).click();
+  await add.click();
+  await dialog.getByRole("group", { name: "Adjustment 3" }).getByLabel("Percentage", { exact: true }).fill("10");
+  await dialog.getByRole("button", { name: "Apply adjustments" }).click();
+  await expect(dialog).not.toBeVisible();
+  await expect(total).toContainText("33.00");
+  await page.locator(".titlebar").getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(total).toContainText("25.00");
+  await page.locator(".titlebar").getByRole("button", { name: "Redo", exact: true }).click();
+  await expect(total).toContainText("33.00");
 });
 
 test("keyboard shortcut help groups commands into accessible categories", async ({ page }) => {

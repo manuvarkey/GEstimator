@@ -2217,3 +2217,1192 @@ Extended the IN library from eight to eleven skills. Checked the masonry and ins
 - The full Python suite passed (249 tests). The MCP tests select the installed IN set, resolve resource links and run the sizing card's SQL through the read-only public query tool. Cases include an exact conduit limit, an exhausted shortlist and a missing correction factor. The frontend build and targeted skill-library browser test passed; Vite reported its large-chunk warning.
 - The two-storey example returns six room boards, twelve final circuits, a 25 mm bent conduit for three 4 mm² wires, and a first overload-qualified Al candidate of 70 mm² at 120.90 A. The utility fault duty remains open.
 - A local harness read the resources from the GEstimator HTTP listener and prompted the installed Ollama llama3.1:8b model. Client connections were restricted to loopback. The harness selected the cards and executed the example queries. In the final trial the model reproduced the board counts, Al size and pending fault status but reported 4 mm² for the 1.5 mm² lighting circuit and 20 mm for the 25 mm socket conduit. Preserve the keyed calculation rows for review. Autonomous model tool selection and packaged-desktop offline inference remain unverified.
+
+
+## 2026-11-24 — Report rendering experiment (phase 1)
+
+Added an isolated optional Jinja2 3.1.6 / WeasyPrint 70.0 prototype and a linked
+report-module proposal. Default and locally overridden facing/abstract templates
+support an embedded organization logo. Sample reports include selectable ordered
+sections, contents page references, repeated schedule headings, page counts and
+signoff. No desktop commands, project storage or application dependencies changed.
+
+- Installed the pinned prototype requirements into the local virtual environment.
+  The first logo render exposed a WeasyPrint 70 response API mismatch; replaced
+  the old dictionary fetcher with URLFetcher/URLFetcherResponse and reran it.
+- `.venv/bin/python -m unittest tools.report_prototype.test_render`: five tests
+  passed, covering per-item Currency rounding, input preservation, escaping,
+  section order/validation, custom templates, external asset denial and actual
+  five-page PDF generation with an embedded logo.
+- `.venv/bin/python -m tools.report_prototype.render
+  /tmp/gestimator-report-prototype-final --logo /tmp/gestimator-report-logo.png`
+  generated offline HTML and an 11-page A4 PDF. Poppler pdfinfo/pdftotext confirmed
+  page count, abstract/schedule total 13641.16, and contents targets 3, 4 and 11.
+  Poppler PNGs of facing, contents, abstract, schedule and signoff were visually
+  inspected for alignment, logo, wrapping and page numbering. The sample uses
+  Latin accents and m²; other script coverage remains unverified.
+- Changed-file quality fix/check passed. Pinned Prettier formatted the HTML/CSS
+  templates. Documentation links and `git diff --check` passed.
+- Full app/backend/browser/native suites were not run: this is an isolated
+  development experiment, with no app behavior changes. Real-project selection
+  and parity, persistence compatibility, render limits/cancellation, Excel report
+  rendering, UI workflows and installed Windows/Linux/Flatpak packaging remain
+  future gates. This evidence does not establish production export support.
+
+
+## 2026-11-24 — Windows WeasyPrint binary investigation
+
+Verified the official Windows installation guidance and v70.0 GitHub release
+API. The release supplies onedir (32,271,073 bytes) and onefile (31,510,667
+bytes) ZIP assets. Updated the report proposal to evaluate bundling the official
+onedir distribution rather than assuming native DLLs must be packaged into the
+GEstimator Python sidecar. CLI asset restrictions, lifecycle and clean-Windows
+execution remain unverified. This read-only investigation changed documentation
+only; documentation links and diff whitespace checks passed.
+
+
+## 2026-11-24 — Executable report renderer
+
+Added an optional managed CLI adapter to the isolated report experiment. Native
+WeasyPrint imports now live in a separate library renderer, loaded only for the
+in-process route. CLI runs use UTF-8 stdin, data-only protocol access, scratch
+output, a finite process deadline, diagnostics and PDF validation. There is no
+application IPC, UI or package configuration change.
+
+- Downloaded the official Windows v70.0 onedir archive in memory with a network
+  timeout. SHA-256 matched the release digest
+  ab1151f210b4e6bb7aa7a79e91a67e8ddb760094c107bfda55241b6aaefe7d53.
+  ZIP inspection confirmed weasyprint.exe and Pango/HarfBuzz/Fontconfig DLLs.
+  No Windows executable was executed or added to the repository.
+- Ran the prototype with `--executable .venv/bin/weasyprint`, using the sample
+  organization logo. Poppler confirmed 11 A4 pages; extracted text compared
+  byte-for-byte equal to the library-rendered sample (including contents and totals).
+- With `.venv/bin` on PATH, `python -m unittest
+  tools.report_prototype.test_render tools.report_prototype.test_executable`
+  passed all eight tests with no skips. Real CLI tests exercised PDF generation,
+  denied file/HTTP images and timeout scratch cleanup.
+- Changed-file quality fix/check, documentation routing and diff whitespace
+  checks passed. Full app/browser/native suites were not run for this isolated
+  development tool change. Clean Windows execution, packaged deployment, active
+  cancellation and hard resource quotas remain unverified. The CLI policy permits
+  data URI assets generally, while the library experiment permits raster logos.
+
+## 2026-11-26 — Initial read-only report foundation
+
+Added `modern/backend/reporting` with strict version-one specifications, frozen
+section/document values, batched project reads, schedule/category filtering and
+engine-rounded abstract totals. `report.document` is an internal Service read
+requiring the current revision and clean analysis/measurement drafts. It ignores
+discard intent and neither saves nor recalculates the working project. The
+optional renderer accepts `--project` and renders those authoritative snapshot
+amounts from an isolated source copy. Existing demonstration mode remains.
+
+- `.venv/bin/python -m unittest discover -s tests`: 256 tests passed. Expected
+  negative formatting-check fixture diagnostics appeared in the suite log; the
+  suite exited successfully. After adding explicit preservation assertions for
+  nonempty undo/redo histories, the seven focused report tests also passed.
+- With `.venv/bin` on PATH, `python -m unittest
+  tools.report_prototype.test_render tools.report_prototype.test_executable`:
+  nine tests passed, including real-project snapshot-to-HTML/PDF rendering,
+  escaped source text and byte-for-byte source preservation.
+- Compared snapshot totals against `schedule.editor.state` for all three bundled
+  databases and checked source SHA-256 preservation: DSR 2023, 3,945 rows,
+  12,819,654.98; E&M 2025, 2,433 rows, 0.00; Horticulture 2025, 803 rows, 0.00.
+  These are read comparisons, not newly assigned sample quantities.
+- `npm run --prefix modern build`: passed, retaining Vite's existing large-chunk
+  warning (main JavaScript approximately 1.23 MB before compression).
+- `npm run --prefix modern test:e2e`: 115 Chromium scenarios passed against
+  the real Python bridge; the opt-in large-project performance profile was
+  skipped because GESTIMATOR_PERF was not enabled. These cover existing app
+  regressions; no Report workspace UI is introduced in this change. The runner
+  retained its existing NO_COLOR/FORCE_COLOR environment warning.
+- Generated a DSR 2023 abstract/signoff report using the actual local WeasyPrint
+  executable. Poppler confirmed five A4 pages; visually inspected all five page
+  images, including contents targets, continued table headings, total and
+  signature placement. The original project file was preserved.
+- Changed-file quality fix/check, documentation links/anchors/routing and diff
+  whitespace checks passed.
+
+No runtime dependency or project schema changed. Production safe export/portal
+publication, additional section datasets, Report workspace and persistence,
+isolated worker cancellation and installed Windows/Linux renderer packaging
+remain unimplemented or unverified. This evidence does not claim production
+report export is complete.
+
+## 2026-11-26 — Initial Reports workspace and export workflow
+
+After committing the snapshot foundation as `6131b14d`, added the Reports view
+for facing fields and ordered/enabled/renamed abstract, schedule and signoff
+sections. Preview uses fixed Python-generated escaped HTML inside a sandboxed
+iframe. Definition/revision changes visibly invalidate the preview. Settings and
+preview survive view/project-tab switches through the existing memory lifetime;
+project replacement resets them. Settings are explicitly not persisted yet.
+
+Added `report.preview`/`report.export`, fixed offline HTML and Excel renderers,
+and promoted the managed WeasyPrint CLI adapter from the prototype with a
+compatibility import. All formats reuse authoritative immutable values. Excel
+uses literal user-text cells and numeric amounts, linked contents and print
+settings. Export requests revalidate revisions/drafts after native selection
+and reuse the existing safe publication/portal boundary. No runtime dependency,
+project schema, native Rust code or public MCP operation changed.
+
+- Full Python suite: 262 tests passed. Expected negative formatting-fixture
+  diagnostics appeared in the log; the overall suite returned success. A final
+  six-test export rerun also passed after using Excel General format for
+  quantities so display does not impose a three-place rounding limit.
+- Explicit prototype suite with `.venv/bin` on PATH: nine tests passed, including
+  the shared CLI's real rendering, denied external assets and timeout cleanup.
+- Focused `npm run test:e2e -- reports.spec.ts`: all three workflows passed.
+  Exercised section ordering/toggling, keyboard activation, real HTML/Excel/PDF
+  exports, stale definition/project revisions, busy inputs, cancellation,
+  failure preservation and tab memory. PDF was available through the local CLI.
+- Full `npm run --prefix modern test:e2e`: 118 scenarios passed, with the
+  opt-in GESTIMATOR_PERF large-project profile skipped (119 discovered). The
+  runner retained its existing NO_COLOR/FORCE_COLOR environment warning.
+- Frontend production build/type check passed with the existing large-chunk
+  warning (main JavaScript approximately 1.24 MB before compression).
+- Inspected browser screenshots in light/wide and dark/narrow layouts. Generated
+  an actual DSR 2023 abstract/signoff PDF through `report.export`, confirmed five
+  A4 pages with Poppler and visually reviewed every page. Contents page targets,
+  repeated abstract headings, total 12,819,654.98 and signatures rendered clearly.
+- Changed-file Ruff/Prettier quality checks, documentation navigation/link checks
+  and diff whitespace checks passed.
+
+HTML/Excel do not need WeasyPrint. PDF availability is based on a trusted local
+CLI reporting version 70 or newer, never a project/request executable path.
+The renderer is deadline-limited and post-validates output, but hard resource
+quotas, active cancellation/process-tree control, custom templates, further
+section datasets, report-definition persistence and installed Windows/Linux
+packaged renderer verification remain open. Native chooser/portal behavior was
+covered by existing adapters and backend failure tests, not an installed desktop
+or Flatpak interaction in this turn.
+
+## 2026-11-26 — Core analysis, resource and usage report sections
+
+Committed the workspace/export milestone as `72e3fd4f`, then added optional
+analyses, resource catalog and direct resource-usage sections to the same
+workspace and HTML/Excel/PDF document model. They start disabled so the default
+report is unchanged. The accepted-project adapter batches sequence/resource
+reads, evaluates detached engine models and freezes all nested values. Stored
+schedule rates and calculated analysis rates are shown separately; no rates,
+revision, undo history or source files are changed by generation.
+
+Extended `ScheduleDatabase.get_res_usage(codes=None)` with an optional schedule
+selection and joined schedule quantities. Its existing whole-project default,
+last-Multiply rule, direct-resource semantics and per-entry quantity rounding
+are retained. Explicit empty selection returns no usage. The report excludes
+headings/SUB ANALYSIS quantities and does not expand dependency resources.
+
+Reviewed the user-supplied GElectrical `gelectrical/templates/report.html` and
+`report.css`. Adapted the layout patterns into GEstimator's own escaped fixed
+renderer: nested per-analysis contents links, running section headers, repeated
+headings, caption break controls and landscape resource/usage pages. No source
+templates or stylesheets are loaded from that repository at runtime.
+
+- Full `.venv/bin/python -m unittest discover -s tests`: 266 tests passed.
+  Expected negative formatter-fixture diagnostics remain part of that suite.
+  After the final rendering/layout changes, the ten focused dataset/export
+  tests passed again. They cover all row kinds and adjusted rates, stored-rate
+  preservation, selections, unused resources, literal spreadsheet text, immutable
+  nested snapshots and skipped reads for disabled datasets.
+- Explicit prototype/CLI suite: nine tests passed with `.venv/bin` on PATH.
+- A trusted pre-change copy of the engine usage method was captured from Git
+  before editing. Its complete usage result matched the changed default for
+  every bundled database. Compared every analysis row amount and final calculated
+  rate against `db.get_item(...).evaluate_results` for all 2,124 E&M 2025 analyses
+  and 3,208 DSR 2023 analyses; Horticulture has no analysis/resource rows.
+  SQL dumps and source SHA-256 values remained unchanged.
+- Measured snapshot assembly for the three new datasets: approximately 0.014 s
+  (Horticulture), 0.891 s (E&M) and 1.329 s (DSR 2023) on this host. A separate
+  instrumented usage comparison measured baseline/new SQL statement counts of
+  3/3, 9,186/77 and 22,713/9 respectively, with identical output. Corresponding
+  baseline/new usage times were approximately 0/0, 1.374/0.250 and 3.457/0.855 s.
+  These are local observations, not performance guarantees.
+- Focused browser suite: four report scenarios passed after correcting an
+  intermediate template-quoting compile error. Full Chromium suite: 119 passed,
+  one opt-in GESTIMATOR_PERF scenario skipped. After final pagination/style
+  adjustments, all four report scenarios passed again. The new case exercises
+  enabling the extra sections, preview values and HTML/Excel export order.
+- Final frontend build/type check passed with the retained large-chunk warning.
+  Inspected the application analysis preview and all nine pages of the mixed
+  portrait/landscape sample PDF. Fixed narrow analysis column headings before
+  accepting the final layout. Nested contents correctly reference analyses on
+  different pages; small analyses stay together.
+- A separate 61-entry analysis fixture generated a ten-page report. Extraction
+  confirmed repeated column headings on every page containing resource entries;
+  visual inspection confirmed the first table shares its section-title page.
+  Large analysis blocks remain splittable rather than forcing an empty title
+  page. Small-block keep-together rules are layout heuristics, not hard quotas.
+- Changed-file Ruff/Prettier, documentation links/navigation and diff whitespace
+  checks passed. Existing NO_COLOR/FORCE_COLOR runner warnings remain visible.
+
+No project schema, runtime dependency, public MCP operation or native Rust code
+changed. Persisted report definitions, measurement/narrative sections, further
+customization and isolated/cancellable packaged renderer verification remain
+future work. Installed Windows/Flatpak behavior and broad font coverage were
+not verified by these local browser/PDF checks.
+
+
+## 2026-11-26 — Measurement and narrative report sections
+
+Continued the report plan on `feature/report-rendering-prototype` with optional
+measurement and narrative sections. Measurement snapshots use accepted engine
+models, existing column/output metadata, rendered records and template constants.
+Outputs retain separate labels, links, units and quantities. Schedule filters
+select whole matching sheets and preserve all outputs; unfiltered reports also
+include unlinked sheets. Reads do not activate drafts or allocate editor IDs.
+Narrative bodies are bounded plain text per section, escaped in HTML and literal
+in Excel. The workspace retains the existing stale-preview and open-tab lifetime.
+No engine arithmetic, database schema, runtime dependency or native code changed.
+
+- Full `.venv/bin/python -m unittest discover -s tests`: 270 tests passed.
+  This includes four new tests for multi-output selection, template constants,
+  snapshot/source/history preservation, disabled loading, literal text and dirty
+  draft protection. Expected negative formatting-fixture diagnostics appeared;
+  the overall suite returned success.
+- `npm run --prefix modern build` passed, including frontend type checking,
+  with the existing large-chunk warning (main bundle about 1.24 MB).
+- Generated a real six-page PDF through the managed WeasyPrint 70 CLI, with no
+  renderer diagnostics. Visually checked the landscape measurement pages and
+  portrait notes, including separate m/m2 quantities, literal script-like text,
+  preserved line breaks and complete short-sheet grouping across page breaks.
+- Changed-file `tools/check_quality.py` and `tools/check_docs.py` passed, as did
+  `git diff --check`.
+
+The first browser verification overlapped full and focused Playwright runs,
+causing shared trace-directory ENOENT cleanup errors. This was a test invocation
+collision, not a product assertion failure; the contaminated full run was stopped.
+The subsequent standalone `npm run --prefix modern test:e2e` passed all 120
+scenarios with one opt-in performance profile skipped (121 discovered). All five
+report workflows passed, including populated template data, multiline notes,
+stale-preview protection, view memory and export. Light/wide and dark/narrow
+screenshots were visually reviewed. The runner retained the existing
+NO_COLOR/FORCE_COLOR environment warning. Browser coverage
+uses the real Python bridge with substituted native chooser/transport; installed
+WebView, Flatpak portal and Windows package behavior remain unverified. Persisted
+report definitions, custom templates/layouts and renderer release hardening
+remain separate plan items.
+
+
+## 2026-11-26 — Report columns and mixed page orientation
+
+Continued customization on `feature/report-rendering-prototype`. Fixed abstract,
+schedule, resource and usage tables accept a validated ordered nonempty column
+subset. A shared catalog/projection helper feeds both renderers. Default output
+retains existing differences (Excel schedule remarks, HTML/PDF omission); explicit
+selections agree across formats. Totals remain separate and unchanged even when
+Amount is omitted or moved first. Heading numeric cells stay blank, quantities
+retain General precision, and author text remains literal/escaped.
+
+Every section accepts Auto/Portrait/Landscape. Explicit settings override named
+PDF pages and worksheet print orientation, retaining existing Auto defaults.
+ReportSectionLayout owns the controls under each section, sharing parent locking,
+open-tab lifetime and stale-preview behavior. No engine arithmetic, project
+schema, native code, runtime dependency or public MCP surface changed.
+
+- Full `.venv/bin/python -m unittest discover -s tests`: 274 tests passed,
+  including four added layout tests. Expected negative formatting-fixture
+  diagnostics appeared; the suite returned success. Focused report run: 25 passed.
+- `npm run --prefix modern build` passed, including type checking. The existing
+  large-chunk warning remains; the main bundle is approximately 1.24 MB.
+- Generated a six-page PDF through the managed WeasyPrint 70 CLI with no
+  diagnostics. Poppler confirmed A4 portrait cover/contents, landscape schedule,
+  portrait resources, landscape abstract and portrait signoff. Visually reviewed
+  all four section pages for column projection, values, headings and summaries.
+- Changed-file `tools/check_quality.py`, `tools/check_docs.py` and
+  `git diff --check` passed.
+
+- Focused `PLAYWRIGHT_PORT=1421 npm run test:e2e -- reports.spec.ts`: all six
+  workflows passed. Exercised keyboard column reordering, include/reset controls,
+  matching Excel headings/numeric cells/orientation, stale previews and settings
+  retention across views. Visually reviewed wide/light and narrow/dark controls.
+  The initial full run was interrupted to correct the new test's relative locator;
+  the focused rerun passed before starting the final full suite.
+
+- Final full `PLAYWRIGHT_PORT=1421 npm run test:e2e`: 121 scenarios passed,
+  with one opt-in performance test skipped (122 discovered). Both independent
+  browser-context clipboard scenarios passed on the alternate port. The existing
+  NO_COLOR/FORCE_COLOR runner warning remains. The test server exited and port
+  1421 was confirmed free after completion.
+
+Browser verification uses PLAYWRIGHT_PORT=1421, which now configures the runner
+and the two secondary browser contexts. This leaves the desktop's 1420 port
+available and avoids the earlier test/dev-server collision. Native installed
+WebView, portal and packaged Windows/Linux behavior remain unverified. Saved
+project definitions, office/custom templates and renderer release hardening
+remain future work.
+
+
+## 2026-11-27 — Optional saved report definitions
+
+First committed column/page customization as `fec24493`. Continued the plan with
+an optional `project_report_specification` JSON setting and explicit Apply/Reload
+controls. Apply is revision-checked and uses ProjectEditor.mutate for one undoable
+working-copy edit; normal project Save/Save Copy publishes it. Preview/export
+remain read-only and local composition is not implicitly applied. Identical
+normalized Apply is idempotent. Malformed/oversized/future definitions are ignored
+with a warning and preserved unchanged until explicitly replaced.
+
+Compatibility gate was exercised before implementation: loaded the actual
+archived ScheduleDatabase module from `archive/gtk` commit
+`0927aa789f18403ea01fcdf5bf6765f9ae0ffde8` against disposable data. Its settings and
+measurement writers retained the unknown report JSON exactly. A subsequent modern
+Save Copy/reopen retained it with SQLite integrity_check=ok, no foreign-key
+violations and the original source bytes unchanged. This tested archived engine
+read/write behavior, not an installed GTK UI. Forward path is an additive optional
+key with no table/version change; rollback readers ignore/retain it, with no
+contraction/deletion. Row filters are deliberately excluded from persistence
+until deletion/key-reuse invalidation is covered. Transient report filters remain
+available.
+
+- Full `.venv/bin/python -m unittest discover -s tests`: 280 passed. Six added
+  settings tests cover read-only absence, idempotency, undo/redo, save/reopen,
+  original source preservation, recovery, future/invalid data through unrelated
+  edits and saves, failure rollback, stale/invalid revisions, size/filter bounds,
+  and dirty-draft protection even with discard=true. Expected negative formatting
+  fixture diagnostics appeared; the suite returned success.
+- Focused `PLAYWRIGHT_PORT=1421 npm run --prefix modern test:e2e -- reports.spec.ts`:
+  eight workflows passed. Verified Apply busy locking and revision invalidation,
+  no source-file change before Save, file Save, reload and close/reopen restoring
+  notes/columns/orientation, and preservation/replacement of future definitions.
+- Full `PLAYWRIGHT_PORT=1421 npm run --prefix modern test:e2e`: 123 scenarios
+  passed, with one opt-in performance profile skipped (124 discovered). The
+  existing NO_COLOR/FORCE_COLOR warning remains. Test server exited and port 1421
+  was confirmed free. Visually reviewed the reopened report/settings screenshot.
+- Frontend production build/type check passed, retaining the existing main-chunk
+  warning (approximately 1.24 MB).
+- Changed-file `tools/check_quality.py`, documentation checks and diff whitespace
+  checks passed.
+
+No engine arithmetic, native code, runtime dependency, public MCP operation,
+project table or file-version marker changed. Office/template bundles, persisted
+row-selection lifecycle and renderer release hardening remain open. Installed
+WebView, Windows/Linux packaged apps and portal interactions were not exercised.
+
+
+## 2026-11-27 — Report settings and presentation
+
+Implemented the requested presentation changes using Open Planner Studio's
+Gantt report studio as a settings reference and GElectrical's report stylesheet
+as a running-header reference. The application keeps its own Vue components and
+fixed escaped renderer; no external template is loaded at runtime.
+
+- Numbered disclosure groups separate report details, page/typography and section
+  settings. Opening a section closes the previously open section settings;
+  inclusion/order controls remain accessible while collapsed. Replaced the old
+  nested Columns and page disclosure with inputs inside each section panel.
+- ReportAppearance reuses `program.fonts` for installed families, retaining a saved
+  unavailable family and default fallback. Python validates additive `font_family`
+  and `font_scale` fields (60–200%); saved definitions, Undo/Redo and read-only
+  preview/export use the existing boundaries. CSS family strings cannot introduce
+  markup or style declarations.
+- A4 portrait/landscape pages and every Excel sheet use 20 mm margins on all four
+  sides. Font scale affects headings, tables and running text. HTML/PDF have a
+  page-number tab, running section heading and ruled organization/page-count
+  footer, with the cover suppressed. Excel has corresponding text furniture.
+- Shared field-based proportions give descriptions more space and keep code/unit,
+  financial and ancillary fields distinct. Projection/reordering redistributes
+  proportions; values and financial calculations are unchanged.
+
+Validation:
+
+- Full `.venv/bin/python -m unittest discover -s tests`: 282 passed. Expected
+  negative formatting-fixture diagnostics appeared; the suite returned success.
+  Final focused layout/settings/export rerun: 18 passed after width/footer fixes.
+  Coverage includes typography persistence through Save/reopen and Undo/Redo,
+  malformed scale/family rejection, CSS/HTML injection resistance, worksheet
+  margins/font roles, literal header text, numeric cell values and widths.
+- Focused `PLAYWRIGHT_PORT=1421 npm run --prefix modern test:e2e -- reports.spec.ts`:
+  nine workflows passed, including real installed-font selection, scale changes,
+  preview invalidation, Apply/Reload and keyboard disclosure operation. Existing
+  report tests now open the appropriate section panel explicitly.
+- Full `PLAYWRIGHT_PORT=1421 npm run --prefix modern test:e2e`: 124 scenarios
+  passed; one opt-in performance profile was skipped (125 discovered). The
+  runner retained the existing NO_COLOR/FORCE_COLOR warning. A subsequent focused
+  report browser rerun passed all nine workflows after presentation adjustments.
+- Frontend production build/type check, changed-file quality checks, documentation
+  links and diff whitespace checks passed. Vite retains the existing large-chunk
+  warning (main JavaScript approximately 1.25 MB).
+- Generated and visually inspected an eight-page PDF spanning contents, abstract,
+  schedule, analyses, landscape resource/usage tables and signoff. WeasyPrint's
+  page layout confirms all four margins are 20 mm on every portrait/landscape
+  page. `pdffonts` confirms embedded DejaVu Serif regular/bold/italic faces.
+  Also rendered 30 real DSR 2023 schedule rows (total 47,914.65) to check longer
+  descriptions/codes/units and repeated table headings, plus 200% scaling.
+- Visually reviewed browser screenshots in light/wide and dark/narrow layouts.
+
+No native code, runtime dependency, project table/version or calculation changed.
+Installed Windows/Linux WebView, renderer/font packaging and portal checks remain
+release gates. Font availability on another computer can change local fallback.
+
+
+## 2026-11-27 — Estimate report composition, defaults and bundled Iosevka
+
+Committed the preceding saved-definition/presentation work as `39e9f1ab`, then
+implemented the requested report extensions:
+
+- Bundled upstream Iosevka v34.9.2 Regular/Bold (lossless WOFF2 conversion), OFL
+  license and provenance. Verified the upstream TTF ZIP SHA-256 before conversion:
+  `76620515a293be7f7ea389d2e95c7d88c8ff3bebeb32222a8390867f338ac37a`.
+  Default HTML/PDF embeds both faces offline; system font selection remains.
+  XLSX stores the family name and requires installation in its viewer.
+- Category-first analysis/measurement groups and nested category/item contents,
+  measurement sheet anchors, normal-sized bold item captions and per-item PDF /
+  worksheet row-break options. Existing accepted financial/measurement values
+  remain unchanged.
+- Default order places Notes before Abstract and Signoff after Schedule. Signoff
+  continues on the preceding page/sheet by default, with an explicit separate-page
+  option. Editable captions/multiline blocks and repeated independent signoff
+  sections reuse stable section IDs. Inline signatures retain the schedule's
+  columns/orientation; worksheet row heights account for multiline signatures.
+- Number badges toggle inclusion, drag handles reorder with Alt+Up/Down keyboard
+  support, and additional sections can be added/removed up to the existing limit.
+- Program estimate defaults, project fields and per-field Use default controls
+  reuse validated application preferences and ProjectEditor transactions. New
+  projects copy defaults into optional `project_estimate_fields` JSON. Fresh
+  report definitions populate from project values; accepted report overrides
+  retain their explicit values.
+- One to three notes editor pages with bounded Jinja2 substitution/conditions and
+  text filters. AST allowlisting rejects calls, attributes, loops, imports and
+  arithmetic; malformed/deep/unknown templates fail visibly. Captured primitive
+  fields generate escaped HTML and literal Excel text. Long worksheet notes use
+  short rows, avoiding Excel's cell-length and wrapped-row-height truncation.
+  Added Jinja2/MarkupSafe runtime dependencies; no arbitrary office templates.
+- Abstract/schedule options show the project name as Name of work.
+
+Validation:
+
+- Full Python suite: 288 tests passed. Expected negative formatting-check fixture
+  diagnostics appeared; the suite returned success. Focused final report checks
+  also passed. New coverage proves project/default persistence, grouped contents,
+  per-item row breaks, editable inline/separate signatures, template field and
+  rejection boundaries, bundled font embedding, and lossless 40,000-character
+  notes export. Existing assertions were updated for the intentionally changed
+  category layout, inline signoff behavior and expanded notes bounds.
+- Focused real-backend Chromium report suite: 11 workflows passed, including
+  actual handle dragging, badge toggles, repeated signoff pages, multiple Jinja
+  notes pages, program/project default controls and report autofill. The PDF
+  assertion now waits within the existing 60-second renderer budget because
+  decoding embedded Iosevka adds real rendering work.
+- Full Chromium suite: 126 scenarios passed, one optional performance profile
+  skipped (127 discovered). Existing NO_COLOR/FORCE_COLOR warnings remain.
+- Production Vue type/build check and changed-file formatting, documentation
+  links and diff whitespace checks passed. Vite's existing large-chunk warning
+  remains (main JavaScript approximately 1.25 MB).
+- Built the native Linux PyInstaller sidecar with packaged font assets/license
+  and Jinja dependencies. JSON Lines smoke test of the frozen executable created
+  a project and rendered a Jinja notes preview containing both bundled font data
+  URLs. This verifies local frozen execution, not an installed package/portal.
+- Ran the actual archived GTK ScheduleDatabase against a disposable modern
+  project: legacy settings and measurement saves preserved the estimate JSON
+  byte-for-byte. Modern reopen retained organization/notes; SQLite integrity and
+  foreign keys passed. No table/version change or user source file was involved.
+- Rendered and visually reviewed a 14-page sample including two notes pages,
+  nested contents, inline signoff, category/item pages in both orientations and
+  an independent final approval. `pdffonts` confirms embedded Iosevka regular,
+  bold and italic output faces. Browser screenshots cover the new composition.
+
+Initial checks caught an uninitialized signature form during first mount and
+inline signatures resetting worksheet geometry; both were corrected before the
+successful runs. Office template bundles, full renderer cancellation/quotas,
+installed Windows/Linux packages, font discovery on clean Windows and Flatpak
+portal interactions remain release gates.
+
+## 2026-11-27 — Windows PDF report font timeout
+
+Reproduced the 60-second timeout with the real report export test on Windows
+and traced it to WeasyPrint's reconstruction of transformed WOFF2 glyph outlines.
+Re-encoded the two bundled Iosevka faces as WOFF2 without table transforms.
+The same faces still load offline in HTML and PDF, with approximately 5.38 MB of
+embedded font data per report. The 10 MB HTML limit and 60-second PDF deadline
+are unchanged. The HTML parity test now reads the UTF-8 export explicitly.
+
+- The Windows WeasyPrint 70.0 renderer exported the test report in about eight
+  seconds and a 30-item DSR 2023 schedule/abstract/signoff report in 10.5 seconds.
+  `pdffonts` confirmed embedded Iosevka; the DSR source hash was unchanged.
+  Chromium also loaded both bundled font weights from their embedded data URLs.
+- The full Python suite passed (288 discovered, two skipped) with inherited Git
+  config injection disabled for that command. The first run hit an unrelated
+  missing Git config value in the invalid-ref check. Changed-file formatting,
+  documentation links and diff whitespace passed.
+- The frontend type/build check passed in an isolated checkout after an active
+  esbuild process prevented `npm ci` in the working checkout. Vite kept its
+  existing large-chunk warning.
+- Built the Windows PyInstaller sidecar and exported a PDF through its JSON
+  Lines interface outside the checkout in about 11 seconds including startup.
+  The first smoke run missed the renderer's three-second version-probe deadline;
+  starting the copied renderer once took 3.3 seconds and the next run succeeded.
+  This check did not install a desktop package.
+- The full Chromium suite passed (126 passed, one skipped), including report
+  export and typography. The existing NO_COLOR/FORCE_COLOR warning remained.
+
+## 2026-11-27 — Report settings, measurement abstract and workbook formulas
+
+Added office details, embedded logos, section heading defaults, tabbed notes
+and signoff editors, and the optional measurement abstract. Preview and export
+controls now stay below the scrolling report settings. Background rendering
+uses a detached snapshot and gives the PDF renderer 120 seconds.
+
+- The full Python suite passed (291 discovered, two skips). The report-specific
+  rerun passed 42 tests. These include embedded logo persistence, bounded
+  templates, worksheet references and background export snapshot isolation.
+  Inherited Git config injection was disabled for the local checks.
+- The initial full Chromium run discovered 128 scenarios, with 122 passes,
+  one optional performance skip and five failures. Four report scenarios
+  passed in the follow-up run of all 12 report tests after correcting narrow
+  sidebar overflow and updating assertions for the new workflows. The
+  independent editor Escape scenario timed out in the full run and passed
+  in isolation. A final three-scenario rerun covered estimate defaults,
+  repeated sections and background export. The test-owned servers exited.
+- Frontend type/build, changed-file Ruff and Prettier, documentation and
+  whitespace checks passed. Vite retained its existing large-chunk warning.
+- Local Windows Rust formatting, five native tests and Clippy passed. Rebuilt
+  the Windows PyInstaller sidecar and exercised it via JSON Lines outside
+  the checkout. It rendered office text and an embedded SVG with the bundled
+  fonts, exported Excel in the background and shut down cleanly.
+- The Windows WeasyPrint 70.0 renderer produced a nine-page A4 sample without
+  diagnostics. Poppler PNGs confirmed the facing page, contents alignment,
+  schedule subtotals, inline signoff and compact measurement totals.
+  Text extraction confirmed printed page targets in both directions.
+- LibreOffice recalculation matched the accepted snapshot for 30 analysis
+  rates, 30 schedule rates and amounts, and 82 resource usage rates and
+  amounts sampled from the bundled DSREM2025 project. Separate fixtures
+  confirmed stored overrides, linked resource rates and multi-unit
+  measurement totals of 0.333 m and 2.346 m². All source projects were
+  read through disposable working copies.
+
+Windows evidence covers the frozen backend and PDF renderer. Installed desktop
+WebView, packaged distribution and Flatpak portal workflows remain unverified.
+
+## 2026-11-29 — Required bundled PDF renderer policy
+
+Recorded WeasyPrint 70+ as a required, bundled application dependency in the
+report contract, development setup, release gates and roadmap. Windows may bundle
+the standalone executable with its supporting files when Python/native packaging
+is too complex. Removed contradictory optional-dependency language from the report
+proposal and prototype notes. Dependency manifests and distribution packaging
+were not changed; clean-target installed PDF export remains a required release gate.
+
+- `.venv/bin/python -B tools/check_docs.py` passed (40 Markdown files).
+- `git diff --check` passed.
+- Documentation-only change; no application or package tests were run.
+
+## 2026-11-29 — Settings, report layout and export feedback
+
+Aligned estimate settings fields and actions, replaced native logo pickers with
+bounded themed controls, and added themed logo wells and removal buttons. Signature
+Add/Remove, report Apply/Reload and format/Export controls share rows. Section and
+column dragging now shows the insertion edge. New sections show the name of work;
+analyses default to separate item pages. Explicit saved choices remain unchanged.
+
+Report previews keep fragment links inside their sandboxed document. SVG editor
+metadata/doctypes are normalized while active/external content remains rejected.
+Chooser-confirmed exports stage replacements on all platforms and preserve the old
+file on failure. The facing page places organization/office at the bottom left;
+consecutive analyses gain space. Grouped resource tables omit redundant category
+columns. Measurement abstracts retain parent context and omit units on
+quantity-free description rows. Numeric fields align right; output sums and italic
+abstract/schedule references align under the corresponding columns in HTML/PDF
+and Excel. Direct table interaction restores that view's ribbon tools without
+letting automatic focus restoration steal the Databases/MCP ribbon.
+
+- Full Python suite: 297 tests passed. Final focused report suite: 48 passed,
+  including six new regressions for SVG validation, defaults, parent context,
+  aligned measurement references, worksheet links and atomic replacement.
+- `PLAYWRIGHT_PORT=1421 npm run test:e2e`: 131 passed, one optional performance
+  scenario skipped. All 16 report/settings scenarios passed. An initial run
+  exposed ribbon switching during automatic focus restoration; this was corrected
+  before the successful full run. The existing drag test now explicitly drops
+  after its target to match the new before/after insertion behavior.
+- `npm run --prefix modern build`, changed-file quality checks,
+  `tools/check_docs.py` and `git diff --check` passed. Vite's existing large-chunk
+  warning and the inherited NO_COLOR/FORCE_COLOR warning remain visible.
+- Inspected settings/report screenshots in light and dark themes, including
+  narrow report layouts. Rendered NLBH and NNNNNNNN PDFs with WeasyPrint 70.0;
+  Poppler images/text confirmed the cover position, column-aligned totals,
+  italic references, linked page numbers and schedule item labels.
+- Native installed WebView, Windows and packaged-distribution checks were not
+  run. Renderer bundling remains the separately recorded release gate above.
+
+## 2026-11-29 — Measurement descriptions and settings layout follow-up
+
+Measurement details now show linked subitems as well as their parents. The
+measurement abstract prints each shared parent only before its first measured
+subitem. Measurements defaults to hiding the name of work; explicit saved values
+remain unchanged. Measurement captions and linked descriptions accept the same
+word/line limits as the abstract in HTML/PDF and Excel, preserving record values
+and quantities. Analysis/measurement item gaps apply only to continuous layouts;
+separate item pages omit the added margin and Excel spacer rows. The facing-page
+logo retains its natural aspect ratio at the top left, with organization/office
+still at the bottom left.
+
+Notes and signatures share equal-width Add/Remove controls and icons in all
+settings hosts. Explicit inner wrappers space expanded default-heading groups
+reliably. Project settings adds spacing above its content and notes switcher;
+all program-default actions use themed buttons and consistent gaps. Reports uses
+an Add icon beside its dropdown and a joined, full-width Apply/Reload group.
+
+- Full Python suite passed: 299 tests. The focused report suite passed 50 tests,
+  including parent deduplication, complete context and description truncation.
+- The full Chromium run finished with 132 passed, one optional performance skip
+  and one `write after end` error in the busy-preview/project-tab scenario. Its
+  stack points to the test harness writing after backend stdin was ended. The
+  complete report/settings rerun passed all 18 scenarios, including that case;
+  this is targeted rerun evidence, not a clean full-suite result. The harness
+  teardown limitation is recorded in the quality audit.
+- Frontend type/build, changed-file quality checks, documentation checks and
+  `git diff --check` passed. Existing Vite chunk-size and NO_COLOR/FORCE_COLOR
+  warnings remain visible.
+- Inspected settings/action screenshots and continuous/separate-page PDFs with
+  Poppler. Confirmed child context, measurement item gaps and the top-left logo.
+- Native installed WebView, Windows and packaged-distribution checks were not run.
+
+## 2026-11-29 — Compact measurement tables
+
+HTML/PDF measurement detail tables now share analysis tables' compact cell
+padding (2 px vertically, 4 px horizontally). Existing item spacing and page
+break settings still apply.
+
+- All 50 report Python tests and the focused Chromium measurement layout
+  scenario passed. Rendered and inspected the measurement PDF with Poppler.
+- Changed-file quality, documentation and whitespace checks passed. The broader
+  suite results and browser teardown limitation are recorded above.
+
+## 2026-11-29 — Measurement hierarchy and XLSX presentation
+
+Measurement parents no longer inherit the smaller analysis-context font. Both
+parent and subitem descriptions use the same measurement style. Measurement
+numbers follow category/item positions (1.1, 1.2, 2.1); leading uncategorised
+items use plain serials. Filtering preserves positions and repeated category
+names retain separate group identities. New report defaults place inline
+signoff after the schedule abstract; explicit saved compositions keep their order.
+
+XLSX section headings span the visible table width and analysis/measurement
+context descriptions merge through the final table column with left alignment.
+Merged rows expand for wrapped descriptions. Notes, measurements and analyses
+have no frozen rows. Tabs use sanitized section titles with bounded unique
+suffixes, and worksheet links quote apostrophes. Measurement totals now calculate
+directly in their template summary columns; the duplicate output table is
+removed while schedule links, abstract formulas and output remarks remain.
+Notes print without horizontal centering to avoid left-edge clipping in Calc.
+
+- Full Python suite: 302 passed; focused report suite: 53 passed.
+- Full Chromium suite: 132 passed, one optional performance skip and one report
+  composition test failure. The test's second global keypress lost its target
+  after reordering across the newly positioned signoff. Targeted handle presses
+  fix the test; its rerun and the measurement layout rerun both passed. This is
+  focused rerun evidence, not a clean full-suite result.
+- Frontend type/build, changed-file quality, documentation and whitespace checks
+  passed. Existing Vite chunk-size and terminal color warnings remain.
+- Inspected WeasyPrint measurement output and LibreOffice-rendered XLSX analysis,
+  measurement and notes pages. Confirmed merged descriptions, multiline row
+  heights, matching parent/child sizes and notes alignment. LibreOffice
+  recalculation retained the linked measurement quantities 0.333 and 2.346.
+- Native installed WebView, Microsoft Excel and Windows package checks were not run.
+
+## 2026-11-29 — Report release-readiness verification
+
+XLSX analyses no longer emit Stored schedule rate or Calculated analysis rate
+summary lines. Their final table totals still supply linked analysis rates.
+Continuous items retain exactly two blank rows; separate item pages add no gap.
+Added a regression covering both layouts and retained override/formula checks.
+Visual review also found the wide steel template's PDF total splitting across
+lines; numeric measurement totals now remain on one line.
+
+- Full Python suite passed: 303 tests. Focused report suite passed: 54 tests.
+- Full Chromium suite passed: 133 scenarios, with one optional performance skip;
+  all 18 report scenarios passed. This is a clean full run, superseding the
+  earlier composition-test failure for the current source state. The final
+  numeric-total CSS adjustment also has direct rendered PDF evidence below.
+- Nine additional real renderer/prototype tests passed, covering embedded assets,
+  denied file/network resources, deadlines, scratch cleanup and PDF output.
+- Frontend type/build, changed-file formatting/quality, documentation links and
+  `git diff --check` passed. Existing chunk-size and terminal color warnings remain.
+- Built the production Linux PyInstaller sidecar and ran it from a temporary
+  directory outside the checkout with isolated config/data directories and PATH.
+  All eight installed measurement templates and both embedded font faces were
+  present; HTML/XLSX export and orderly shutdown passed.
+- Exported an all-section production fixture with every installed measurement
+  template to HTML, PDF and XLSX without diagnostics or source-file changes.
+  LibreOffice recalculation matched all 19 independent measurement outputs,
+  including nonzero duct quantities, with no spreadsheet error cells. Checked
+  all generated sheet-reference names, 91 HTML links and 163 PDF links to 51
+  destinations across 16 pages. Inspected facing, analysis and wide measurement
+  pages with Poppler and LibreOffice, including the two-row XLSX spacing.
+- Release blocker confirmed: with no external renderer, the rebuilt frozen
+  backend reports PDF unavailable and rejects PDF export. Supplying the venv's
+  WeasyPrint 70 executable enables successful PDF export. Current packaging does
+  not bundle that renderer or its native libraries; see the
+  [audit finding](../code-quality-audit.md#2026-11-29-report-release-packaging-blocker)
+  and [required renderer gate](../releasing.md#required-pdf-renderer-gate).
+- Clean installed Linux/Windows packages, Microsoft Excel and native WebView
+  were not verified. Source/runtime checks do not close those release gates.
+
+## 2026-11-29 — Embed the required report renderer
+
+Committed the preceding report/layout and release-audit work as `818a93d`, then
+implemented the renderer packaging fix. Runtime requirements now pin WeasyPrint
+70 and its full Python dependency closure. Packaged Linux backends expose a
+renderer-only child mode; PyInstaller collects the native rendering libraries
+and Python license metadata without loading the native PDF stack during normal
+backend startup. Windows builds download the immutable upstream onedir release,
+verify its pinned SHA-256 and embed the executable, support files and license.
+PDF discovery prefers packaged resources before development/OS-managed CLIs.
+
+Sidecar builds verify that Linux archives contain Pango, PangoFT2, HarfBuzz,
+HarfBuzz Subset and Fontconfig, then export a PDF with no renderer on PATH.
+The smoke test has bounded process-tree cleanup and isolated configuration.
+Flatpak retains the CLI and now downloads the complete pinned runtime/build
+closure, installs build tools separately, ignores SDK-installed package matches,
+and checks native imports/PDF generation before building the application.
+Release CI installs the required Linux rendering libraries before freezing.
+
+- Full Python suite passed: 307 tests. The report suite passed 58 tests, including
+  packaged command selection, Windows resource preference, version rejection,
+  checksum failures, support-tree/license retention and cached archive reuse.
+- Full Chromium suite passed: 133 scenarios and one optional performance skip.
+  Frontend type/build, changed-file quality, docs and whitespace checks passed.
+- `npm run bundle:backend` passed with no renderer on PATH. Archive inspection
+  verified the five native libraries; loader diagnostics confirmed all five
+  loaded from the extracted bundle. Frozen CLI checks rejected file/network
+  assets. A real nested-process test confirmed build-check timeout cleanup.
+- Built a local Linux `.deb` (45.75 MiB). Its extracted backend matched the final
+  sidecar SHA-256 and independently passed PDF export with an empty PATH. This
+  is extracted-package evidence on the development host, not a clean Ubuntu
+  installation or proof of old-glibc compatibility.
+- Downloaded and checked the upstream Windows archive against SHA-256
+  `ab1151f210b4e6bb7aa7a79e91a67e8ddb760094c107bfda55241b6aaefe7d53`.
+  Verified the complete 225-file executable/support/license payload. Windows
+  execution and NSIS installation were not available locally; the native CI
+  build now must pass the same isolated PDF-export check on Windows.
+- Regenerated all offline source lists; Python inputs contain 28 checksum-pinned
+  archives. Built the runtime C extensions without package-index access, first
+  locally and then using the installed GNOME 51 SDK. A host-built Pillow copy
+  could not load the GNOME runtime's different JPEG ABI; rebuilding in its SDK
+  resolved that cross-environment verification failure, matching the manifest's
+  intended build environment.
+- Used the SDK-built dependencies in GNOME Platform 51 with network access
+  disabled to render the all-section/eight-template fixture: 16 pages, no
+  renderer diagnostics and 163 valid internal PDF links. Inspected the wide
+  measurement output with Poppler. The whole Flatpak application/package and
+  clean installed Windows/Linux desktops still need target-platform checks.
+- Retained warnings: existing Vite chunk-size/terminal color notices and
+  PyInstaller's cross-platform ctypes/obsolete pycparser table diagnostics.
+  These did not prevent the frozen export or native-library loading checks.
+
+## Formatted notes and custom facing templates — 2026-11-29
+
+Added opt-in formatted HTML notes, reusable formatting controls and an editable
+history-sheet starter based on the supplied structure. The reference document
+was treated as formatting data, not instructions or program defaults. Existing
+notes stay plain text. Custom facing HTML/CSS lives in program/project defaults
+and saved report definitions, with escaped estimate placeholders and an embedded
+logo field. One validator owns allowed markup, CSS scoping and offline assets;
+Excel projects the same captured content into paragraphs, lists and tables.
+
+Local verification on Linux:
+
+- `.venv/bin/python -m unittest discover -s tests`: 312 tests passed. The quality
+  checker regression intentionally prints a formatting failure for its invalid
+  fixture; the suite itself passed.
+- Focused report suite: 63 passed. After the final Excel table-order adjustment,
+  `test_report_templates.py` passed its five focused cases again.
+- Existing report settings tests now include custom facing source/CSS and an
+  HTML notes section through Apply, no-op reapply, Undo/Redo and Save Copy/reopen.
+- `npm run --prefix modern build` passed, including type checks. Vite's existing
+  large-chunk advisory remains visible.
+- Changed-file formatter/checker, documentation links/anchors and `git diff
+  --check` passed.
+- Generated a four-page custom-cover/history-notes/schedule PDF using the managed
+  WeasyPrint CLI with no diagnostics. Inspected all four rendered pages. Adjusted
+  the starter to prevent a collapsing first-heading margin from pushing the
+  office block outside the printable page. Preview/browser checks cover both
+  themes and a 700px viewport.
+- Inspected exported Excel values, merged layout and unfrozen notes/cover sheets.
+  Focused regressions cover literal formula-like text, inline emphasis, nested
+  lists, oversized text continuation, unchanged snapshots, rejected active markup,
+  invalid table/list structures, external assets and unsupported CSS.
+
+The full Chromium run (`PLAYWRIGHT_PORT=1431 npm run test:e2e`) completed with
+133 passes, one optional performance skip and one failure. The failure was a
+strict test locator that matched both the existing Report details summary and
+the newly nested custom-template summary. It now selects the direct summary.
+An isolated rerun on port 1432 with a separate output directory passed both the
+save/reopen scenario and the new author-template workflow (two tests). A final
+single-workflow rerun also passed after waiting for generation to finish before
+capturing the light/dark screenshots. This is a full run plus corrected targeted
+reruns, not a clean full-suite rerun.
+
+Installed native WebView, Windows and packaged application execution were not
+exercised for this change.
+XLSX intentionally preserves structure and text rather than browser CSS,
+positioning or author-template images. The implementation remains uncommitted
+pending the user's requested review.
+
+## Markdown history notes follow-up — 2026-11-29
+
+Following review, history notes now default to Markdown while the approved
+facing-page HTML/CSS path remains in place. New notes/defaults choose Markdown;
+nonempty older notes without a format stay plain text, and saved HTML remains
+HTML. The optional history starter is editable Markdown. Toolbar controls insert
+headings, emphasis, numbered/bullet lists, pipe tables and explicit center/right
+blocks. Page tabs retain explicit print breaks.
+
+The Markdown parser emits the existing presentation tree and passes through its
+bounds/validation. Estimate expression output is protected during Markdown syntax
+recognition, so work names containing newlines, pipes, stars, HTML or heading
+markers remain literal. No new dependency or project schema migration is needed.
+Excel consumes the same presentation and preserves block/table alignment.
+
+Local evidence:
+
+- Focused report suite passed 68 tests before the final loose-list numbering
+  regression was added. The Markdown tests cover raw HTML as text, literal
+  estimate fields, filters/conditionals, tables, alignment, lists, source round
+  trips, old defaults, visible invalid-input errors and literal Excel formulas.
+- Final complete Python suite: 318 passed, including blank-line list continuity
+  and explicit starting numbers. A final focused Markdown run passed all six
+  cases after strengthening the Excel starting-number assertion.
+- Frontend type/build checks passed; the existing Vite large-chunk warning remains.
+- The new real-backend browser workflow passed with Markdown notes, HTML/CSS
+  facing source, preview, Apply/Reload, export, error recovery, dark theme and a
+  narrow viewport. The final complete browser run on port 1431 passed 134 tests
+  with one optional performance skip and no failures (7.6 minutes).
+- Re-rendered the four-page example with the managed WeasyPrint CLI, with no
+  diagnostics, and visually inspected all four pages. The Markdown-only table
+  spacing keeps the history starter and signature on one page. Facing-page styles
+  and source remain unchanged.
+- Formatter, local documentation links and diff whitespace checks passed.
+
+The supported syntax is a bounded notes subset rather than all CommonMark
+extensions. Raw HTML is literal in Markdown; advanced HTML notes remain available.
+Installed native WebView/Windows/package verification remains outside these local
+checks. Changes remain uncommitted for the requested final review.
+
+
+## Report templates commit and outstanding review — 2026-11-30
+
+The owner authorized committing the implementation while explicitly retaining
+review of default notes handling and Markdown. Facing-sheet implementation is
+accepted. The [audit review scope](../code-quality-audit.md#pending-notes-review--2026-11-30)
+and [roadmap](../roadmap.md#remaining-product-and-structural-work) track those open
+items; the earlier successful test results do not imply owner acceptance.
+Only review documentation changed during commit preparation. Documentation links,
+changed-file quality and diff whitespace checks were rerun; app suites were not
+repeated, and no development/test server was started.
+
+
+## Report settings consolidation (2026-11-30)
+
+Reports is the editor for the saved report definition. Project settings opens
+Reports from a shortcut, and new projects seed the first edited definition from
+program defaults. Existing saved definitions take priority. Projects with no
+saved definition can still seed one from readable legacy estimate fields.
+Validated edits use project undo and the working copy. Save publishes the file.
+
+Local evidence:
+
+- The full Python suite ran 318 tests successfully with two skips after setting
+  `GIT_CONFIG_COUNT=0` for the test process. The first run inherited Git config
+  overrides that caused a Git subprocess in `test_check_quality` to fail. The
+  report cases cover legacy fallback, frozen saved values, explicit replacement
+  of unreadable definitions, invalid template rollback and undo/save/reopen.
+- Frontend type checking and the production build passed. Vite retained its
+  large-chunk warning. The pinned Node dependency install ran in a temporary
+  directory after an existing development server locked the workspace esbuild
+  executable. Installed dependencies were restored from that staging directory.
+- The first report-only Chromium run passed 18 of 19 cases. The stale-preview
+  test used an ambiguous status locator after the edit status was added. The
+  assertion now targets the preview status specifically.
+- The full Chromium run on port 1426 passed 132 cases, including all 19 report
+  cases, with one optional performance skip and two failures. The project-folder
+  save case hit the documented backend stdin teardown race and passed on retry.
+  The new-project settings case exposed the opening dialog moving focus out of
+  Database notes. Project settings now focuses without the delayed entrance
+  transition and waits for loaded values before enabling the fields. That case
+  passed three consecutive reruns. The report shortcut and project notes layout
+  tests passed again after the dialog fix.
+- A focused Chromium run also verified that navigating between Schedule and
+  Reports after returning to a project tab retains the preview.
+- Changed-file quality, documentation links and diff whitespace checks passed.
+
+
+## Measurement and notes layout (2026-11-30)
+
+Measurement previews and exports put italic item remarks under their output
+captions. For templates without a dedicated output column, remarks follow
+the existing final-column total placement. The Measurements section can hide
+its linked schedule descriptions while retaining records and links. Existing
+definitions default to showing descriptions. Notes support separator-first
+tables with ordinary body cells and per-column alignment.
+
+The Python suite ran 319 tests with two skips, covering italic Excel runs,
+linked description visibility and headerless Markdown alignment. Frontend type
+checking/build, formatting and documentation checks passed. The layout and
+reorder changes were also tested together in Chromium.
+
+
+## Report reordering (2026-11-30)
+
+The existing Chromium mouse-drag cases passed on both `b75838f` and `9dada3b`.
+The autosave commit kept the drag handlers and native file-drop configuration
+and introduced revision-driven settings reloads. A focused reproduction on
+`9dada3b` showed that Undo reloads the report and clears a focused column
+handle. The updated test uses real pointer gestures for both lists, then checks
+that the handle still accepts keyboard reordering after Undo refreshes it.
+The pointer implementation uses capture within each list and scrolls near the
+pane edges.
+
+A Windows WebView2 development shell reproduced the failed section gesture
+with frontend checkouts at `86b0f16`, `b75838f` and `9dada3b`, using the same
+native shell and separate disposable projects. The updated frontend accepted
+a Schedule section drag, an Amount column drag, and Alt+Down immediately after
+Undo in the same shell. This establishes the WebView failure before autosave
+and the separate settings-refresh focus regression. The comparison did not
+isolate which Windows drag event dropped the gesture.
+
+All five focused Chromium cases passed, covering reorder, focus, and the
+measurement and notes changes. The full Chromium run on port 1426 passed 134
+tests with one optional performance skip (two workers, 12.2 minutes). The
+frontend build retained its existing Vite large-chunk warning.
+
+
+## On-demand report preview and PDF launch (2026-11-30)
+
+**Generate preview** is the entry point for generating a preview. Browser tests
+count preview requests across opening the view, editing settings, updating the
+estimate, and returning to Reports. A current preview enables export for HTML,
+Excel and PDF. PDF export finds and launches the distribution's renderer in the
+export worker. Missing and unlaunchable renderers surface export errors and
+preserve the destination.
+
+- On a disposable copy of the supplied estimate, the median of five backend
+  previews was 126 ms. Adding the former WeasyPrint version command to those
+  same samples brought the median to 1.31 s. The generated HTML stayed 5.69 MB.
+  Timing excludes desktop transport and iframe loading. The source file
+  checksum matched before and after the test.
+- A Chromium run with the same estimate and real Python backend measured
+  2.30 s to load the initial iframe and 1.70 s on a repeat preview with a title
+  change. The corresponding bridge requests took 307 ms and 194 ms.
+- The Python suite ran 319 tests with two skips. The report export tests exercise
+  successful PDF output, a missing renderer in the export worker, and renderer
+  launch failure. Frontend type checking/build, changed-file quality, document
+  links and diff checks passed. Vite retained its existing large-chunk warning.
+
+
+## Visual report editing and wider settings (2026-11-30)
+
+SunEditor 3.4.3 supplies the visual toolbar for the facing page and HTML notes.
+Rich text and advanced HTML share the same source. Python prepares previously
+saved basic markup through the report validator. CSS layouts, tables and complex
+template syntax stay in the source editor. New shipped notes use rich text, and
+saved notes retain their format. The sidebar expands beside preview and gives
+the settings more height in narrow windows.
+
+- On Windows, the full Python suite ran 320 tests with two skips. The test
+  process excluded inherited `GIT_CONFIG_*` overrides after those overrides
+  broke a Git subprocess in the first run. The focused Python test covers
+  canonical markup, simple estimate fields, and source-only content.
+- `npm ci --prefix modern`, the production build, changed-file quality checks,
+  documentation link checks and `git diff --check` passed. The separate visual
+  editor chunk is approximately 155 kB gzip. Vite flags it and the main app
+  chunk under its existing size check. The offline Flathub npm source list was
+  regenerated from the lockfile.
+- The frozen Windows backend passed `bundle:backend`, including rich-text
+  preparation, embedded fonts and a real PDF export without a host renderer
+  on PATH. The first smoke run exposed an obsolete `pdf_available` lookup from
+  before on-demand previews. The check now verifies the actual export.
+- The Chromium report scenarios verified visual formatting, toggling HTML
+  source without rewriting it, notes pagination and field substitution,
+  advanced facing CSS, and the expanded layout in light and narrow dark views.
+  The history-sheet test now checks the sample already shipped at branch head.
+  The full Chromium run on port 1425 passed 134 tests with one skip and one
+  failure. The plain-text notes case clicked Generate preview as autosave
+  started. It passed on port 1427 after waiting for the visible autosave
+  completion status. All 20 report cases passed across the two runs.
+- Installed WebView and Flatpak runs were outside this verification.
+
+
+## SunEditor formatting and table controls (2026-11-30)
+
+The facing page and notes use SunEditor's built-in typography, paragraph,
+table and horizontal-rule controls. The editor adapter translates table
+wrappers and rule markers into report HTML. The backend normalizes literal RGB
+colors and validates the table grid before preview or export. Excel maps text
+size, color and emphasis, cell spans, fills, alignment and common borders.
+Per-word highlights are retained in HTML and PDF.
+
+- The full Windows Python suite ran 321 tests with two skips. The report
+  template regression verifies color normalization, inline font attributes,
+  worksheet rule borders, and merged, filled and bordered table cells.
+- The focused Chromium scenario used the native font, color, highlight,
+  rule and table menus. It set a 2 px colored border through Cell properties,
+  reopened the source in the visual editor, edited another cell and checked
+  that the border, rule and text formatting appeared in preview.
+- The full Chromium run with three workers passed 131 tests, including all
+  21 report scenarios. It skipped the optional performance case. Five workspace
+  tests timed out while connecting the engine or switching to the database
+  ribbon. All five passed on single-worker targeted reruns.
+- The production build, changed-file quality checks, documentation links
+  and diff checks passed. Vite retained its large-chunk warning. The lazy
+  editor JavaScript is approximately 189 kB gzip with the additional plugins.
+- The isolated Windows sidecar smoke passed with a styled facing page,
+  embedded fonts and PDF export without a host renderer on PATH.
+
+### Shared report rich-text editor (2026-11-30)
+
+- The production frontend build passed with the existing Vite chunk-size
+  warning. All 321 Python tests, changed-file formatting checks, and
+  documentation link checks passed.
+- Focused Chromium coverage verified aligned default-heading captions, the
+  shared editors in Program Settings and Reports, direct Advanced HTML entry,
+  the rich-text history-sheet starter, notes pagination, legacy Markdown
+  editing, and report preview and save/reopen behavior. Reviewed the report
+  editor in desktop light and narrow dark layouts.
+- The full Chromium run passed 136 tests and skipped the opt-in performance
+  case. The legacy Markdown regression was added after that run started and
+  passed separately alongside the templated notes workflow.
+
+### HTML-only report notes and sidebar expansion (2026-11-30)
+
+- All 314 Python tests and all 21 focused report browser tests passed. The
+  regressions cover the HTML preview and Excel path, preservation of unsupported
+  report definitions through unrelated saves, click-to-expand for facing and
+  notes fields, and manual narrowing.
+- The production build, changed-file formatting checks and documentation link
+  checks passed. Vite retained its existing chunk-size warning.
+- The full Chromium run passed 135 tests and skipped the opt-in performance
+  case. The measurement properties workflow timed out waiting for its numeric
+  validation alert and then passed three consecutive focused reruns.
+
+### Report section inclusion styling (2026-11-30)
+
+The report browser suite passed 20 tests. The new styling assertion initially
+failed because its locator could not find the heading, then passed on a focused
+rerun with the corrected locator. It verifies that toggling inclusion changes
+the heading styling in light and dark themes. Reviewed both themes, including
+the narrow dark layout. The production build, changed-file formatting checks
+and documentation checks passed. Vite retained its existing chunk-size warning.
+
+The text-only styling follow-up passed the production build and the focused
+light and dark theme toggle test. The initial browser attempt timed out
+while connecting the calculation engine. The test passed on rerun.
+
+The number badge follow-up adds an accent fill and border for included
+sections. The focused light and dark theme test and formatting checks passed.
+
+## Estimate adjustments (2026-11-30)
+
+- The full Python suite passed all 315 tests. The adjustment regression covers
+  chained percentages and subtotals, multiplication, rounding, invalid input,
+  undo/redo, save/reopen, and the report and Schedule workbook exports.
+- The production Vue build and changed-file quality checks passed. Vite
+  retained its chunk-size warning. Chromium passed 137 workflows with the
+  opt-in performance profile skipped. The browser suite used the Python bridge.
+- The shared accumulator produced matching analysis rows and rates for 3,208
+  DSR2023 and 2,124 DSREM2025 analyses compared with the branch baseline.
+  Schedule and report totals agreed on all three bundled databases, including
+  DSR2025HORTI, which has no analyses.
+- Headless LibreOffice recalculated a 14.28 schedule subtotal to an adjusted
+  estimate total of 36.00 in the report Abstract and Schedule worksheets and
+  the Schedule workbook export. Installed native WebView testing was outside
+  this run.
+
+## Report subtotal and signoff layout (2026-11-30)
+
+- The full Python suite passed all 316 tests. Coverage includes title
+  visibility in HTML and Excel, default signoff order, saved heading
+  compatibility, and right-aligned subtotal markup.
+- Chromium passed 136 workflows with one opt-in performance profile skipped.
+  The original reorder test assumed absolute section positions. Its corrected
+  relative-order assertions passed in a targeted rerun alongside the Notes
+  and Signoff composition workflow.
+- Production Vue build, changed-file formatting and documentation checks
+  passed. Vite retained its chunk-size warning.
+- A locally rendered PDF confirmed right-aligned totals and inline signatures
+  after Notes and after Abstract. Desktop and narrow Chromium report previews
+  were inspected. Installed native WebView testing was outside this run.
+
+## Shared Auto orientation and print preview (2026-11-30)
+
+- The full Python suite passed 317 tests. A mixed-orientation PDF confirmed
+  portrait and landscape page sizes and that the inline Signoff shared its
+  landscape Schedule page. Excel tests covered the same Auto and explicit rules.
+- Chromium passed 134 workflows before the initial run was interrupted. The
+  remaining four workflows passed in a separate batch, with the opt-in
+  performance profile skipped. The final print-preview workflow also passed
+  against the production assets with the desktop content security policy.
+  It covered the narrow layout, section navigation, zoom, reopen in dark mode,
+  and PDF export directly after reviewing the print preview.
+- Production Vue build, format and documentation checks passed. Vite reported
+  its chunk-size warning. The regenerated Flatpak npm source list matched the
+  package lock. Installed native WebView and Flatpak package checks were outside
+  this run.
+
+### Portrait defaults and print preview controls
+
+- The shared Auto default now resolves to portrait for every section in both
+  formats. The full Python suite passed 317 tests, and a rendered PDF confirmed
+  portrait Schedule and Analyses pages and landscape inheritance for an
+  inline signoff after an explicitly landscape section.
+- Chromium verified the dedicated Print preview row, the page outline, and
+  explicit orientation controls. The Reports suite passed 21 workflows.
+  The typography workflow timed out waiting for autosave during that run
+  and passed in its focused rerun. The production build and documentation
+  checks passed.
+
+## Scrolling report pages (2026-12-01)
+
+- Generate preview now opens the PDF page stack in Reports. Chromium verified
+  visible page borders, lazy canvas rendering, Fit page, zoom, section jumps,
+  PDF contents links, and export from the in-pane preview.
+- The full Python suite passed 318 tests, including the HTML fallback when the
+  PDF renderer is unavailable. All 22 Reports workflows passed against the
+  production assets with the desktop content security policy. The remaining
+  116 Chromium workflows passed in a separate batch, with the opt-in
+  performance profile skipped. The final Fit page default passed targeted
+  browser checks and desktop and narrow previews were inspected.
+- The production build, changed-file formatting and documentation checks
+  passed. Vite emitted its chunk-size warning. Installed native WebView
+  verification remains open.
+
+## Schedule totals and regional template amounts (2026-12-01)
+
+- The full Python suite passed 319 tests. Coverage verifies right-aligned
+  adjustment headings and the same localized template amounts in preview,
+  HTML, Excel and PDF. A rendered PDF confirmed 1.426.000,00 on the cover
+  and in Notes under the German regional format.
+- Chromium passed all 22 Reports workflows and 116 other workspace workflows.
+  The opt-in performance profile was skipped. The Schedule adjustment
+  workflow verifies left-to-right footer placement and undo/redo.
+- The production build, changed-file formatting and documentation checks
+  passed. Vite retained its chunk-size warning.
+
+## Report row pagination (2026-12-01)
+
+- A rendered schedule reproduced a long row starting on page 4 when
+  page 3 had space. The regression confirms that the row now starts on
+  page 3 and continues under the repeated table heading on page 4.
+- All 320 Python tests passed, including the PDF pagination regression.
+  Both focused Chromium preview and export workflows passed. Changed-file
+  formatting and documentation checks passed.
+
+## Windows Reports CI follow-up (2026-12-01)
+
+- Windows CI now installs the pinned release PDF renderer for the backend and
+  browser jobs. The renderer discovery assertions use resolved paths, and the
+  PDF row test asks pdftotext for UTF-8. Windows backend, formatting and native
+  checks passed on the subsequent run.
+- Browser fixtures use resolved paths for export notices. The follow-up fixes
+  wait for the new Schedule workspace before opening Databases and use the
+  existing report render deadline for two preview assertions. The custom
+  resource dialog uses the persistent dialog to avoid refocusing Description
+  after the user starts editing a different field.
+- All six focused Chromium workflows passed locally, covering the three picker
+  keyboard paths, two report flows and custom resource entry. The production
+  frontend build, changed-file formatting and documentation checks passed.
+- The next Windows run cleared the previous browser failures and found two
+  remaining test issues. The project navigation check now waits for the
+  opened tab before returning to the original draft, and the GTK shortcut
+  check uses the custom resource dialog's accessible close label. Both
+  focused Chromium workflows passed locally.

@@ -320,6 +320,35 @@ def parse_analysis(models, item, index, set_code=False, settings=None):
 # Data definition classes
 
 
+class AnalysisTotals:
+    """Apply analysis operations to a running amount and its current base."""
+
+    def __init__(self, base=0):
+        self.base = self.total = base
+
+    def add_group(self, amount):
+        """Add a resource group and make it the current base."""
+        self.base = amount
+        self.total = Currency(self.total + amount)
+
+    def apply(self, kind, value=None):
+        """Return the row amount while retaining the running total separately."""
+        if kind == ScheduleItemModel.ANA_SUM:
+            self.base = Currency(self.total)
+            return self.total
+        if kind == ScheduleItemModel.ANA_WEIGHT:
+            amount = Currency(self.base * Decimal(value))
+            self.total += amount
+            return amount
+        if kind == ScheduleItemModel.ANA_TIMES:
+            self.base = self.total = Currency(self.base * Decimal(value))
+            return self.total
+        if kind == ScheduleItemModel.ANA_ROUND:
+            self.total = Currency(self.total, value)
+            return self.total
+        raise ValueError("Unknown analysis operation")
+
+
 class ScheduleItemModel:
     """Class defines a single schedule item along with analysis of rates"""
 
@@ -467,8 +496,7 @@ class ScheduleItemModel:
 
     def evaluate_results(self):
         """Calculate the various amounts under analysis of rates"""
-        sum_total = 0
-        sum_item = 0
+        totals = AnalysisTotals()
         self.results = []
         for item in self.ana_items:
             if item["itemtype"] == self.ANA_GROUP:
@@ -483,24 +511,11 @@ class ScheduleItemModel:
                     total = Currency(Decimal(qty) * Decimal(rate))
                     sum_item = sum_item + total
                     result.append([rate, total])
-                sum_total = Currency(sum_total + sum_item)
+                totals.add_group(sum_item)
                 result.append(sum_item)
                 self.results.append(result)
-            elif item["itemtype"] == self.ANA_SUM:
-                sum_item = Currency(sum_total)
-                self.results.append(sum_total)
-            elif item["itemtype"] == self.ANA_WEIGHT:
-                result = Currency(sum_item * Decimal(item["value"]))
-                sum_total = sum_total + result
-                self.results.append(result)
-            elif item["itemtype"] == self.ANA_TIMES:
-                result = Currency(sum_item * Decimal(item["value"]))
-                sum_total = result
-                sum_item = sum_total
-                self.results.append(result)
-            elif item["itemtype"] == self.ANA_ROUND:
-                sum_total = Currency(sum_total, item["value"])
-                self.results.append(sum_total)
+            elif item["itemtype"] in (self.ANA_SUM, self.ANA_WEIGHT, self.ANA_TIMES, self.ANA_ROUND):
+                self.results.append(totals.apply(item["itemtype"], item.get("value")))
 
     def get_ana_rate(self):
         # If analysed
@@ -3007,7 +3022,13 @@ class ScheduleDatabase:
                 for code in unique_cats:
                     self.delete_schedule_category(code)
 
-    def get_res_usage(self):
+    def get_res_usage(self, codes=None):
+        """Aggregate direct resource usage, optionally for selected schedule codes.
+
+        Preserve the existing last-Multiply and per-entry four-place rounding
+        rules. None includes every stored schedule item; an empty list includes
+        none. Joining schedule quantities avoids a separate read per entry.
+        """
         with self.database.atomic():
             res_cats = OrderedDict()
             times_values = dict()
@@ -3017,7 +3038,7 @@ class ScheduleDatabase:
                 self.SequenceTable.itemtype == ScheduleItemModel.ANA_TIMES
             )
             for time_item in times_items:
-                times_values[time_item.id_sch.id] = time_item.value
+                times_values[time_item.id_sch_id] = time_item.value
 
             cats = self.ResourceCategoryTable.select().order_by(self.ResourceCategoryTable.order)
             for cat in cats:
@@ -3025,13 +3046,17 @@ class ScheduleDatabase:
                 # Get resource items
                 res_items = (
                     self.ResourceItemTable.select(
-                        self.ResourceItemTable, self.ResourceTable, self.ResourceCategoryTable
+                        self.ResourceItemTable, self.ResourceTable, self.ResourceCategoryTable, self.ScheduleTable
                     )
                     .join(self.ResourceTable)
                     .join(self.ResourceCategoryTable)
+                    .switch(self.ResourceItemTable)
+                    .join(self.ScheduleTable)
                     .where(self.ResourceCategoryTable.id == cat.id)
                     .order_by(self.ResourceTable.order)
                 )
+                if codes is not None:
+                    res_items = res_items.where(self.ScheduleTable.code.in_(codes))
                 for res_item in res_items:
                     code = res_item.id_res.code
                     res_qty = res_item.qty
@@ -3282,9 +3307,11 @@ class ScheduleDatabase:
                     item.order = item_id
                     item.save()
 
-    def export_sch_spreadsheet(self, spreadsheet, break_lines=False):
+    def export_sch_spreadsheet(self, spreadsheet, break_lines=False, *, write_adjustments=None):
         """Write schedule rows and subtotal formulas."""
-        return workbook_export.write_schedule(self, spreadsheet, break_lines)
+        return workbook_export.write_schedule(
+            self, spreadsheet, break_lines, write_adjustments=write_adjustments, dependency_category=misc.SUB_ANA_TITLE
+        )
 
     def export_res_spreadsheet(self, spreadsheet):
         """Write the resource catalog and its categories."""

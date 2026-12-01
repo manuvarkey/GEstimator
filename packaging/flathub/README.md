@@ -7,6 +7,12 @@ Files for the Flathub repository [flathub/com.kavilgroup.gestimator](https://git
 
 - `cargo-sources.json`, `node-sources.json` and `python-sources.json` list every Rust crate, npm package and Python package with its checksum. Regenerate them with `python3 packaging/flathub/generate-sources.py` after changing `modern/src-tauri/Cargo.lock`, `modern/package-lock.json` or `requirements.txt`.
 - The frontend is built with Vite and the Tauri binary with `cargo build --offline`. The backend runs from source on the runtime's Python (`gestimator-backend` wrapper) instead of the PyInstaller executable used by the other packages.
+- WeasyPrint and its full Python closure are pinned in `requirements.txt`.
+  `requirements-build.txt` supplies offline build backends for C extensions;
+  regenerate sources when either file changes. Build tools are installed in a
+  separate build directory before compiling runtime packages. The CLI remains
+  in `/app/bin`, while Pango/Fontconfig come from GNOME. The dependency module
+  must successfully import the renderer and produce a PDF before app compilation.
 - peewee is installed without its optional C extensions (`NO_SQLITE=1`); they do not build with the SDK's Cython and GEstimator does not use them.
 - The Flatpak enables Tauri's XDG FileChooser backend. Keep the source desktop launcher's `Exec=gestimator %F` so Flatpak can add file forwarding when it exports the launcher. The [database format contract](../../docs/architecture/database-format.md#working-copies-save-and-recovery) covers folder grants for in-place saves.
 

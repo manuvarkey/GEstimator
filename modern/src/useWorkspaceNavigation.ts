@@ -3,8 +3,8 @@ import type { AnalysisState } from "./backend";
 import { updateDocument } from "./documents";
 import { forgetTabState, recallTabState, rememberTabState } from "./tabMemory";
 
-export type WorkspaceView = "analysis" | "schedule" | "resources" | "measurement";
-export type ProjectView = Exclude<WorkspaceView, "analysis">;
+export type WorkspaceView = "analysis" | "schedule" | "resources" | "measurement" | "reports";
+export type ProjectView = Exclude<WorkspaceView, "analysis" | "reports">;
 export type RibbonTab = WorkspaceView | "databases" | "mcp";
 type NavigationEntry = { view: WorkspaceView; tab: RibbonTab; code?: string; measurement?: string };
 type WorkspaceMemory = {
@@ -44,12 +44,13 @@ export function useWorkspaceNavigation(context: NavigationContext) {
   watch(
     activeView,
     (view) => {
-      if (view !== "analysis" && !visitedViews.value.includes(view)) visitedViews.value.push(view);
+      if (view !== "analysis" && view !== "reports" && !visitedViews.value.includes(view))
+        visitedViews.value.push(view);
     },
     { immediate: true },
   );
   watch(projectSession, () => {
-    visitedViews.value = activeView.value === "analysis" ? [] : [activeView.value];
+    visitedViews.value = activeView.value === "analysis" || activeView.value === "reports" ? [] : [activeView.value];
   });
 
   const navigation = ref<NavigationEntry[]>(remembered?.navigation ?? []);
@@ -113,6 +114,13 @@ export function useWorkspaceNavigation(context: NavigationContext) {
     });
   }
 
+  function activateViewTools(view: WorkspaceView, event: Event) {
+    // React to table interaction, not automatic focus restoration after a dialog.
+    const target = event.target;
+    if (!(target instanceof Element) || !target.closest('[role="grid"]') || target.closest('[role="dialog"]')) return;
+    if (activeView.value === view) activeTab.value = view;
+  }
+
   async function switchView(view: RibbonTab) {
     if (view === "analysis" && state.value?.dirty) {
       activeView.value = "analysis";
@@ -160,6 +168,7 @@ export function useWorkspaceNavigation(context: NavigationContext) {
   return {
     activeView,
     activeTab,
+    activateViewTools,
     measurementEntry,
     inspector,
     visitedViews,

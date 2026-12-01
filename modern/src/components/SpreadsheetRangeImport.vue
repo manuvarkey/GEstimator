@@ -190,7 +190,7 @@ async function apply() {
               <tbody><tr v-for="record in records" :key="record.row"><td>{{ record.row }}</td><td v-for="(value, index) in record.values" :key="index">{{ value }}</td></tr></tbody>
             </table>
             <table v-else-if="preview?.items">
-              <thead><tr><th>Type</th><th>Code</th><th>Description</th><th>Unit</th><th>Qty / factor</th><th>Rate</th><th>Amount</th></tr></thead>
+              <thead><tr><th>Type</th><th>Code</th><th>Description</th><th>Unit</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead>
               <tbody>
                 <tr v-for="(line, index) in preview.items" :key="index" :class="'import-line-' + line.kind.toLowerCase()">
                   <td>{{ line.kind }}</td><td>{{ line.code }}</td><td>{{ line.description }}<small v-if="line.remarks" class="import-remark">{{ line.remarks }}</small></td>

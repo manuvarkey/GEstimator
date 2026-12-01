@@ -25,13 +25,15 @@
                 }
             },
             "build-commands": [
-                "pip3 install --no-index --find-links=python-packages --prefix=${FLATPAK_DEST} --no-build-isolation python-packages/*"
-            ],
-            "cleanup": [
-                "/bin"
+                "pip3 install --no-index --find-links=python-packages --target=build-deps --only-binary=:all: -r requirements-build.txt",
+                "PYTHONPATH=$PWD/build-deps pip3 install --no-index --find-links=python-packages --prefix=${FLATPAK_DEST} --ignore-installed --no-build-isolation -r requirements.txt",
+                "python3 -m weasyprint --version",
+                "python3 -c 'from weasyprint import HTML; HTML(string=\"<p>Bundled PDF check</p>\").write_pdf(\"renderer-smoke.pdf\")'"
             ],
             "sources": [
-                "python-sources.json"
+                "python-sources.json",
+                { "type": "file", "path": "../../requirements.txt" },
+                { "type": "file", "path": "requirements-build.txt" }
             ]
         },
         {

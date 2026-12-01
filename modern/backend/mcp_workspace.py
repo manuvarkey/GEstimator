@@ -8,7 +8,7 @@ from pathlib import Path
 from estimator import misc
 from estimator.data.measurement import MeasurementItemCustom
 
-from . import mcp_skills, metadata
+from . import estimate_adjustments, mcp_skills, metadata
 from .mcp_operations import OPERATIONS, ToolError, is_preview, validate
 from .mcp_writes import Writes
 from .numbers import decimal
@@ -568,8 +568,9 @@ class Workspace(Writes):
                 checks["unlinked_measurements"].append(identity)
         if args.get("fields", "compact") == "compact":
             checks = {key: dict(count=len(values), items=values[:20]) for key, values in checks.items()}
+        adjusted, _ = estimate_adjustments.evaluate(total, estimate_adjustments.load(db.get_project_settings()))
         return dict(
-            grand_total=str(total),
+            grand_total=adjusted,
             categories=[dict(category=k, total=str(v)) for k, v in groups.items()],
             checks=checks,
             analysis_dirty=self.service.dirty,

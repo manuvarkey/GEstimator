@@ -15,7 +15,7 @@ from estimator import misc
 from estimator.data.schedule import ScheduleDatabase, ScheduleItemModel
 from estimator.undo import Stack
 
-from . import analysis_edits, project_files
+from . import analysis_edits, project_files, reporting
 from .numbers import tax_text
 from .persistence import RecoveryClaim, export_output, portal_needs_folder, write_recovery
 from .validation import request_text as text
@@ -153,6 +153,8 @@ class Service:
             ),
             libraries=(self.project_editor.sources() if hasattr(self, "project_editor") else []),
             workspace_dirty=self.workspace_dirty,
+            project_undo=bool(self.db and self.project_editor.history),
+            project_redo=bool(self.db and self.project_editor.future),
             project_name=(self.db.get_project_settings().get("project_name", "") if self.db else ""),
             ana_remarks=self.model.ana_remarks or "",
         )
@@ -261,11 +263,27 @@ class Service:
         if method == "project.settings":
             if not self.db:
                 raise ValueError("Open a project first")
-            settings = self.db.get_project_settings()
-            return {
-                key: settings.get(key, "")
-                for key in ("project_name", "project_item_code", "project_resource_code", "project_metadata")
-            }
+            from .reporting.estimate_fields import project_settings
+
+            return project_settings(self.db)
+        if method == "report.settings":
+            return reporting.settings.read(self, p)
+        if method == "report.settings.apply":
+            return reporting.settings.apply(self, p)
+        if method == "report.editor.visual":
+            return reporting.markup.visual_editor(p)
+        if method == "report.document":
+            return reporting.document(self, p)
+        if method == "report.preview":
+            return reporting.preview(self, p)
+        if method == "report.preview.start":
+            return reporting.start_paginated_preview(self, p)
+        if method == "report.export.start":
+            return reporting.start_export(self, p)
+        if method == "report.export.status":
+            return reporting.export_jobs.status(p)
+        if method == "report.export":
+            return reporting.export(self, p, progress)
         if method == "project.open":
             self.guard_draft(p, project=True)
             return project_files.open_project(self, p, progress)

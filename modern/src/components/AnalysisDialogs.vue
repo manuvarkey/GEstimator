@@ -1,7 +1,6 @@
 <script setup lang="ts">
 // Owns the analysis dialogs for one mounted document workspace.
 import { computed, ref } from "vue";
-import Dialog from "primevue/dialog";
 import { exportWithWorkbookChooser } from "../workbookExport";
 import { request } from "../backend";
 import type { useWorkspace } from "../useWorkspace";
@@ -9,6 +8,7 @@ import AnalysisBatchDialog from "./AnalysisBatchDialog.vue";
 import AnalysisRulesDialog from "./AnalysisRulesDialog.vue";
 import AppIcon from "./AppIcon.vue";
 import DatabasePicker from "./DatabasePicker.vue";
+import PersistentDialog from "./PersistentDialog.vue";
 import SpreadsheetRangeImport from "./SpreadsheetRangeImport.vue";
 
 const props = defineProps<{
@@ -139,11 +139,11 @@ defineExpose({
     :parent-error="error"
     @manage="emit('manageLibraries')"
   />
-  <Dialog
+  <PersistentDialog
     v-model:visible="customResourceOpen"
-    modal
     header="Add custom resource"
-    class="workspace-dialog resource-dialog"
+    :busy="busy"
+    class="resource-dialog"
   >
     <p class="dialog-intro">Create a resource definition and insert it into the selected analysis group.</p>
     <label class="field"
@@ -161,7 +161,6 @@ defineExpose({
       <label class="field"
         >Description<textarea
           data-primary-input
-          autofocus
           v-model="form.description"
           required
           rows="3"
@@ -184,7 +183,7 @@ defineExpose({
         </button>
       </div>
     </form>
-  </Dialog>
+  </PersistentDialog>
   <SpreadsheetRangeImport
     v-if="importOpen"
     v-model="importOpen"
