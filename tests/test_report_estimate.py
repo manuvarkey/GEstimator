@@ -243,7 +243,9 @@ class EstimateReports(unittest.TestCase):
         rendered, _ = render_pdf(render_html(document), renderer)
         path = Path(self.temp.name) / "rows.pdf"
         path.write_bytes(rendered)
-        pages = subprocess.check_output([pdftotext, "-layout", str(path), "-"], encoding="utf-8").split("\f")
+        pages = subprocess.check_output(
+            [pdftotext, "-enc", "UTF-8", "-layout", str(path), "-"], encoding="utf-8"
+        ).split("\f")
         preceding = next(page for page in pages if "Filler row 15" in page)
         continuation = next(page for page in pages if "Continuation line 33" in page)
         self.assertIn("Continuation line 00", preceding)
