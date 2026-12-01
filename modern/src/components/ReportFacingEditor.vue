@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /** Share custom facing-page source between defaults, project settings and Reports. */
 import { ref } from "vue";
+import { facingPageStructure } from "../reportNoteExamples";
 import ReportHtmlEditor from "./ReportHtmlEditor.vue";
 defineProps<{ disabled?: boolean }>();
 const source = defineModel<string>("source", { default: "" });
@@ -8,12 +9,7 @@ const css = defineModel<string>("css", { default: "" });
 const open = ref(false);
 
 function visualStarter() {
-  source.value = `<h1 style="text-align:center">{{ title }}</h1>
-<h2 style="text-align:center">{{ name_of_work }}</h2>
-<p>Reference: {{ reference }}</p>
-<p>Issued: {{ issue_date }}</p>
-<p>{{ organization }}</p>
-<p>{{ office }}</p>`;
+  source.value = facingPageStructure;
 }
 </script>
 <template>

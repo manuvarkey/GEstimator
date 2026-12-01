@@ -1,0 +1,2 @@
+{# CSS strings are quoted by Python; font data is bundled, never user-supplied CSS. #}
+{{ font_faces }}html { font-size:{{ body_size }}pt; } body { font-family:{{ family }},{{ fallback }}; } @page { font-family:{{ family }},{{ fallback }}; font-size:{{ running_size }}pt; }

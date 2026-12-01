@@ -25,6 +25,26 @@ establish a published store version or successful installation on another machin
 Detailed structural findings are maintained once in the
 [quality audit](code-quality-audit.md#remaining-work-in-order).
 
+## Developer customization follow-ups
+
+Proposals from the [2026-12-01 reporting review](code-quality-audit.md#2026-12-01-report-template-maintainability),
+in priority order. The implemented [template editing guide](features/report-templates.md)
+maps today's adjustment points.
+
+1. Consolidate section metadata with a typed descriptor shared or generated at
+   build time. Reduce drift between backend defaults, validation, column metadata
+   and frontend choices while retaining Python's validation/domain ownership.
+2. Add a small developer preview fixture/gallery for templates and shared UI
+   controls. Include long text, empty datasets, multiple measurement outputs,
+   both themes and narrow layouts. Keep real-backend browser tests as the
+   integration gate; the gallery should shorten the manual tweak cycle.
+3. Extract named orchestration concerns when touching large shell/editor owners.
+   Preserve project history, draft guards, refresh and native cleanup boundaries.
+   Continue the existing bounded refactor priorities instead of replacing them
+   with a parallel framework.
+4. Measure frontend chunk load costs before selecting further deferred imports.
+   Compare startup and first-use interaction in the installed WebView.
+
 ## Release and distribution gates needing external verification
 
 - Observe the relevant hosted quality/release workflow run and install each

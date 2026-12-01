@@ -54,6 +54,9 @@ subprocess.run(
         # Search dictionaries and estimation skills (served as MCP resources).
         "--add-data",
         str(modern / "backend/data") + ":modern/backend/data",
+        # Developer-owned report layouts, styles and editable author starters.
+        "--add-data",
+        str(modern / "backend/reporting/templates") + ":modern/backend/reporting/templates",
         str(modern / "backend/entry.py"),
     ],
     cwd=root,

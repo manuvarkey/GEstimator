@@ -1,0 +1,15 @@
+{# All fragments are rendered by Python adapters or the validated author renderer. #}
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src data:">
+<title>{{ spec.title }} — {{ document.project }}</title><style>{% include "report.css" %}{{ presentation_style }}</style></head><body>
+<div class="report-footer">{{ footer_label }} · GEstimator</div>
+{% include "cover.html.j2" %}
+{% include "contents.html.j2" %}
+{% for view in sections %}
+<section{% if view.item_pages %} data-item-pages="{{ view.item_pages }}"{% endif %} class="{{ view.css }}" id="{{ view.section.id }}">
+{%- if view.section.show_title %}<h1>{{ view.section.title }}</h1>{% endif -%}
+{% if view.section.show_name_of_work %}<p class="work-name">Name of work: {{ document.project }}</p>{% endif -%}
+{{ view.body }}</section>
+{% endfor %}
+</body></html>

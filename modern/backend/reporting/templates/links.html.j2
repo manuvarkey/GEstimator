@@ -1,0 +1,5 @@
+{# Macro results are escaped once by Jinja and marked safe only inside the adapter. #}
+{% macro item(target, label) -%}<a href="#{{ target }}">{{ label }}</a>{%- endmacro %}
+{% macro anchor(target, label) -%}<span id="{{ target }}">{{ label }}</span>{%- endmacro %}
+{% macro page(target, label, prefix, suffix) -%}{{ prefix }}<a class="page-link" href="#{{ target }}"><span>{{ label }}</span></a>{{ suffix }}{%- endmacro %}
+{% if kind == "item" %}{{ item(target, label) }}{% elif kind == "anchor" %}{{ anchor(target, label) }}{% else %}{{ page(target, label, prefix, suffix) }}{% endif %}

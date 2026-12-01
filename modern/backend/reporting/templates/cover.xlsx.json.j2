@@ -1,0 +1,9 @@
+{# Ordered literal rows in Excel's standard cover. tojson preserves quotes/newlines. #}
+[
+  {{ spec.title | tojson }},
+  {{ project | tojson }},
+  {{ spec.organization | tojson }},
+  {{ spec.reference | tojson }},
+  {{ spec.issue_date | tojson }}{% if spec.office %},
+  {{ spec.office | tojson }}{% endif %}
+]

@@ -1,0 +1,27 @@
+<table>
+{%- if widths %}<colgroup>{% for width in widths %}<col style="width:{{ width }}%">{% endfor %}</colgroup>{% endif -%}
+<thead><tr>
+{%- for label in headings -%}
+<th scope="col" class="{{ 'number' if loop.index0 in numeric else '' }}">{{ label }}
+{%- if heading_notes.get(loop.index0) %}<em class="column-remark">{{ heading_notes[loop.index0] }}</em>{% endif -%}
+</th>
+{%- endfor -%}
+</tr></thead><tbody>
+{%- for row in rows -%}
+{% if row.kind == "heading" -%}
+<tr class="table-group"><th scope="rowgroup" colspan="{{ headings | length }}">{{ row.label }}</th></tr>
+{%- else -%}
+<tr{% if row.kind %} class="{{ row.kind }}"{% endif %}>
+{%- for value in row.cells -%}
+<td class="{{ 'number' if loop.index0 in numeric else 'description' if loop.index0 in descriptions else '' }}">{{ value }}</td>
+{%- endfor -%}
+</tr>
+{%- endif -%}
+{% endfor -%}
+</tbody>
+{%- if totals %}<tfoot>
+{%- for label, value in totals -%}
+<tr class="total-row"><th scope="row" colspan="{{ (headings | length) - 1 }}">{{ label }}</th><td class="number">{{ value }}</td></tr>
+{%- endfor -%}
+</tfoot>{% endif -%}
+</table>

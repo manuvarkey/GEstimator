@@ -4,6 +4,36 @@ Navigation: [documentation index](README.md) · [current architecture](architect
 · [development workflow](development-guidelines.md) · [verification](testing.md).
 This is a dated audit/debt record; current contracts are maintained separately.
 
+## 2026-12-01 report template maintainability
+
+Report markup formerly lived in three Python string builders, its CSS in a
+Python constant, and its facing/history starters in Vue/TypeScript strings.
+These now live in one installed Jinja template directory with a strict loader,
+escaped text and named data adapters. The
+[developer guide](features/report-templates.md) maps the files, context and
+other application adjustment points. The bounded author renderer and shared
+presentation validator remain separate from trusted installed layouts.
+
+The existing workbook writer exceeds the module/function review triggers.
+This change only replaces its standard-cover row source; typed cells, formula
+addressing and print coordination stay together. Converting that machinery
+into text templates would obscure its spreadsheet contracts. A future workbook
+refactor should extract cover/section presentation by concern while preserving
+formula ownership and existing regression evidence.
+
+Remaining findings: section titles/default order in `estimate_fields.py`, allowed
+fields in `specification.py`, columns in `tables.py`, frontend choices in
+`ReportSections.vue` and types in `reportTypes.ts` remain separate adjustment
+points. Template iteration currently uses the application preview and regression
+fixtures. Large shell/editor owners remain tracked below, and the production
+build still warns about large frontend chunks. Proposed improvements are in the
+[roadmap](roadmap.md#developer-customization-follow-ups).
+
+This review is limited to reporting and the documented adjustment points; it
+does not establish a complete UI audit.
+Actual checks and platform limits belong in the
+[validation log](migration/validation.md).
+
 ## Scope and conclusion
 
 Reviewed the repository structure, development/release tooling, Python service

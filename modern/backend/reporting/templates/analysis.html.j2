@@ -1,0 +1,5 @@
+<article class="{{ css }}">
+{%- if analysis.parent_code %}<p class="analysis-parent">{{ analysis.parent_code }} — {{ analysis.parent_description }}</p>{% endif -%}
+<h3 class="item-heading" id="{{ section.id }}:analysis:{{ index }}">{{ analysis.code }} — {{ analysis.description }}</h3>
+{%- if analysis.remarks %}<p class="description">{{ analysis.remarks }}</p>{% endif -%}
+{{ table }}<p class="total">Stored schedule rate: {{ stored_rate }} · Calculated analysis rate: {{ calculated_rate }}</p></article>

@@ -32,6 +32,7 @@ behavior, future work and historical evidence.
 | Change expressions, numeric precision or measurement templates | [Numeric evaluation](architecture/backend.md#numeric-evaluation), [expression syntax](manual/README.md#numeric-expressions) |
 | Prepare verification or investigate a failure | [Testing guide](testing.md), [validation evidence](migration/validation.md) |
 | Compose, preview and export estimate reports | [Read-only report documents](features/report-documents.md) |
+| Edit report layouts, cover/history starters or find UI adjustment points | [Report template developer guide](features/report-templates.md) |
 | Plan formatted estimate reports or run the rendering experiment | [Report module proposal](report-module-plan.md) |
 | Prepare a release or update the website and distribution packages | [Release guide](releasing.md), [3.1 release notes](releases/3.1.0.md) |
 | Assess a large module or plan a refactor | [Development guidelines](development-guidelines.md), [quality audit](code-quality-audit.md) |

@@ -5,6 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from jinja2 import Environment, TemplateNotFound, UndefinedError
 from openpyxl import load_workbook
 
 from estimator.data.schedule import ScheduleDatabase, ScheduleItemModel
@@ -15,6 +16,7 @@ from modern.backend.reporting.html import render_html
 from modern.backend.reporting.markup import parse, stylesheet, visual_editor
 from modern.backend.reporting.markup import render_html as markup_html
 from modern.backend.reporting.settings import _encode
+from modern.backend.reporting.template_loader import TEMPLATE_DIRECTORY, _InstalledLoader, render_template
 from modern.backend.reporting.workbook import write_workbook
 
 
@@ -196,3 +198,50 @@ class ReportTemplates(unittest.TestCase):
         text = "".join(str(cell.value or "") for row in sheet for cell in row)
         self.assertEqual(text.count("Long description"), 3000)
         self.assertTrue(all((row.height or 0) <= 409 for row in sheet.row_dimensions.values()))
+
+    def test_shipped_starters_use_the_same_bounded_author_renderer(self):
+        history = (TEMPLATE_DIRECTORY / "starters/history.html.j2").read_text(encoding="utf-8")
+        facing = (TEMPLATE_DIRECTORY / "starters/facing.html.j2").read_text(encoding="utf-8")
+        document = self.document(
+            facing_template=facing, sections=[dict(id="notes", kind="narrative", body=history, body_format="html")]
+        )
+        html = render_html(document)
+        self.assertIn("History</h3>", html)
+        self.assertIn("Design &amp; Scope</h3>", html)
+        self.assertIn("<strong>6.00</strong>", html)
+        self.assertNotIn("{{", html)
+        self.assertNotIn('<b>Work & "quote"</b>', html)
+        self.assertEqual(validate({})["notes"], "")
+
+    def test_installed_layouts_escape_link_fields_and_fail_on_missing_values(self):
+        source = render_template("links.html.j2", kind="item", target='x" onclick="bad', label="<script>bad</script>")
+        self.assertNotIn("<script>", source)
+        self.assertNotIn('" onclick="', source)
+        self.assertIn("&lt;script&gt;", source)
+        with self.assertRaises(UndefinedError):
+            render_template("cover.html.j2")
+
+    def test_installed_loader_rejects_paths_and_reloads_developer_edits(self):
+        root = Path(self.temp.name) / "templates"
+        root.mkdir()
+        source = root / "layout.html.j2"
+        source.write_text("First {{ title }}", encoding="utf-8")
+        environment = Environment(loader=_InstalledLoader(root))
+        self.assertEqual(environment.get_template(source.name).render(title="report"), "First report")
+        source.write_text("Changed {{ title }}", encoding="utf-8")
+        self.assertEqual(environment.get_template(source.name).render(title="report"), "Changed report")
+        for name in ("../test.eproj", "/layout.html.j2", "C:/layout.html.j2", "..\\test.eproj"):
+            with self.subTest(name=name), self.assertRaises(TemplateNotFound):
+                environment.get_template(name)
+
+    def test_installed_loader_rejects_symlink_escape(self):
+        root = Path(self.temp.name) / "templates"
+        root.mkdir()
+        outside = Path(self.temp.name) / "outside.html.j2"
+        outside.write_text("Outside", encoding="utf-8")
+        try:
+            (root / "escape.html.j2").symlink_to(outside)
+        except OSError as error:
+            self.skipTest(f"Creating symlinks is unavailable: {error}")
+        with self.assertRaises(TemplateNotFound):
+            Environment(loader=_InstalledLoader(root)).get_template("escape.html.j2")

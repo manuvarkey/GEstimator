@@ -1,0 +1,6 @@
+{% if intro %}<p class="description signoff-intro">{{ intro }}</p>{% endif -%}
+<div class="signatures">
+{%- for block in blocks -%}
+<div class="signature"><p><strong>{{ block.caption }}</strong></p><p class="description">{{ block.body }}</p></div>
+{%- endfor -%}
+</div>

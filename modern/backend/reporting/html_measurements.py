@@ -2,9 +2,12 @@
 
 from decimal import Decimal, InvalidOperation
 
+from markupsafe import Markup
+
 from .groups import category_groups
-from .html_tables import Anchor, Heading, ItemLink, PageLink, Reference, Total, table, text
+from .html_tables import Anchor, Heading, ItemLink, PageLink, Reference, Total, table
 from .measurement_abstract import first_enabled, item_description, measured_items, measurement_context
+from .template_loader import render_template
 
 
 def measurement_abstract(document, section, numbers):
@@ -27,9 +30,12 @@ def measurement_abstract(document, section, numbers):
                 value = PageLink(target, label, "Qty B/F [", "]") if target else f"Qty B/F [{label}]"
                 entries.append(("", value, entry.output.unit, numbers.format(entry.output.quantity)))
             entries.append(Total(("", "Total", item.unit, numbers.format(measured.total))))
-    if not entries:
-        return "<p>No selected schedule items have linked measurements.</p>"
-    return table(("Code", "Description", "Unit", "Quantity"), entries, (3,), (1,))
+    return render_template(
+        "measurement_abstract.html.j2",
+        table=Markup(table(("Code", "Description", "Unit", "Quantity"), entries, (3,), (1,)))
+        if entries
+        else Markup(""),
+    )
 
 
 def measurements(document, section, numbers):
@@ -42,28 +48,28 @@ def measurements(document, section, numbers):
     )
     schedule = first_enabled(document, "schedule")
     schedule_targets = {row.code: f"{schedule.id}:item:{row.id}" for row in document.schedule} if schedule else {}
-    output = []
-    for category_index, (category, items) in enumerate(category_groups(document.measurements)):
-        page_class = ' class="item-page"' if category_index and section.each_item_page else ""
-        output.append(f'<h2{page_class} id="{section.id}:category:{category_index}">{text(category)}</h2>')
+    groups = []
+    for category, items in category_groups(document.measurements):
+        bodies = []
         for position, (index, sheet) in enumerate(items):
-            page_break = bool(position and section.each_item_page)
-            output.append(
-                _measurement_item(
-                    sheet, f"{section.id}:measurement:{index}", page_break, numbers, targets, schedule_targets, section
-                )
+            body = _measurement_item(
+                sheet,
+                f"{section.id}:measurement:{index}",
+                bool(position and section.each_item_page),
+                numbers,
+                targets,
+                schedule_targets,
+                section,
             )
-    return "".join(output)
+            bodies.append(Markup(body))
+        groups.append(dict(category=category, bodies=bodies))
+    return render_template("item_groups.html.j2", groups=groups, section=section)
 
 
 def _measurement_item(sheet, anchor, page_break, numbers, targets, schedule_targets, section):
     """Keep the caption and remarks with the first record while allowing long tables to flow."""
     css = "measurement-item item-page" if page_break else "measurement-item"
     caption = f"{sheet.number}. {item_description(sheet.description, section) or sheet.template}"
-    template = f' <span class="measurement-template">· {text(sheet.template)}</span>' if sheet.description else ""
-    output = [f'<article class="{css}">', f'<h3 class="item-heading" id="{anchor}">{text(caption)}{template}</h3>']
-    for code, description, _ in measurement_context(sheet, section):
-        output.append(f'<p class="measurement-description">{text(code)} — {text(description)}</p>')
     headings = ("Sl. No.", *sheet.columns)
     records = [
         (
@@ -75,22 +81,26 @@ def _measurement_item(sheet, anchor, page_break, numbers, targets, schedule_targ
         )
         for index, record in enumerate(sheet.records, 1)
     ]
-    if sheet.properties:
-        output.append(table(("Property", "Value"), sheet.properties))
     records.extend(_summary_rows(sheet, targets, schedule_targets, numbers))
     numeric = (0, *(column + 1 for column in sheet.numeric_columns))
     descriptions = tuple(column for column in range(1, len(headings)) if column not in numeric)
-    output.append(
-        table(
-            headings,
-            records,
-            numeric,
-            descriptions,
-            heading_notes={i + 1: note for i, note in sheet.column_remarks().items()},
-        )
+    rendered_records = table(
+        headings,
+        records,
+        numeric,
+        descriptions,
+        heading_notes={i + 1: note for i, note in sheet.column_remarks().items()},
     )
-    output.append("</article>")
-    return "".join(output)
+    return render_template(
+        "measurement.html.j2",
+        sheet=sheet,
+        css=css,
+        caption=caption,
+        anchor=anchor,
+        context=measurement_context(sheet, section),
+        properties=Markup(table(("Property", "Value"), sheet.properties)) if sheet.properties else Markup(""),
+        records=Markup(rendered_records),
+    )
 
 
 def _summary_rows(sheet, targets, schedule_targets, numbers):

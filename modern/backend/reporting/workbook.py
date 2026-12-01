@@ -1,5 +1,6 @@
 """Excel presentation of the same immutable data used by HTML/PDF reports."""
 
+import json
 import re
 from copy import copy
 from decimal import Decimal, InvalidOperation
@@ -20,6 +21,7 @@ from .groups import category_groups
 from .layout import section_layouts
 from .measurement_abstract import item_description, measured_items, measurement_context
 from .tables import COLUMNS, column_widths, table_values
+from .template_loader import render_template
 from .workbook_formulas import AnalysisFormulas, WorkbookLinks, adjusted_rate, sheet_ref
 from .workbook_formulas import formula as _formula
 from .workbook_markup import write_markup
@@ -96,12 +98,9 @@ def write_workbook(document: ReportDocument, destination):
     cover.title = "Cover"
     cover.page_setup.orientation = "portrait"
     spec = document.specification
-    for index, value in enumerate(
-        (spec.title, document.project, spec.organization, spec.reference, spec.issue_date), 1
-    ):
+    cover_rows = json.loads(render_template("cover.xlsx.json.j2", spec=spec, project=document.project))
+    for index, value in enumerate(cover_rows, 1):
         _text(cover, index, 1, value)
-    if spec.office:
-        _text(cover, 6, 1, spec.office)
     cover.column_dimensions["A"].width = 80
     if spec.facing_template:
         cover.delete_rows(1, cover.max_row)

@@ -85,6 +85,13 @@ def check(executable):
                 revision = call("state")["revision"]
                 specification = dict(title="Bundled PDF check", sections=[dict(id="schedule", kind="schedule")])
                 arguments = dict(revision=revision, specification=specification)
+                # Verify both standard-cover assets before testing the custom cover.
+                if 'class="cover"' not in call("report.preview", arguments)["html"]:
+                    raise RuntimeError("Bundled standard cover is unavailable")
+                workbook = root / "report.xlsx"
+                call("report.export", dict(**arguments, format="xlsx", path=str(workbook)))
+                if not workbook.read_bytes().startswith(b"PK\x03\x04"):
+                    raise RuntimeError("Bundled standard workbook cover is unavailable")
                 source = (
                     "<h1>{{ title }}</h1>"
                     '<p><span style="color:#174e67;background-color:#fff2ae;font-size:16pt">Report editor check</span></p>'

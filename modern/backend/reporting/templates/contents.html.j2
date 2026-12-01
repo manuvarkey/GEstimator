@@ -1,0 +1,15 @@
+<nav id="report:contents" class="section" aria-label="Contents"><h1>Contents</h1><ol class=toc>
+{%- for view in sections -%}
+<li><a href="#{{ view.section.id }}">{{ view.section.title }}</a>
+{%- if view.contents_kind %}<ul>
+{%- for group in view.contents -%}
+<li><a href="#{{ view.section.id }}:category:{{ loop.index0 }}">{{ group.category }}</a><ul>
+{%- for item in group.entries -%}
+<li><a href="#{{ view.section.id }}:{{ view.contents_kind }}:{{ item.index }}">{{ item.label }}</a></li>
+{%- endfor -%}
+</ul></li>
+{%- endfor -%}
+</ul>{% endif -%}
+</li>
+{%- endfor -%}
+</ol></nav>

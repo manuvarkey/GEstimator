@@ -1,0 +1,14 @@
+{# Empty author source selects this standard cover. Validated custom HTML is a trusted fragment. #}
+{% if spec.facing_template -%}
+<style>{{ facing_style }}</style><header id="report:cover" class="custom-facing rich-notes">{{ facing }}</header>
+{%- else -%}
+<header id="report:cover" class="cover">
+{%- if spec.logo %}<img class="cover-logo" src="{{ spec.logo }}" alt="Office logo">{% endif -%}
+<p>&nbsp;</p>
+<p>&nbsp;</p>
+<h1>{{ spec.title }}</h1>
+{%- if document.project %}<h2 class="work-name">{{ document.project }}</h2>{% endif -%}
+{% if spec.reference %}<p>Reference: {{ spec.reference }}</p>{% endif -%}
+{% if spec.issue_date %}<p>Issued: {{ spec.issue_date }}</p>{% endif -%}
+<div class="cover-identity"><p>{{ spec.organization }}</p><p class="cover-office">{{ spec.office }}</p></div></header>
+{%- endif %}

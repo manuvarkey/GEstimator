@@ -1,0 +1,5 @@
+{# Shared by analyses and measurements; Python supplies stable project indexes. #}
+{% for group in groups -%}
+<h2{% if loop.index0 and section.each_item_page %} class="item-page"{% endif %} id="{{ section.id }}:category:{{ loop.index0 }}">{{ group.category }}</h2>
+{%- for body in group.bodies %}{{ body }}{% endfor -%}
+{% endfor %}

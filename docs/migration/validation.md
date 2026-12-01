@@ -3406,3 +3406,63 @@ sections. The focused light and dark theme test and formatting checks passed.
   opened tab before returning to the original draft, and the GTK shortcut
   check uses the custom resource dialog's accessible close label. Both
   focused Chromium workflows passed locally.
+
+## Installed report templates (2026-12-01)
+
+- Moved application HTML/PDF markup and CSS into installed Jinja2 assets,
+  including standard/custom-cover wrappers, contents, tables, analyses,
+  measurements, notes, signatures and internal links. The Excel standard cover
+  uses a JSON Jinja template for its literal rows. Formulas and typed cells keep
+  their existing Python owners. Facing/history starters are raw imports of the
+  same installed sources, preserving opt-in insertion and saved project content.
+- Added the [developer editing guide](../features/report-templates.md) and a
+  bounded [maintainability review](../code-quality-audit.md#2026-12-01-report-template-maintainability).
+  Regression coverage checks starter compatibility with the bounded author
+  renderer, escaping, undefined fields, reloads and loader path confinement.
+- `.venv/Scripts/python.exe -m pip install -r requirements-dev.txt` succeeded.
+  `npm.cmd ci --prefix modern` failed with Windows EPERM on a locked esbuild
+  executable. `npm.cmd install --prefix modern --ignore-scripts --package-lock=false`
+  restored the dependencies without changing manifests; it reported cleanup
+  warnings for locked build-tool binaries and no dependency vulnerabilities.
+- The final full Python command, `.venv/Scripts/python.exe -m unittest discover -s tests`,
+  passed 325 tests with three symlink-privilege skips. Its process used
+  `GIT_CONFIG_COUNT=0`: the initial run exposed missing empty Git config values
+  inherited by Python subprocesses in the quality-tool test. That initial run
+  also found a whitespace-specific CSS assertion after Prettier formatted the
+  extracted stylesheet. Margin/footer checks now tolerate declaration spacing
+  while retaining the same expected values. The focused author-template suite
+  passed 11 tests with one of those symlink skips.
+- Four pre-refactor captures (standard cover, custom cover/notes and single-/multi-output
+  measurement reports) match the new report bodies after normalizing inter-tag
+  whitespace and equivalent quote entities. CSS component tokens match after
+  ignoring formatting whitespace. No estimate arithmetic changed.
+- `npm.cmd run --prefix modern build` passed type checking and production build;
+  Vite retained its large-chunk warning. `tools/check_quality.py --fix`, the
+  subsequent check, `tools/check_docs.py` and `git diff --check` passed.
+- `npm.cmd run --prefix modern bundle:backend` passed on Windows. The expanded
+  isolated smoke check verified standard HTML and Excel covers, bundled fonts,
+  custom-cover PDF export, and shutdown with no renderer on PATH. PyInstaller
+  retained warnings about macOS framework imports in the cross-platform font
+  inventory; no native Rust source changed. Clean installed packages, Linux
+  builds and native WebView verification were not performed.
+- `PLAYWRIGHT_PORT=1423 npm.cmd run test:e2e` from `modern/` completed with
+  135 passes, one opt-in performance skip and three Reports failures: the PDF
+  file poll and future-settings preview used five-second assertion defaults;
+  the busy-preview case exceeded its 25-second wait. The history starter,
+  custom cover, notes, measurement and other report workflows passed. Light
+  and narrow dark report screenshots were inspected.
+- An initial targeted rerun passed busy preview, reproduced the PDF file-poll
+  timeout and hit the harness's five-second backend-startup wait in the
+  future-settings case. Failed PDF teardown also reported the already tracked
+  `write after end` race and a Windows locked `renderer.log` cleanup error.
+  Failure artifacts were retained; application cleanup behavior was not changed.
+- The PDF page-stack test now uses the existing PDF export scenario's 60-second
+  completion wait and 90-second scenario allowance. The future-settings preview
+  uses the same 25-second wait as other report previews. Their content, PDF
+  signature, persistence and protection assertions remain intact.
+- The final targeted command from `modern/`, with `PLAYWRIGHT_PORT=1423` and
+  `GESTIMATOR_LOG_LEVEL=WARNING`, was
+  `node node_modules/@playwright/test/cli.js test e2e/reports.spec.ts --grep 'scrolls through bordered|handle busy previews|preserve unreadable future' --output test-results/jinja-final-rerun --reporter=list`.
+  All three cases passed in 47.2 seconds. This is targeted rerun evidence; the
+  full browser suite was not repeated after the two wait adjustments. Final
+  changed-file quality, documentation and diff checks passed.

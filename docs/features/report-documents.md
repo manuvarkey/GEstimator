@@ -8,6 +8,11 @@ usage, measurement abstracts, measurements, notes and signoff sections from immu
 standalone HTML, Excel and PDF with the bundled renderer. Custom facing-page
 HTML/CSS and formatted notes are supported; Word template import remains future work.
 
+Developer-owned layouts, styles, default covers and editable history/facing-page
+starters live in the installed reporting template directory. See the
+[template developer guide](report-templates.md) for file ownership, context values,
+editing and packaging. User-authored sources retain the bounded syntax below.
+
 ## Request and response
 
 `Service.call("report.document", params)` requires an open project and the current

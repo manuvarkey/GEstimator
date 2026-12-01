@@ -136,6 +136,7 @@ test("reports compose ordered sections and export HTML, Excel and PDF", async ({
 });
 
 test("report preview scrolls through bordered PDF pages and jumps to Schedule", async ({ page }) => {
+  test.setTimeout(90000);
   await page.setViewportSize({ width: 700, height: 740 });
   const report = await openReport(page);
   await expect(report.getByRole("button", { name: "Print preview", exact: true })).toHaveCount(0);
@@ -172,7 +173,8 @@ test("report preview scrolls through bordered PDF pages and jumps to Schedule", 
   nativeDialogResults.push(output);
   await report.getByRole("button", { name: "Export…", exact: true }).click();
   await expect
-    .poll(async () => (await readFile(output).catch(() => undefined))?.subarray(0, 5).toString())
+    // Native rendering uses the same completion window as the PDF export scenario.
+    .poll(async () => (await readFile(output).catch(() => undefined))?.subarray(0, 5).toString(), { timeout: 60000 })
     .toBe("%PDF-");
 });
 
@@ -478,7 +480,7 @@ test("reports preserve unreadable future settings until explicitly replaced", as
   const report = page.getByRole("region", { name: "Report workspace" });
   await expect(report.getByRole("alert")).toContainText("remain unchanged");
   await generatePreview(page, report.getByRole("button", { name: "Generate preview", exact: true }));
-  await expect(report.getByRole("button", { name: "Export…", exact: true })).toBeEnabled();
+  await expect(report.getByRole("button", { name: "Export…", exact: true })).toBeEnabled({ timeout: 25000 });
   expect(await readFile(path)).toEqual(original);
   await expect(report.getByLabel("Report title", { exact: true })).toBeDisabled();
   await report.getByRole("button", { name: "Replace unreadable settings", exact: true }).click();
