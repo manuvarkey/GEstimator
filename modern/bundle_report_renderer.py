@@ -2,6 +2,8 @@
 
 import hashlib
 import shutil
+import sys
+import tempfile
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -47,3 +49,14 @@ def windows_renderer(directory):
         raise ValueError("Windows renderer must include weasyprint.exe and its _internal support directory")
     shutil.copy2(extracted / "LICENSE", executables[0].parent / "LICENSE")
     return executables[0].parent
+
+
+def install_windows_renderer():
+    """Install the pinned renderer beside Python for Windows integration tests."""
+    destination = Path(sys.executable).parent / "report-renderer"
+    with tempfile.TemporaryDirectory() as directory:
+        shutil.copytree(windows_renderer(directory), destination)
+
+
+if __name__ == "__main__":
+    install_windows_renderer()

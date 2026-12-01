@@ -23,7 +23,7 @@ class ReportRenderer(unittest.TestCase):
             executable.touch()
 
             def run(command, **options):
-                self.assertEqual(command[:2], [str(executable), "--report-renderer"])
+                self.assertEqual(command[:2], [str(executable.resolve()), "--report-renderer"])
                 self.assertEqual(command[command.index("--allowed-protocols") + 1], "data")
                 self.assertIn("--fail-on-http-errors", command)
                 self.assertEqual(options["input"], b"<p>Report</p>")
@@ -38,7 +38,7 @@ class ReportRenderer(unittest.TestCase):
                 patch.object(pdf.subprocess, "run", side_effect=run) as launch,
             ):
                 renderer = pdf.find_renderer()
-                self.assertEqual(renderer, executable)
+                self.assertEqual(renderer, executable.resolve())
                 launch.assert_not_called()
                 data, diagnostics = pdf.render_pdf("<p>Report</p>", renderer)
                 launch.assert_called_once()
@@ -59,7 +59,7 @@ class ReportRenderer(unittest.TestCase):
                 patch.object(pdf.shutil, "which", return_value="untrusted-path-candidate"),
                 patch.object(pdf.subprocess, "run") as launch,
             ):
-                self.assertEqual(pdf.find_renderer(), renderer)
+                self.assertEqual(pdf.find_renderer(), renderer.resolve())
                 launch.assert_not_called()
 
     def test_renderer_launch_failure_reports_an_export_error(self):
@@ -76,11 +76,34 @@ class ReportRenderer(unittest.TestCase):
                     pdf.subprocess, "run", side_effect=FileNotFoundError("Renderer executable disappeared")
                 ) as launch,
             ):
-                self.assertEqual(pdf.find_renderer(), renderer)
+                self.assertEqual(pdf.find_renderer(), renderer.resolve())
                 launch.assert_not_called()
                 with self.assertRaisesRegex(RuntimeError, "Could not start WeasyPrint"):
                     pdf.render_pdf("<p>Report</p>", renderer)
                 launch.assert_called_once()
+
+    def test_windows_renderer_install_preserves_discovery_and_support_files(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            executable = root / "Scripts" / "python.exe"
+            executable.parent.mkdir()
+            executable.touch()
+            (executable.parent / "weasyprint.exe").touch()
+            source = root / "onedir"
+            support = source / "_internal"
+            support.mkdir(parents=True)
+            (source / "weasyprint.exe").touch()
+            (support / "native.dll").write_bytes(b"native dependency")
+            with (
+                patch.object(pdf.sys, "executable", str(executable)),
+                patch.object(pdf.sys, "platform", "win32"),
+                patch.object(pdf.shutil, "which", return_value=None),
+                patch.object(bundle_report_renderer, "windows_renderer", return_value=source),
+            ):
+                bundle_report_renderer.install_windows_renderer()
+                renderer = pdf.find_renderer()
+            self.assertEqual(renderer, (executable.parent / "report-renderer" / "weasyprint.exe").resolve())
+            self.assertEqual((renderer.parent / "_internal" / "native.dll").read_bytes(), b"native dependency")
 
     def test_windows_archive_keeps_support_files_and_cached_bytes_are_verified(self):
         payload = io.BytesIO()

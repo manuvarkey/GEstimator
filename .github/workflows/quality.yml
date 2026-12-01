@@ -56,6 +56,7 @@ jobs:
         run: |
           python -m venv .venv
           .venv/Scripts/python -m pip install -r requirements-dev.txt
+          .venv/Scripts/python -m modern.bundle_report_renderer
       - name: Python syntax and correctness
         shell: pwsh
         env:
@@ -89,6 +90,7 @@ jobs:
         run: |
           python -m venv .venv
           .venv/Scripts/python -m pip install -r requirements-dev.txt
+          .venv/Scripts/python -m modern.bundle_report_renderer
           npm ci --prefix modern
       - name: Frontend types and production build
         run: npm run --prefix modern build
