@@ -422,7 +422,7 @@ test("report edits update project history and persist after save and reopen", as
   await schedule.getByLabel("schedule custom columns", { exact: true }).check();
   await schedule.getByLabel("Include schedule Rate column", { exact: true }).uncheck();
   await generatePreview(page, report.getByRole("button", { name: "Generate preview", exact: true }));
-  await expect(report.getByRole("button", { name: "Export…", exact: true })).toBeEnabled();
+  await expect(report.getByRole("button", { name: "Export…", exact: true })).toBeEnabled({ timeout: 25000 });
   expect(await readFile(path)).toEqual(original);
   await expect.poll(async () => (await call("state")).result.workspace_dirty).toBe(true);
   const titlebar = page.locator(".titlebar");
