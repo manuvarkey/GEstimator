@@ -150,6 +150,17 @@ function remove(section: ReportSection) {
                 @change="section.show_title = ($event.target as HTMLInputElement).checked"
               />Show section title
             </label>
+            <label>
+              <input
+                v-model="section.show_name_of_work"
+                type="checkbox"
+                :aria-label="`${label(section.kind)} show name of work`"
+              />Show name of work
+            </label>
+            <label v-if="section.kind === 'signoff'"
+              >Text before signature blocks
+              <textarea v-model="section.signoff_intro" rows="3" maxlength="10000" data-multiline />
+            </label>
             <ReportNotesEditor
               v-if="section.kind === 'narrative' && openedNotes.has(section.id)"
               :disabled="locked"
@@ -170,17 +181,6 @@ function remove(section: ReportSection) {
                 :aria-label="`${label(section.kind)} separate item pages`"
               />Print each item on a separate page</label
             >
-            <label
-              ><input
-                v-model="section.show_name_of_work"
-                type="checkbox"
-                :aria-label="`${label(section.kind)} show name of work`"
-              />Show name of work</label
-            >
-            <label v-if="section.kind === 'signoff'"
-              >Text before signature blocks (Jinja2)
-              <textarea v-model="section.signoff_intro" rows="3" maxlength="10000" data-multiline />
-            </label>
             <template v-if="section.kind === 'measurement_abstract' || section.kind === 'measurements'">
               <label v-if="section.kind === 'measurements'"
                 ><input
