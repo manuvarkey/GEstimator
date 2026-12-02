@@ -3541,3 +3541,36 @@ sections. The focused light and dark theme test and formatting checks passed.
   passed. The build retained its usual Vite chunk warning. Regression coverage
   was updated for field insertion, switching modes and rendering both source
   forms. Test execution stayed paused.
+
+## GEstimator 3.2.0 Windows release candidate (2026-12-02)
+
+- Compared the candidate with the published `v3.1.1` and the default branch at
+  `0632b34`. The baseline's hosted quality run failed in Python and Chromium.
+  The updated tests check the two tables actually shipped in the History
+  starter and measure the PDF sheet while its canvas is repainted.
+- Schedule page controls share their component with Resources. The ribbon's
+  icon-only mode uses the shared ribbon layout and action styles. Report
+  reset applies the canonical defaults through project history. Button help
+  shares one overlay and supports pointer and keyboard access in both themes.
+- Windows Python ran 329 tests with three skips. A rerun used a clean Git
+  command environment after an injected configuration key broke a Git fixture.
+  Ruff and Prettier changed-file checks, documentation links, the production
+  Vue/TypeScript build, Rust formatting, five locked Rust tests, and locked
+  Clippy passed. Vite retained its existing chunk-size warning.
+- The final single-worker Windows Chromium run passed 141 scenarios and
+  skipped the opt-in performance scenario. It covered Schedule paging and
+  totals, both ribbon modes, button tooltips without pointer interception,
+  report reset and undo, and report preview and export.
+- The user manual screenshots ran in Chromium against the bundled sample
+  project. The website passed checks for 53 local references and 14 PNGs.
+  Website download links point to the latest published release and stores.
+- `npm run --prefix modern bundle:backend` and the Windows x64 NSIS build
+  completed. 7-Zip verified the installer archive. The extracted sidecar
+  also passed `modern/check_bundled_reports.py` from an isolated directory
+  with no renderer on PATH. The installer SHA-256 is
+  `e8b119476d830c9345510c71e4703fc01037c763bb030b7f18ce7191f6de6d62`.
+  Clean-machine installation and desktop PDF export remain pending.
+- Package preparation is local. The Flathub branch has the candidate tag and
+  regenerated source lists. Resolve the external commit pin from the published
+  tag. Linux package builds, installed checks and store verification are
+  deferred to Linux. The release, tags and website remain unpublished.
