@@ -5,6 +5,7 @@ For application development, start with the [developer documentation index](../R
 GEstimator prepares cost and quantity estimates of civil and electrical works with detailed rate analysis. This manual walks through the workflow with a sample estimate: a small staff quarters building priced from the bundled DSR 2023 (Civil) database.
 
 This manual covers GEstimator 3.2. See [What's new in 3.2](../releases/3.2.0.md) for changes and upgrade instructions.
+See the [3.2.1 release notes](../releases/3.2.1.md) for packaging changes.
 
 - [1. The workspace](#1-the-workspace)
 - [2. Start or open a project](#2-start-or-open-a-project)

@@ -59,6 +59,15 @@
   <project_group>Office</project_group>
   <content_rating type="oars-1.1" />
   <releases>
+    <release date="2026-12-02" version="3.2.1">
+      <description>
+        <p>Updates the Linux and Windows builds for PDF report support.</p>
+        <ul>
+          <li>Use Ubuntu 24.04 as the DEB and AppImage build baseline</li>
+          <li>Use the core24 base for the Snap</li>
+        </ul>
+      </description>
+    </release>
     <release date="2026-12-02" version="3.2.0">
       <description>
         <p>Compose estimates in Reports and export them as PDF, HTML or Excel.</p>

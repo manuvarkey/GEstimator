@@ -3611,3 +3611,13 @@ sections. The focused light and dark theme test and formatting checks passed.
   export, and the installed Snap passed PDF export through its confined
   shell. WSL's headless display did not confirm the Snap's visible window.
   The project owner confirmed the Snap was running normally.
+
+## GEstimator 3.2.1 release preparation (2026-12-02)
+
+- Verified matching npm, Cargo, Tauri, Snap and AppStream versions, the
+  Snap's DEB input name and the in-tree Flatpak tag. Regenerating the
+  Flatpak source lists produced no changes to the pinned dependencies.
+- The frontend production build passed with Vite's existing chunk-size
+  warning. Locked offline Cargo metadata, AppStream and desktop file
+  validation, changed-file quality, documentation links and
+  `git diff --check` passed locally.
