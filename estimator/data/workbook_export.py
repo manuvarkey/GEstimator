@@ -27,10 +27,12 @@
 import logging
 from decimal import Decimal
 
+from .schedule_amounts import is_billable_category
+
 log = logging.getLogger()
 
 
-def write_schedule(database, spreadsheet, break_lines=False, *, write_adjustments=None, dependency_category=None):
+def write_schedule(database, spreadsheet, break_lines=False, *, write_adjustments=None):
     """Write schedule rows and subtotal formulas."""
     sch_table = database.get_item_table()
     proj_name = database.get_project_settings()["project_name"]
@@ -45,9 +47,10 @@ def write_schedule(database, spreadsheet, break_lines=False, *, write_adjustment
     s_row = 8
 
     # Insert data
-    billable_ranges = []
+    first = s_row
+    dependencies = None
     for category, items in sch_table.items():
-        start = s_row + 1
+        start = s_row
         # Add category item
         rows = [[None, category]]
         spreadsheet.append_data(rows, bold=True)
@@ -113,15 +116,16 @@ def write_schedule(database, spreadsheet, break_lines=False, *, write_adjustment
                 spreadsheet.append_data([row], fill=colour)
                 spreadsheet.set_style(s_row, 1, horizontal="center", vertical="top")
                 s_row = s_row + 1
-        if write_adjustments and category != dependency_category and start < s_row:
-            end = s_row - 1
-            billable_ranges.append(f'SUMIF(C{start}:C{end},"?*",F{start}:F{end})')
-    # Add sum of amount. When adjustments are active, use the same billable base as the workspace.
-    amount = "=ROUND(SUM(F7:F" + str(s_row) + "),2)"
-    label = "TOTAL"
-    if write_adjustments:
-        amount = "=ROUND(" + ("+".join(billable_ranges) or "0") + ",2)"
-        label = "Schedule subtotal"
+        if not is_billable_category(category):
+            dependencies = (start, s_row)
+    # Sum rows with units on either side of the dependency category. Using
+    # contiguous ranges keeps the formula short on schedules with many categories.
+    ranges = [(first, s_row)]
+    if dependencies:
+        ranges = [(first, dependencies[0]), (dependencies[1], s_row)]
+    terms = [f'SUMIF(C{start}:C{end - 1},"?*",F{start}:F{end - 1})' for start, end in ranges if start < end]
+    amount = f"=ROUND({'+'.join(terms) or '0'},2)"
+    label = "Schedule subtotal" if write_adjustments else "TOTAL"
     rows = [[None], [None, label, None, None, None, amount]]
     spreadsheet.append_data(rows, bold=True)
     if write_adjustments:

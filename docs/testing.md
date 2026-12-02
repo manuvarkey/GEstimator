@@ -44,6 +44,9 @@ and the checked-in configuration files; do not add a conflicting local preset.
 The strict local quality checker returns nonzero when formatting differences exist,
 allowing developers to catch and format changes before committing.
 
+The Python suite scans the estimator engine for application imports and runs a
+calculation, template load and rate rollback in an isolated copy of the engine.
+
 The production build includes `vue-tsc --noEmit`, so no separate duplicate type
 check is needed when it succeeds. Do not silence build warnings without fixing
 their cause; record material retained warnings with validation evidence.

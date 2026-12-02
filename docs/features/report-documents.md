@@ -93,7 +93,9 @@ bar as the adjustment editor, item count and page navigation. For a report
 with an item or category selection, the same operations apply to the selected
 schedule subtotal. Abstract and Schedule report sections show the adjustment
 breakdown when rows exist. Report XLSX and the Schedule workbook export use
-formulas linked to the applicable subtotal. The project stores weighted
+formulas linked to the applicable subtotal. The standard Schedule workbook
+keeps SUB ANALYSIS rows visible and excludes their amounts from the total with
+or without adjustments. The project stores weighted
 additions as fractions. Reports label them **Percentage addition** and display
 the fraction as a percentage in HTML, PDF and Excel. The `estimate_total`
 template field uses the adjusted report total.

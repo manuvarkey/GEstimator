@@ -29,7 +29,7 @@ and MCP adapters reuse the same service/editor operations.
 | Records draft history and acceptance | [`measurement_draft.py`](../../modern/backend/measurement_draft.py) |
 | Mapped worksheet helpers/import | [`importing.py`](../../modern/backend/importing.py) |
 | Analysis workbook parsing/import | [`analysis_import.py`](../../modern/backend/analysis_import.py) |
-| Rate dependencies and recalculation | [`rates.py`](../../modern/backend/rates.py) |
+| Rate dependencies and batch recalculation | [`rates.py`](../../estimator/data/rates.py) |
 | Ordered insertion and dependency-category placement | [`insertion.py`](../../modern/backend/insertion.py) |
 | Versioned row-transfer payloads | [`clipboard.py`](../../modern/backend/clipboard.py) |
 | Application-wide estimation skill manifests and resource snapshots | [`mcp_skills.py`](../../modern/backend/mcp_skills.py) |
@@ -39,6 +39,7 @@ and MCP adapters reuse the same service/editor operations.
 | Analysis rules and template/settings validation | [`analysis_rules.py`](../../modern/backend/analysis_rules.py), [`program_settings.py`](../../modern/backend/program_settings.py) |
 | ORM and analysis/measurement models | [`estimator/data/`](../../estimator/data) |
 | Schedule database connection lifecycle and version-one migration | [`database_lifecycle.py`](../../estimator/data/database_lifecycle.py) |
+| Currency rounding and billable schedule amounts | [`schedule_amounts.py`](../../estimator/data/schedule_amounts.py) |
 | Workbook layout, formulas and progress reporting | [`workbook_export.py`](../../estimator/data/workbook_export.py) |
 
 `Service` and `ProjectEditor` are already large. A new domain concern belongs in
@@ -169,11 +170,16 @@ the analysis authority. Row order matters:
   deliberately differ until an explicit recalculation, including Modify & Add.
 
 `Currency` uses Decimal HALF_UP and supports the existing fractional-place
-rounding convention. Do not replace it with ordinary `round`, JavaScript money
-arithmetic or SQL floating-point totals. Rate dependency changes belong in
-`rates.py` and reuse the engine's sub-analysis semantics. Batch related reads and
-writes; source databases and the SUB ANALYSIS dependencies are not editable UI
-copies to be changed opportunistically.
+rounding convention. Schedule, Reports and the MCP summary use the engine's
+billable-amount rules. A unit-bearing line is rounded from its stored rate
+times quantity, and SUB ANALYSIS is excluded from estimate totals.
+The standard workbook applies the same rules using editable Excel formulas.
+
+The engine's [batch rate operations](../../estimator/data/rates.py) read analysis
+dependencies in batches, calculate sub-analysis rates before their consumers
+and write inside the caller's transaction. Modern desktop and MCP operations
+leave the transaction and undo entry with `ProjectEditor`. The legacy
+`ScheduleDatabase.update_rates` entry point retains its own behavior and undo.
 
 ## Numeric evaluation
 

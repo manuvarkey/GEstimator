@@ -7,6 +7,7 @@ from pathlib import Path
 
 from estimator import misc
 from estimator.data.measurement import MeasurementItemCustom
+from estimator.data.schedule_amounts import Currency, is_billable_category, schedule_amount
 
 from . import estimate_adjustments, mcp_skills, metadata
 from .mcp_operations import OPERATIONS, ToolError, is_preview, validate
@@ -540,11 +541,11 @@ class Workspace(Writes):
         for row in item_rows(db, "schedule"):
             if row.parent_id and row.parent_id not in ids:
                 checks["orphan_children"].append(row.code)
-            if not row.unit or row.category.description == misc.SUB_ANA_TITLE:
+            if not is_billable_category(row.category.description):
                 continue
-            from estimator.data.schedule import Currency
-
-            amount = Currency(Decimal(row.rate or 0) * Decimal(row.qty or 0))
+            amount = schedule_amount(row.rate, row.qty, row.unit)
+            if amount is None:
+                continue
             total += amount
             category = row.category.description or ""
             groups[category] = groups.get(category, Decimal(0)) + amount

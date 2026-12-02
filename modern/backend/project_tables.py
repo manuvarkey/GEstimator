@@ -5,8 +5,7 @@ from decimal import Decimal
 
 from peewee import fn
 
-from estimator import misc
-from estimator.data.schedule import Currency
+from estimator.data.schedule_amounts import Currency, is_billable_category, schedule_amount
 
 from . import estimate_adjustments
 from .metadata import presentation
@@ -113,20 +112,14 @@ def _page_request(p):
 def _schedule_summary(db, table, category):
     """Total all billable schedule rows using a tuple query."""
     # Tuples, not models: hydrating every schedule row dominated this request.
-    base = Currency(
-        sum(
-            (
-                Currency((rate or 0) * (qty or 0))
-                for rate, qty, unit, description in table.select(
-                    table.rate, table.qty, table.unit, category.description
-                )
-                .join(category)
-                .tuples()
-                if unit and description != misc.SUB_ANA_TITLE
-            ),
-            Decimal(0),
-        )
+    amounts = (
+        schedule_amount(rate, qty, unit)
+        for rate, qty, unit, description in table.select(table.rate, table.qty, table.unit, category.description)
+        .join(category)
+        .tuples()
+        if is_billable_category(description)
     )
+    base = Currency(sum((amount for amount in amounts if amount is not None), Decimal(0)))
     # Fetch just the optional key, avoiding large unrelated project settings.
     settings = db.ProjectTable
     row = settings.get_or_none(settings.key == estimate_adjustments.KEY)
@@ -284,10 +277,11 @@ def _serialize_row(row, resource, parents=frozenset()):
     if resource:
         data.update(vat=tax_text(row.vat), discount=str(row.discount or 0), reference=row.reference or "")
     else:
+        amount = schedule_amount(row.rate, row.qty, row.unit)
         data.update(
             qty=str(row.qty or 0),
             colour=row.colour,
-            amount=(str(Currency((row.rate or 0) * (row.qty or 0))) if row.unit else ""),
+            amount=str(amount) if amount is not None else "",
             parent=row.parent.code if row.parent else "",
             # Items with subitems are priced through their subitems.
             has_children=row.id in parents,

@@ -7,12 +7,17 @@ from pathlib import Path
 
 
 def legacy_classes():
-    tree = ast.parse(Path("estimator/data/schedule.py").read_text())
+    schedule = Path("estimator/data/schedule.py")
+    tree = ast.parse(schedule.read_text(encoding="utf-8"))
     nodes = [
         n
         for n in tree.body
         if getattr(n, "name", "") in ("Currency", "AnalysisTotals", "ScheduleItemModel", "ResourceItemModel")
     ]
+    amounts = schedule.with_name("schedule_amounts.py")
+    if amounts.is_file():
+        tree = ast.parse(amounts.read_text(encoding="utf-8"))
+        nodes[:0] = [n for n in tree.body if getattr(n, "name", "") == "Currency"]
     namespace = dict(Decimal=Decimal, ROUND_HALF_UP=ROUND_HALF_UP)
     exec(compile(ast.Module(body=nodes, type_ignores=[]), "legacy", "exec"), namespace)
     return namespace

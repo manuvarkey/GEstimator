@@ -13,6 +13,7 @@ from openpyxl import load_workbook
 from estimator import misc
 from estimator.data.schedule import ScheduleDatabase, ScheduleItemModel
 from estimator.undo import Stack
+from modern.backend.mcp_operations import execute
 from modern.backend.reporting import ReportSpec, build_document
 from modern.backend.reporting.html import render_html
 from modern.backend.reporting.workbook import write_workbook
@@ -89,8 +90,25 @@ class ReportDocuments(unittest.TestCase):
         self.assertEqual([row["amount"] for row in result["abstract"]], ["0.02", "14.26"])
         view = self.service.call("schedule.editor.state", {})
         self.assertEqual(result["total"], view["grand_total"])
+        summary = execute(self.service, "get_summary", {})["data"]
+        self.assertEqual(result["total"], summary["grand_total"])
         self.assertEqual(before, self.state())
         json.dumps(result, allow_nan=False)
+
+    def test_standard_workbook_total_excludes_dependencies_without_adjustments(self):
+        output = Path(self.temp.name) / "schedule.xlsx"
+        self.service.call("project.export_xlsx", dict(path=str(output)))
+        workbook = load_workbook(output)
+        self.addCleanup(workbook.close)
+        schedule = workbook["Schedule"]
+        labels = {cell.value: cell.row for cell in schedule["B"] if cell.value is not None}
+        first = labels["Work"]
+        last = labels[misc.SUB_ANA_TITLE] - 1
+        dependency = next(cell.row for cell in schedule["A"] if cell.value == "D")
+        self.assertEqual(schedule[f"F{dependency}"].value, f"=ROUND(D{dependency}*E{dependency},2)")
+        self.assertEqual(
+            schedule[f"F{labels['TOTAL']}"].value, f'=ROUND(SUMIF(C{first}:C{last},"?*",F{first}:F{last}),2)'
+        )
 
     def test_estimate_adjustment_preview_uses_fractional_weights_without_a_write(self):
         service = self.service

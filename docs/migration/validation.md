@@ -3621,3 +3621,22 @@ sections. The focused light and dark theme test and formatting checks passed.
   warning. Locked offline Cargo metadata, AppStream and desktop file
   validation, changed-file quality, documentation links and
   `git diff --check` passed locally.
+
+## Estimator and backend boundary (2026-12-02)
+
+- The Schedule, Reports and MCP summary use the engine's billable schedule
+  rules. The standard workbook retains SUB ANALYSIS detail and excludes it from
+  its total. LibreOffice recalculated both workbook exports to 14.28 without
+  adjustments and 15.71 with a 10% adjustment, using a fixture with a nonzero
+  dependency amount.
+- The engine's batch rate operation matched the previous backend operation on
+  all 7,216 schedule rates and 4,768 resource rates from the three bundled
+  databases after a test perturbation. The legacy rate update differed on one
+  DSR2023 resource and keeps its existing undoable implementation.
+- The full Python suite passed 332 tests, including the application import
+  check and engine-only template, calculation and rollback smoke test. The
+  frontend production build passed with the existing Vite chunk-size warning.
+  Chromium passed 141 workflows and skipped the opt-in performance scenario.
+  The Linux sidecar rebuilt and passed its isolated bundled report check. A
+  separate frozen-sidecar run verified rate refresh, undo and standard workbook
+  export from a temporary working directory.

@@ -27,27 +27,13 @@ import json
 import logging
 import re
 from collections import OrderedDict
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 
 import peewee
 
-
-# Rate rounding function with support for ro
-def Currency(x, places=2):
-    if int(places) == places:
-        return Decimal(x).quantize(Decimal(str(Decimal(10) ** (-places))), rounding=ROUND_HALF_UP)
-    else:
-        precision = int(places)
-        base = int((places - int(places)) * 10)
-        mod_x = Decimal(base / (10**precision)) * Decimal(x * (10**precision) / base).quantize(
-            Decimal("1."), rounding=ROUND_HALF_UP
-        )
-        return Decimal(mod_x).quantize(Decimal(str(Decimal(10) ** (-precision))), rounding=ROUND_HALF_UP)
-
-
-# Local files import
 from .. import misc
 from . import database_lifecycle, measurement, workbook_export
+from .schedule_amounts import Currency as Currency
 
 # Get logger object
 log = logging.getLogger()
@@ -3309,9 +3295,7 @@ class ScheduleDatabase:
 
     def export_sch_spreadsheet(self, spreadsheet, break_lines=False, *, write_adjustments=None):
         """Write schedule rows and subtotal formulas."""
-        return workbook_export.write_schedule(
-            self, spreadsheet, break_lines, write_adjustments=write_adjustments, dependency_category=misc.SUB_ANA_TITLE
-        )
+        return workbook_export.write_schedule(self, spreadsheet, break_lines, write_adjustments=write_adjustments)
 
     def export_res_spreadsheet(self, spreadsheet):
         """Write the resource catalog and its categories."""

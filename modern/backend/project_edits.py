@@ -7,12 +7,12 @@ clipboard lifetime, rollback and history.
 import copy
 import re
 
+from estimator.data.rates import recalculate_rates
 from estimator.data.schedule import Currency, ResourceItemModel, ScheduleItemModel
 
 from .clipboard import order as tree_order
 from .insertion import defaults, insert_categories, place, prepare
 from .numbers import decimal
-from .rates import recalculate_rates
 from .validation import text
 
 
@@ -44,7 +44,7 @@ def edit(editor, kind, op, p):
         row = insert_categories(editor, kind, [name], p)[name]
         return dict(selected=[f"cat:{row.id}"])
     if op == "rates":
-        recalculate_rates(db, [r.code for r in db.ScheduleTable.select()])
+        recalculate_rates(db)
         return
     # Step 2: route category and item operations using the original row identity.
     identity = str(p.get("id", ""))

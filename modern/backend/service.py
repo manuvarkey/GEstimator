@@ -12,6 +12,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from estimator import misc
+from estimator.data.rates import update_dependents
 from estimator.data.schedule import ScheduleDatabase, ScheduleItemModel
 from estimator.undo import Stack
 
@@ -551,8 +552,7 @@ class Service:
         return blake2b(seed.encode("utf-8"), digest_size=2).hexdigest().upper()
 
     def update_dependent_rates(self, db, resources=(), schedules=()):
-        from .rates import update_dependents
-
+        """Refresh affected engine rates within the current project edit."""
         update_dependents(db, resources, schedules)
 
     def export_analysis(self, params, progress):

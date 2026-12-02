@@ -3,8 +3,7 @@
 from dataclasses import asdict, dataclass, replace
 from decimal import Decimal
 
-from estimator import misc
-from estimator.data.schedule import Currency
+from estimator.data.schedule_amounts import Currency, is_billable_category, schedule_amount
 
 from .. import estimate_adjustments
 from ..estimate_adjustments import Adjustment
@@ -123,7 +122,7 @@ def _schedule_document(db, revision, specification):
     totals = []
     for category in categories:
         identity = category["id"]
-        if category["description"] == misc.SUB_ANA_TITLE or identity not in selected_categories:
+        if not is_billable_category(category["description"]) or identity not in selected_categories:
             continue
         name = category["description"] or "UNCATEGORISED"
         amount = Decimal(0)
@@ -168,6 +167,7 @@ def _selection(identities, records, label):
 def _row(item, category_id, category, parent=None):
     """Use exactly the schedule view's stored-rate and per-item rounding rules."""
     rate, quantity = item["rate"] or Decimal(0), item["qty"] or Decimal(0)
+    amount = schedule_amount(rate, quantity, item["unit"])
     return ScheduleRow(
         str(item["id"]),
         str(category_id),
@@ -178,7 +178,7 @@ def _row(item, category_id, category, parent=None):
         item["unit"] or "",
         str(quantity),
         str(rate),
-        str(Currency(rate * quantity)) if item["unit"] else None,
+        str(amount) if amount is not None else None,
         item["remarks"] or "",
         parent["code"] if parent else "",
         (parent["description"] or "") if parent else "",
