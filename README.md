@@ -24,7 +24,9 @@ GEstimator prepares cost and quantity estimates of civil and electrical works wi
 - **Resources** (materials, labour, plant) shared by all analyses, with usage reports and rate refresh from a newer database.
 - **Measurements** recorded against schedule items with templates (NLBH, steel reinforcement, electrical points, ducting), expressions in cells and automatic quantity update.
 - **Databases** attached read-only, with notes on how each is organised and what its rates include.
-- **Export** of the whole estimate to a `.xlsx` workbook: schedule of rates, schedule of resources, details of measurements, resource usage and analysis of rates.
+- **Estimate adjustments** apply percentage additions, subtotals, multipliers and rounding to the schedule subtotal. The Schedule shows the adjusted estimate total, and Reports shows the breakdown.
+- Use **Reports** to compose an estimate with a cover, linked contents, selected sections and signoff. Preview the printed pages and export to PDF, HTML or Excel. See the [report workflow](docs/manual/README.md#compose-an-estimate-report).
+- **Workbook export** writes the schedule of rates, schedule of resources, details of measurements, resource usage and analysis of rates to a single `.xlsx` file.
 - **Several projects in tabs**, undo/redo, light and dark themes, and recovery of unsaved work after a crash.
 - **AI assistants** (optional): a local [MCP](https://modelcontextprotocol.io) server lets Claude or any MCP client read and prepare estimates in the open project, using bundled estimation guides or your own office skill library.
 

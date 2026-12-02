@@ -3640,3 +3640,13 @@ sections. The focused light and dark theme test and formatting checks passed.
   The Linux sidecar rebuilt and passed its isolated bundled report check. A
   separate frozen-sidecar run verified rate refresh, undo and standard workbook
   export from a temporary working directory.
+
+## README, manual and published release notes (2026-12-03)
+
+- Added Reports and estimate adjustments to the README. Confirmed the standard
+  workbook change against `v3.2.1` and documented the version boundary in the manual.
+- `tools/check_docs.py` passed across 61 Markdown files. Regenerating the website
+  manual passed checks for 53 local links, anchors and assets. `git diff --check`
+  passed in both worktrees. The website update is on a task branch for review.
+- Updated the published v3.2.1 release notes with the packaging details and a
+  working manual link. Verified the published text and the list of five installer assets.

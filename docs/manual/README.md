@@ -218,6 +218,8 @@ use their template's calculation and display rounding.
 - **Import workbook** (Schedule or Resources ribbon) imports items or resources from a `.xlsx` sheet. Choose the sheet and header row, map columns to fields and check the preview, which lists every row that cannot be used.
 - **Import analyses** imports rate analyses laid out in a workbook.
 - **Export workbook** writes the whole estimate to a `.xlsx` workbook: schedule of rates, schedule of resources, details of measurements, resource usage and the analysis of rates of every item.
+  In builds after 3.2.1, the **Schedule** sheet keeps **SUB ANALYSIS** rows visible
+  and excludes their amounts from the total, even when the estimate has no adjustments.
 
 ### Compose an estimate report
 
