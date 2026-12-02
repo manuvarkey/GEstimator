@@ -29,6 +29,15 @@ Put draft acceptance actions in a visible headerbar belonging to the active edit
 
 Ribbons group editing, insertion, arrangement, import/export and view commands. Use short captions, shared icons, explanatory tooltips and the existing measured overflow. Disable unavailable actions and retain keyboard equivalents. Draft Apply accepts into the working project; Save writes the project to disk. Communicate that distinction consistently.
 
+The chevron at the right of the ribbon tabs switches all view ribbons between
+captioned and icon-only actions for the current window. Keep action names,
+tooltips and any value selectors available in either mode.
+
+Use `data-tooltip` on buttons for supplemental help. The shared tooltip uses
+the button's accessible name as the heading and shows the help below it on
+hover or keyboard focus. Keep the detail specific to the action and give
+icon-only buttons an explicit accessible name.
+
 ## Tables, totals and numbers
 
 Reuse the table editor and navigation helpers. Display derived fields as read-only. Preserve raw numeric values and arithmetic for editing. Format money through `numberFormatting.ts`; never apply currency formatting to quantities, dimensions, factors or percentages. Currency code is a display symbol choice, never exchange-rate conversion.

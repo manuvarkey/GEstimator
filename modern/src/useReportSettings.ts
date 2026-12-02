@@ -1,4 +1,4 @@
-import { computed, onBeforeUnmount, ref, watch } from "vue";
+import { computed, onBeforeUnmount, ref, toRaw, watch } from "vue";
 import { request } from "./backend";
 import { programSettings } from "./programSettings";
 import type { ReportSettings, ReportSpecification } from "./reportTypes";
@@ -22,6 +22,7 @@ export function useReportSettings(context: {
   const loading = ref(false);
   const saving = ref(false);
   const current = computed(() => JSON.stringify(specification.value));
+  const canReset = computed(() => !!defaults.value && current.value !== JSON.stringify(defaults.value));
   const accepted = ref<string>();
   const pending = computed(() => current.value !== accepted.value);
   let revision: number | undefined;
@@ -120,6 +121,13 @@ export function useReportSettings(context: {
     void load();
   }
 
+  /** Restore the current defaults as one undoable settings edit. */
+  async function reset() {
+    if (!defaults.value || !canReset.value) return;
+    specification.value = structuredClone(toRaw(defaults.value));
+    await commit();
+  }
+
   watch(current, () => {
     if (saving.value || loading.value) return;
     clearTimeout(timer);
@@ -143,5 +151,18 @@ export function useReportSettings(context: {
     clearTimeout(timer);
   });
 
-  return { specification, defaults, error, warning, replacing, loading, saving, pending, commit, discard };
+  return {
+    specification,
+    defaults,
+    error,
+    warning,
+    replacing,
+    loading,
+    saving,
+    pending,
+    canReset,
+    commit,
+    discard,
+    reset,
+  };
 }

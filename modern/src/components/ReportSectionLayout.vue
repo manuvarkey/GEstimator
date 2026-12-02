@@ -116,7 +116,7 @@ const reorder = useDragReorder(
             type="button"
             class="icon-button column-grip"
             :aria-label="'Reorder ' + label + ' ' + choice.title + ' column'"
-            title="Drag to reorder; Alt+Up/Down to move"
+            data-tooltip="Drag to reorder; Alt+Up/Down to move"
             :disabled="locked || !columns.includes(choice.key)"
             data-report-reorder
             @pointerdown.stop="reorder.start($event, choice.key)"

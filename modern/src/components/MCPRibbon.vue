@@ -69,7 +69,7 @@ async function manageSkills(refresh: boolean) {
       <button
         class="ribbon-action"
         aria-label="Start MCP server"
-        title="Start the authenticated local MCP server using the access mode selected in Configure server."
+        data-tooltip="Start the authenticated local MCP server using the access mode selected in Configure server."
         :disabled="mcpBusy || !mcpStatus || mcpStatus.running"
         @click="startMCP"
       >
@@ -77,7 +77,7 @@ async function manageSkills(refresh: boolean) {
       ><button
         class="ribbon-action"
         aria-label="Stop MCP server"
-        title="Stop listening and prevent further MCP requests. The current project and editor stay open."
+        data-tooltip="Stop listening and prevent further MCP requests. The current project and editor stay open."
         :disabled="mcpBusy || !mcpStatus?.running"
         @click="stopMCP"
       >
@@ -91,7 +91,7 @@ async function manageSkills(refresh: boolean) {
       <button
         class="ribbon-action"
         aria-label="Configure MCP server"
-        title="Configure the local port, automatic startup and connection token; inspect available tools and client configuration."
+        data-tooltip="Configure the local port, automatic startup and connection token; inspect available tools and client configuration."
         :disabled="mcpBusy"
         @click="emit('configure')"
       >
@@ -99,7 +99,7 @@ async function manageSkills(refresh: boolean) {
       ><button
         class="ribbon-action"
         aria-label="Copy MCP client configuration"
-        title="Copy the server URL and authorization header as JSON for a Streamable HTTP MCP client."
+        data-tooltip="Copy the server URL and authorization header as JSON for a Streamable HTTP MCP client."
         :disabled="mcpBusy || !mcpStatus"
         @click="copyMCPConfig"
       >
@@ -107,7 +107,7 @@ async function manageSkills(refresh: boolean) {
       ><button
         class="ribbon-action"
         aria-label="Refresh MCP status"
-        title="Refresh server status and client activity without changing the project."
+        data-tooltip="Refresh server status and client activity without changing the project."
         :disabled="mcpBusy"
         @click="refreshMCP"
       >
@@ -134,7 +134,7 @@ async function manageSkills(refresh: boolean) {
       <button
         class="ribbon-action"
         aria-label="Open user skill folder"
-        title="Open the user skill library folder in your file manager."
+        data-tooltip="Open the user skill library folder in your file manager."
         :disabled="skillsBusy"
         @click="manageSkills(false)"
       >
@@ -143,7 +143,7 @@ async function manageSkills(refresh: boolean) {
       <button
         class="ribbon-action"
         aria-label="Refresh skills"
-        title="Rescan packaged and user skill libraries."
+        data-tooltip="Rescan packaged and user skill libraries."
         :disabled="skillsBusy"
         @click="manageSkills(true)"
       >

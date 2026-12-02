@@ -59,7 +59,7 @@ const hasScheduleSelection = computed(() => props.selected.some((row) => row.row
       <button
         class="ribbon-action"
         :aria-label="view === 'schedule' ? 'Add item from database' : 'Add resources from database'"
-        title="Select items from attached databases in a separate dialog. The working table and its insertion selection remain in place (Ctrl+L)."
+        data-tooltip="Select items from attached databases in a separate dialog. The working table and its insertion selection remain in place (Ctrl+L)."
         :disabled="busy"
         @click="emit('showDatabase')"
       >
@@ -69,7 +69,7 @@ const hasScheduleSelection = computed(() => props.selected.some((row) => row.row
         v-if="view === 'resources'"
         class="ribbon-action"
         aria-label="Refresh selected rates from database"
-        title="Choose an attached database, preview rates matching selected project codes, and apply as one undoable update."
+        data-tooltip="Choose an attached database, preview rates matching selected project codes, and apply as one undoable update."
         :disabled="busy || !selected.length"
         @click="emit('showPriceUpdate')"
       >
@@ -84,7 +84,7 @@ const hasScheduleSelection = computed(() => props.selected.some((row) => row.row
         <button
           class="ribbon-action"
           :aria-label="isMeasurement ? 'Add measurement' : 'Add item'"
-          :title="
+          :data-tooltip="
             isMeasurement
               ? 'Add a measurement using a shipped template in the selected category (Ctrl+I).'
               : 'Create an item in the selected category with its code, description and numeric fields (Ctrl+I).'
@@ -98,7 +98,7 @@ const hasScheduleSelection = computed(() => props.selected.some((row) => row.row
           v-if="view === 'schedule'"
           class="ribbon-action"
           aria-label="Add subitem"
-          title="Create a subitem of the selected item; with a subitem selected, add another subitem under the same item. Its category follows the parent; the parent code is filled in for you (Ctrl+Shift+I)."
+          data-tooltip="Create a subitem of the selected item; with a subitem selected, add another subitem under the same item. Its category follows the parent; the parent code is filled in for you (Ctrl+Shift+I)."
           :disabled="busy || !one || one.rowtype === 'Category'"
           @click="emit('addSubitem')"
         >
@@ -107,7 +107,7 @@ const hasScheduleSelection = computed(() => props.selected.some((row) => row.row
         <button
           class="ribbon-action"
           aria-label="Add category"
-          title="Add a category after the selected group, or at the start with no selection."
+          data-tooltip="Add a category after the selected group, or at the start with no selection."
           :disabled="busy"
           @click="emit('addCategory')"
         >
@@ -116,7 +116,7 @@ const hasScheduleSelection = computed(() => props.selected.some((row) => row.row
         <button
           class="ribbon-action"
           aria-label="Duplicate"
-          title="Create a separate copy of the selected item. Measurement selections are duplicated in their current order."
+          data-tooltip="Create a separate copy of the selected item. Measurement selections are duplicated in their current order."
           :disabled="busy || (isMeasurement ? !selected.length : !one || one.rowtype === 'Category')"
           @click="emit('duplicate')"
         >
@@ -131,7 +131,7 @@ const hasScheduleSelection = computed(() => props.selected.some((row) => row.row
           v-if="view === 'resources'"
           class="ribbon-action ribbon-icon"
           aria-label="Cut"
-          title="Cut the selected resources. Paste after a resource or on a category moves them there, keeping their codes and analysis links. Works within this project only (Ctrl+X)."
+          data-tooltip="Cut the selected resources. Paste after a resource or on a category moves them there, keeping their codes and analysis links. Works within this project only (Ctrl+X)."
           :disabled="busy || !selected.some((row) => row.rowtype !== 'Category')"
           @click="emit('cut')"
         >
@@ -139,7 +139,7 @@ const hasScheduleSelection = computed(() => props.selected.some((row) => row.row
         ><button
           class="ribbon-action ribbon-icon"
           aria-label="Copy"
-          title="Copy selected items or categories, including off-page contents, to the system clipboard for use in this or another GEstimator window (Ctrl+C)."
+          data-tooltip="Copy selected items or categories, including off-page contents, to the system clipboard for use in this or another GEstimator window (Ctrl+C)."
           :disabled="busy || !selected.length"
           @click="emit('copy')"
         >
@@ -147,7 +147,7 @@ const hasScheduleSelection = computed(() => props.selected.some((row) => row.row
         ><button
           class="ribbon-action ribbon-icon"
           aria-label="Paste"
-          title="Paste items below the selection or first in a selected category. Paste copied categories as separate groups after the selected group, or at the start with no selection. Cut resources move (Ctrl+V)."
+          data-tooltip="Paste items below the selection or first in a selected category. Paste copied categories as separate groups after the selected group, or at the start with no selection. Cut resources move (Ctrl+V)."
           :disabled="busy"
           @click="emit('paste')"
         >
@@ -156,7 +156,7 @@ const hasScheduleSelection = computed(() => props.selected.some((row) => row.row
         <button
           class="ribbon-action ribbon-icon danger"
           aria-label="Delete"
-          title="Preview deletion of selected items and category contents before confirming. Project Undo restores the operation."
+          data-tooltip="Preview deletion of selected items and category contents before confirming. Project Undo restores the operation."
           :disabled="busy || !selected.length"
           @click="emit('deleteSelection')"
         >
@@ -166,7 +166,7 @@ const hasScheduleSelection = computed(() => props.selected.some((row) => row.row
           <button
             class="ribbon-action ribbon-icon"
             aria-label="Edit resource"
-            title="Edit all fields of the selected resource together. Only changed fields are saved, as one undoable operation (Ctrl+E). Enter edits the focused cell."
+            data-tooltip="Edit all fields of the selected resource together. Only changed fields are saved, as one undoable operation (Ctrl+E). Enter edits the focused cell."
             :disabled="busy || !one || one.rowtype === 'Category'"
             @click="emit('editResource')"
           >
@@ -175,7 +175,7 @@ const hasScheduleSelection = computed(() => props.selected.some((row) => row.row
           <button
             class="ribbon-action ribbon-icon"
             aria-label="Move resources…"
-            title="Move selected definitions to another category without making copies or breaking analysis links. Undo restores their previous categories."
+            data-tooltip="Move selected definitions to another category without making copies or breaking analysis links. Undo restores their previous categories."
             :disabled="busy || !selected.length || selected.some((row) => row.rowtype === 'Category')"
             @click="emit('moveResources')"
           >
@@ -191,7 +191,7 @@ const hasScheduleSelection = computed(() => props.selected.some((row) => row.row
           class="ribbon-action ribbon-icon"
           :disabled="busy || (isMeasurement ? !selected.length || one?.id === 'measurement:uncategorised' : !one)"
           aria-label="Move item up"
-          title="Move the selected item or category earlier among its siblings while preserving its contents and links."
+          data-tooltip="Move the selected item or category earlier among its siblings while preserving its contents and links."
           @click="emit('move', -1)"
         >
           <AppIcon name="up" /><span class="ribbon-label">Move up</span></button
@@ -199,7 +199,7 @@ const hasScheduleSelection = computed(() => props.selected.some((row) => row.row
           class="ribbon-action ribbon-icon"
           :disabled="busy || (isMeasurement ? !selected.length || one?.id === 'measurement:uncategorised' : !one)"
           aria-label="Move item down"
-          title="Move the selected item or category later among its siblings while preserving its contents and links."
+          data-tooltip="Move the selected item or category later among its siblings while preserving its contents and links."
           @click="emit('move', 1)"
         >
           <AppIcon name="down" /><span class="ribbon-label">Move down</span>
@@ -212,7 +212,7 @@ const hasScheduleSelection = computed(() => props.selected.some((row) => row.row
         <button
           class="ribbon-action"
           aria-label="Edit analysis"
-          :title="
+          :data-tooltip="
             selectedSchedule?.has_children
               ? 'Items with subitems are priced through their subitems; select a subitem to edit its analysis.'
               : 'Open the selected schedule item in the Analysis editor to inspect and edit its rate calculation.'
@@ -225,6 +225,7 @@ const hasScheduleSelection = computed(() => props.selected.some((row) => row.row
         <button
           class="ribbon-action"
           aria-label="Import multiple analyses"
+          data-tooltip="Choose a workbook and preview the analyses to add to the schedule."
           :disabled="busy"
           @click="emit('importAnalyses')"
         >
@@ -233,6 +234,7 @@ const hasScheduleSelection = computed(() => props.selected.some((row) => row.row
         <button
           class="ribbon-action"
           aria-label="Show rate discrepancies"
+          data-tooltip="Find schedule items whose stored rates differ from their calculated analysis rates."
           :disabled="busy"
           @click="emit('showDiscrepancies')"
         >
@@ -241,7 +243,7 @@ const hasScheduleSelection = computed(() => props.selected.some((row) => row.row
         <button
           class="ribbon-action"
           aria-label="Bulk edit analysis…"
-          title="Match and modify analysis rows across selected schedule items/categories or the whole schedule. Preview ordered rules and rate changes before applying as one project undo step."
+          data-tooltip="Match and modify analysis rows across selected schedule items/categories or the whole schedule. Preview ordered rules and rate changes before applying as one project undo step."
           :disabled="busy"
           @click="emit('editAnalysisRules')"
         >
@@ -250,7 +252,7 @@ const hasScheduleSelection = computed(() => props.selected.some((row) => row.row
         <button
           class="ribbon-action"
           aria-label="Renumber schedule…"
-          title="Choose numbering options for the schedule hierarchy. Item links are preserved and the operation can be undone."
+          data-tooltip="Choose numbering options for the schedule hierarchy. Item links are preserved and the operation can be undone."
           :disabled="busy || !hasRows"
           @click="emit('renumberSchedule')"
         >
@@ -259,7 +261,7 @@ const hasScheduleSelection = computed(() => props.selected.some((row) => row.row
         <button
           class="ribbon-action"
           aria-label="Row colour…"
-          title="Apply or clear a saved background colour for selected schedule items. Categories and unselected descendants are excluded."
+          data-tooltip="Apply or clear a saved background colour for selected schedule items. Categories and unselected descendants are excluded."
           :disabled="busy || !hasScheduleSelection"
           @click="emit('showScheduleColour')"
         >
@@ -268,7 +270,7 @@ const hasScheduleSelection = computed(() => props.selected.some((row) => row.row
         <button
           class="ribbon-action"
           aria-label="Refresh selected rates"
-          title="Recalculate the selected schedule analyses and dependent rates using the current project resources."
+          data-tooltip="Recalculate the selected schedule analyses and dependent rates using the current project resources."
           :disabled="busy || !hasScheduleSelection"
           @click="emit('refreshScheduleRates')"
         >
@@ -277,7 +279,7 @@ const hasScheduleSelection = computed(() => props.selected.some((row) => row.row
         <button
           class="ribbon-action"
           aria-label="Quantities from measurements…"
-          title="Choose a rounding rule and update only the selected schedule items from their linked measurement totals."
+          data-tooltip="Choose a rounding rule and update only the selected schedule items from their linked measurement totals."
           :disabled="busy || !hasScheduleSelection"
           @click="emit('updateSelectedQuantities')"
         >
@@ -286,7 +288,7 @@ const hasScheduleSelection = computed(() => props.selected.some((row) => row.row
         <button
           class="ribbon-action"
           aria-label="Resource usage"
-          title="View aggregate project resource quantities and amounts, search totals, and navigate to referencing analyses."
+          data-tooltip="View aggregate project resource quantities and amounts, search totals, and navigate to referencing analyses."
           :disabled="busy"
           @click="emit('showResourceUsage')"
         >
@@ -300,7 +302,7 @@ const hasScheduleSelection = computed(() => props.selected.some((row) => row.row
         <button
           class="ribbon-action"
           aria-label="Resource usage"
-          title="View aggregate project resource quantities and amounts, search totals, and navigate to referencing analyses."
+          data-tooltip="View aggregate project resource quantities and amounts, search totals, and navigate to referencing analyses."
           :disabled="busy"
           @click="emit('showResourceUsage')"
         >
@@ -309,7 +311,7 @@ const hasScheduleSelection = computed(() => props.selected.some((row) => row.row
         <button
           class="ribbon-action"
           aria-label="Find analyses"
-          title="Find schedule analyses that use the selected resource directly or through nested sub-analyses."
+          data-tooltip="Find schedule analyses that use the selected resource directly or through nested sub-analyses."
           :disabled="busy || !one || one.rowtype === 'Category'"
           @click="emit('findAnalyses')"
         >
@@ -318,16 +320,28 @@ const hasScheduleSelection = computed(() => props.selected.some((row) => row.row
         <button
           class="ribbon-action"
           aria-label="Update dependent rates"
-          title="Recalculate schedule rates affected by the current resource definitions in the project working copy."
+          data-tooltip="Recalculate schedule rates affected by the current resource definitions in the project working copy."
           :disabled="busy"
           @click="emit('refreshDependentRates')"
         >
           <AppIcon name="refresh" /><span class="ribbon-label">Refresh rates</span>
         </button>
-        <button class="ribbon-action" :disabled="busy" @click="emit('renumberResources')">
+        <button
+          class="ribbon-action"
+          aria-label="Renumber resources"
+          data-tooltip="Choose how to renumber project resources and which attached databases to include."
+          :disabled="busy"
+          @click="emit('renumberResources')"
+        >
           <AppIcon name="edit" /><span class="ribbon-label">Renumber resources</span>
         </button>
-        <button class="ribbon-action" :disabled="busy || !selected.length" @click="emit('syncScheduleRates')">
+        <button
+          class="ribbon-action"
+          aria-label="Rates from schedule"
+          data-tooltip="Update the selected resource rates from schedule items with matching codes."
+          :disabled="busy || !selected.length"
+          @click="emit('syncScheduleRates')"
+        >
           <AppIcon name="refresh" /><span class="ribbon-label">Rates from schedule</span>
         </button>
       </div>
@@ -339,6 +353,7 @@ const hasScheduleSelection = computed(() => props.selected.some((row) => row.row
           class="ribbon-action"
           data-ribbon-keep-label
           aria-label="Edit records"
+          data-tooltip="Open the selected measurement to edit its records."
           :disabled="busy || !one || one.rowtype === 'Category'"
           @click="emit('editRecords')"
         >
@@ -348,6 +363,7 @@ const hasScheduleSelection = computed(() => props.selected.some((row) => row.row
           class="ribbon-action"
           data-ribbon-keep-label
           aria-label="Properties…"
+          data-tooltip="Edit the selected measurement or category properties."
           :disabled="busy || !one || one.id === 'measurement:uncategorised'"
           @click="emit('showMeasurementProperties')"
         >
@@ -366,7 +382,7 @@ const hasScheduleSelection = computed(() => props.selected.some((row) => row.row
         <button
           class="ribbon-action"
           aria-label="Update schedule quantities"
-          title="Update schedule quantities from linked measurement totals using the selected rounding rule. Project Undo restores the previous quantities."
+          data-tooltip="Update schedule quantities from linked measurement totals using the selected rounding rule. Project Undo restores the previous quantities."
           :disabled="busy"
           @click="emit('updateQuantities')"
         >
@@ -381,7 +397,7 @@ const hasScheduleSelection = computed(() => props.selected.some((row) => row.row
           v-if="!isMeasurement"
           class="ribbon-action"
           aria-label="Import workbook"
-          title="Preview a schedule or resource worksheet, map columns and choose how duplicate codes are handled before importing."
+          data-tooltip="Preview a schedule or resource worksheet, map columns and choose how duplicate codes are handled before importing."
           :disabled="busy"
           @click="emit('importWorkbook')"
         >
@@ -390,7 +406,7 @@ const hasScheduleSelection = computed(() => props.selected.some((row) => row.row
         <button
           class="ribbon-action"
           aria-label="Export workbook"
-          title="Export the project to an Excel workbook containing Schedule, Resources, Measurements, Resource Usage and Analysis sheets."
+          data-tooltip="Export the project to an Excel workbook containing Schedule, Resources, Measurements, Resource Usage and Analysis sheets."
           :disabled="busy"
           @click="emit('exportWorkbook')"
         >

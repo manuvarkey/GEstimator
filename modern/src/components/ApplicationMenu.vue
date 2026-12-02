@@ -52,7 +52,7 @@ const items = computed<MenuItem[]>(() => [
     aria-haspopup="menu"
     :aria-expanded="visible"
     aria-controls="application-menu"
-    title="Application menu"
+    data-tooltip="Application menu"
     @click="menu?.toggle($event)"
   >
     <span class="brand-mark">G<span>∑</span></span

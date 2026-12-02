@@ -235,7 +235,7 @@ defineExpose({ showProperties, showLinkPicker });
         :key="item.code"
         class="library-item"
         :disabled="pickerBusy"
-        :title="item.description"
+        :data-tooltip="item.description"
         @click="chooseLink(item.code)"
       >
         <span

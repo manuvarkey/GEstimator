@@ -45,17 +45,30 @@ const memory = recallTabState<ReportMemory>("report");
 const preview = ref<Preview | undefined>(memory?.preview);
 const format = ref<ReportFormat>(memory?.format ?? "html");
 const settingsExpanded = ref(memory?.settingsExpanded ?? false);
+const settingsWidthLabel = computed(() => (settingsExpanded.value ? "Narrow settings" : "Expand settings"));
 const generating = ref(false);
 const previewError = ref("");
-const { specification, defaults, error, warning, replacing, loading, saving, pending, commit, discard } =
-  useReportSettings({
-    session,
-    revision: () => props.revision,
-    active: () => props.active,
-    externalBusy: () => props.externalBusy || generating.value,
-    setBusy: (value) => emit("busy", value),
-    refreshProject: () => props.refreshProject(),
-  });
+const {
+  specification,
+  defaults,
+  error,
+  warning,
+  replacing,
+  loading,
+  saving,
+  pending,
+  canReset,
+  commit,
+  discard,
+  reset,
+} = useReportSettings({
+  session,
+  revision: () => props.revision,
+  active: () => props.active,
+  externalBusy: () => props.externalBusy || generating.value,
+  setBusy: (value) => emit("busy", value),
+  refreshProject: () => props.refreshProject(),
+});
 const locked = computed(() => loading.value || saving.value || generating.value || props.externalBusy);
 const editingLocked = computed(
   () => loading.value || generating.value || props.externalBusy || (!!warning.value && !replacing.value),
@@ -192,11 +205,16 @@ defineExpose({ exportWorkbook: exportReport, canExport, commit, pending });
           <span>Report settings</span>
           <button
             type="button"
-            class="button secondary small"
-            :aria-pressed="settingsExpanded"
+            class="icon-button"
+            :aria-label="settingsWidthLabel"
+            :data-tooltip="
+              settingsExpanded
+                ? 'Make more room for the report preview.'
+                : 'Make more room for editing report settings.'
+            "
             @click="settingsExpanded = !settingsExpanded"
           >
-            {{ settingsExpanded ? "Narrow settings" : "Expand settings" }}
+            <AppIcon :name="settingsExpanded ? 'narrow' : 'widen'" />
           </button>
         </div>
         <div class="report-scroll" @click="expandForRichText">
@@ -256,6 +274,16 @@ defineExpose({ exportWorkbook: exportReport, canExport, commit, pending });
                 []
               "
             />
+            <button
+              type="button"
+              class="button secondary small report-reset-settings"
+              :disabled="locked || !canReset"
+              data-tooltip="Restore the program's report defaults. Project Undo restores your previous settings."
+              @click="reset"
+            >
+              <AppIcon name="refresh" :size="16" />
+              Reset report settings
+            </button>
           </fieldset>
           <div class="report-edit-status">
             <button
@@ -289,7 +317,12 @@ defineExpose({ exportWorkbook: exportReport, canExport, commit, pending });
           </div>
         </div>
         <div class="report-controls">
-          <button class="button secondary" :disabled="locked || !specification || reportExporting" @click="generate">
+          <button
+            class="button secondary"
+            data-tooltip="Render the current report settings and project data as a page preview."
+            :disabled="locked || !specification || reportExporting"
+            @click="generate"
+          >
             <AppIcon name="refresh" />Generate preview
           </button>
           <label
@@ -300,7 +333,12 @@ defineExpose({ exportWorkbook: exportReport, canExport, commit, pending });
               <option value="pdf">PDF</option>
             </select>
           </label>
-          <button class="button primary" :disabled="!canExport" @click="exportReport">
+          <button
+            class="button primary"
+            data-tooltip="Save the current report in the selected output format."
+            :disabled="!canExport"
+            @click="exportReport"
+          >
             <AppIcon name="file" />Export…
           </button>
           <div v-if="reportExporting" class="export-progress" role="status">
@@ -406,6 +444,10 @@ defineExpose({ exportWorkbook: exportReport, canExport, commit, pending });
   padding: 0 12px 12px;
   min-width: 0;
   border: 0;
+}
+.report-reset-settings {
+  inline-size: 100%;
+  justify-content: center;
 }
 .settings-group-body > label {
   display: grid;

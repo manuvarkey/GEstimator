@@ -59,6 +59,16 @@
   <project_group>Office</project_group>
   <content_rating type="oars-1.1" />
   <releases>
+    <release date="2026-12-02" version="3.2.0">
+      <description>
+        <p>Compose estimates in Reports and export them as PDF, HTML or Excel.</p>
+        <ul>
+          <li>Customize covers, notes, sections and signoff blocks</li>
+          <li>Apply ordered percentage additions, subtotals, multipliers and rounding to estimates</li>
+          <li>Use an icon-only ribbon and page through the Schedule from the estimate total bar</li>
+        </ul>
+      </description>
+    </release>
     <release date="2026-11-24" version="3.1.0">
       <description>
         <p>Estimation skill libraries, improved keyboard navigation and Flatpak file access.</p>

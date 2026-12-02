@@ -20,7 +20,7 @@ def _check(service, params):
         raise ValueError("Stale report settings; refresh the view")
 
 
-def _encode(specification):
+def _encode(specification, *, limit=MAX_BYTES):
     """Normalize a versioned definition without retaining mutable request values."""
     if specification.item_ids is not None or specification.category_ids is not None:
         # SQL keys can be reused after deletion. Persist selections only after
@@ -32,7 +32,7 @@ def _encode(specification):
             del section["show_item_descriptions"]
     value["schema_version"] = 1
     encoded = json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
-    if len(encoded.encode("utf-8")) > MAX_BYTES:
+    if limit is not None and len(encoded.encode("utf-8")) > limit:
         raise ValueError("Report settings exceed the 1 MB limit")
     return encoded
 
@@ -69,7 +69,11 @@ def read(service, params):
             warning = "Saved report settings cannot be read by this version. They remain unchanged until you choose to replace them."
     return dict(
         specification=specification,
-        defaults=default_specification(service.db, params.get("estimate_defaults")),
+        # Return defaults in the same canonical shape as saved settings so the
+        # editor can recognize a reset even after loading the saved definition.
+        defaults=json.loads(
+            _encode(ReportSpec.parse(default_specification(service.db, params.get("estimate_defaults"))), limit=None)
+        ),
         warning=warning,
         revision=service.revision,
     )

@@ -447,3 +447,18 @@ layout and complex template logic use the source editor. The report's autosave a
 boundaries continue to govern authored content. The editor is a separate Vite
 chunk loaded when the visual field mounts. Installed WebView behavior and the
 offline Flatpak build remain outside the Chromium checks.
+
+## 2026-12-02 shared Schedule and report controls
+
+The Schedule and Resources share their page controls and grid page-size
+constant. The Schedule footer composes that control with the existing
+adjustments dialog and money formatter. Its extraction reduces the UI owned
+directly by `ProjectViews.vue`.
+
+`RibbonToolbar` owns density and overflow presentation across views. The ribbon
+and report settings toggles use the central icon and button styles, and report
+reset uses the existing settings write and project history. The Schedule footer
+layout and report sidebar width remain specific to their own surfaces.
+
+Button help uses one overlay and the button's accessible name. Workspaces
+provide action details through `data-tooltip`.

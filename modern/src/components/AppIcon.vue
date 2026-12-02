@@ -24,6 +24,8 @@ const icons: Record<string, [string, string?]> = {
   chevron: ["m9 5.5 6.5 6.5L9 18.5"],
   collapse: ["m8 9 4-4 4 4 M8 15l4 4 4-4"],
   expand: ["m8 5 4 4 4-4 M8 19l4-4 4 4"],
+  widen: ["M4 12h16 M8 8l-4 4 4 4 M16 8l4 4-4 4"],
+  narrow: ["M3 12h6 M6 9l3 3-3 3 M21 12h-6 M18 9l-3 3 3 3"],
   close: ["m6 6 12 12 M6 18 18 6"],
   multiply: ["m7 7 10 10 M7 17 17 7"],
   check: ["m5 12.5 4.5 4.5L19 7"],

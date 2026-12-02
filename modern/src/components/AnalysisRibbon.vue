@@ -75,6 +75,7 @@ const rowKinds: {
       <button
         class="ribbon-action"
         aria-label="Add resources from database"
+        data-tooltip="Choose resources from an attached database and insert them in the selected analysis group."
         :disabled="!canEdit || !hasGroups"
         @click="emit('showResource', 'library')"
       >
@@ -83,6 +84,7 @@ const rowKinds: {
       <button
         class="ribbon-action"
         aria-label="Add custom resource"
+        data-tooltip="Enter a resource definition and insert it into the selected analysis group."
         :disabled="!canEdit || !hasGroups"
         @click="emit('showResource', 'custom')"
       >
@@ -91,6 +93,7 @@ const rowKinds: {
       <button
         class="ribbon-action"
         aria-label="Duplicate"
+        data-tooltip="Insert a copy of the selected rows into this analysis draft."
         :disabled="!canEdit || !selectionCount"
         @click="emit('command', 'duplicate')"
       >
@@ -106,7 +109,7 @@ const rowKinds: {
         :key="row.kind"
         class="ribbon-action"
         :aria-label="row.label"
-        :title="row.hint"
+        :data-tooltip="row.hint"
         :disabled="!canEdit"
         @click="emit('command', 'add', { kind: row.kind, value: row.value })"
       >
@@ -115,7 +118,7 @@ const rowKinds: {
       <button
         class="ribbon-action"
         aria-label="Default analysis rows"
-        title="Insert the default calculation rows configured in Program Settings into this draft. Undo restores the previous draft."
+        data-tooltip="Insert the default calculation rows configured in Program Settings into this draft. Undo restores the previous draft."
         :disabled="!canEdit"
         @click="emit('command', 'analysis.insert_template')"
       >
@@ -124,7 +127,7 @@ const rowKinds: {
       <button
         class="ribbon-action"
         aria-label="Custom analysis template…"
-        title="Configure, save and preview reusable calculation rows before inserting them as one undoable batch."
+        data-tooltip="Configure, save and preview reusable calculation rows before inserting them as one undoable batch."
         :disabled="!canEdit"
         @click="emit('showTemplate')"
       >
@@ -138,7 +141,7 @@ const rowKinds: {
       <button
         class="ribbon-action ribbon-icon"
         aria-label="Copy rows"
-        title="Copy selected analysis rows and resource definitions to the system clipboard for use in another GEstimator window (Ctrl+C)."
+        data-tooltip="Copy selected analysis rows and resource definitions to the system clipboard for use in another GEstimator window (Ctrl+C)."
         :disabled="!canEdit || !selectionCount"
         @click="emit('command', 'copy')"
       >
@@ -147,7 +150,7 @@ const rowKinds: {
       <button
         class="ribbon-action ribbon-icon"
         aria-label="Paste rows"
-        title="Insert analysis rows copied from this or another GEstimator window at the current selection. Existing project resource definitions are reused by code (Ctrl+V)."
+        data-tooltip="Insert analysis rows copied from this or another GEstimator window at the current selection. Existing project resource definitions are reused by code (Ctrl+V)."
         :disabled="!canEdit"
         @click="emit('command', 'paste')"
       >
@@ -157,7 +160,7 @@ const rowKinds: {
       <button
         class="ribbon-action ribbon-icon danger"
         aria-label="Delete"
-        title="Remove the selected rows from this analysis draft. Use Undo to restore them."
+        data-tooltip="Remove the selected rows from this analysis draft. Use Undo to restore them."
         :disabled="!canEdit || !selectionCount"
         @click="emit('command', 'delete')"
       >
@@ -171,7 +174,7 @@ const rowKinds: {
       <button
         class="ribbon-action ribbon-icon"
         aria-label="Move up"
-        title="Move the selected analysis row one position earlier in the calculation sequence."
+        data-tooltip="Move the selected analysis row one position earlier in the calculation sequence."
         :disabled="!canEdit || selectionCount !== 1"
         @click="emit('command', 'move', { delta: -1 })"
       >
@@ -179,7 +182,7 @@ const rowKinds: {
       ><button
         class="ribbon-action ribbon-icon"
         aria-label="Move down"
-        title="Move the selected analysis row one position later in the calculation sequence."
+        data-tooltip="Move the selected analysis row one position later in the calculation sequence."
         :disabled="!canEdit || selectionCount !== 1"
         @click="emit('command', 'move', { delta: 1 })"
       >
@@ -193,6 +196,7 @@ const rowKinds: {
       <button
         class="ribbon-action"
         :aria-label="sidebar ? 'Hide explorer' : 'Show explorer'"
+        data-tooltip="Toggle the Schedule and Resources lists beside the analysis."
         @click="emit('toggleSidebar')"
       >
         <AppIcon name="panel-left" /><span class="ribbon-label">{{ sidebar ? "Hide explorer" : "Show explorer" }}</span>
@@ -200,7 +204,7 @@ const rowKinds: {
       <button
         class="ribbon-action"
         :aria-label="inspector ? 'Hide analysis inspector' : 'Show analysis inspector'"
-        :title="
+        :data-tooltip="
           inspector
             ? 'Hide the selected-row inspector to give the analysis table more room.'
             : 'Show the inspector to edit the selected analysis row and resource definition.'
@@ -220,7 +224,7 @@ const rowKinds: {
       <button
         class="ribbon-action"
         aria-label="Export analysis"
-        title="Export this analysis, including unapplied draft edits, to an Excel workbook."
+        data-tooltip="Export this analysis, including unapplied draft edits, to an Excel workbook."
         :disabled="!canEdit || !hasProject"
         @click="emit('exportWorkbook')"
       >
@@ -229,7 +233,7 @@ const rowKinds: {
       <button
         class="ribbon-action"
         aria-label="Import analysis"
-        title="Preview an Excel worksheet range and insert its calculation rows into this draft. The import can be undone."
+        data-tooltip="Preview an Excel worksheet range and insert its calculation rows into this draft. The import can be undone."
         :disabled="!canEdit || !hasProject"
         @click="emit('showImport')"
       >

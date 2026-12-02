@@ -14,6 +14,9 @@ import type {
   View,
 } from "./projectViewTypes";
 
+/** Match the backend's default Schedule and Resources page size. */
+export const projectGridPageSize = 100;
+
 interface ProjectGridContext {
   props: Readonly<{ view: View; projectOpen: boolean; entryId?: string }>;
   state: Ref<GridState | undefined>;
@@ -78,7 +81,7 @@ export function useProjectGrid(context: ProjectGridContext) {
       query: query.value,
       categories: categoryFilters.value,
       source: source.value,
-      offset: page.value * 100,
+      offset: page.value * projectGridPageSize,
       id: props.entryId ? activeMeasurement.value : undefined,
       record_offset: recordPage.value * 100,
       reveal_id: revealId,
@@ -114,7 +117,7 @@ export function useProjectGrid(context: ProjectGridContext) {
       }
     }
     if (isMeasurement.value && state.value?.detail) recordPage.value = state.value.detail.offset / 100;
-    if (!isMeasurement.value) page.value = (state.value?.offset || 0) / 100;
+    if (!isMeasurement.value) page.value = (state.value?.offset || 0) / projectGridPageSize;
   }
 
   async function revealCode(code: string) {
@@ -137,14 +140,14 @@ export function useProjectGrid(context: ProjectGridContext) {
         query: searchedQuery,
         categories: categoryFilters.value,
         source: source.value,
-        offset: page.value * 100,
+        offset: page.value * projectGridPageSize,
         find: text,
         find_from: from,
         find_direction: direction,
       });
       if (!next.found_id) return false;
       state.value = next;
-      page.value = (next.offset || 0) / 100;
+      page.value = (next.offset || 0) / projectGridPageSize;
       selectionIds.value = [next.found_id];
       return true;
     } catch {
@@ -164,7 +167,7 @@ export function useProjectGrid(context: ProjectGridContext) {
         visible_ids: current.map((row) => row.id),
         query: query.value,
         categories: categoryFilters.value,
-        offset: page.value * 100,
+        offset: page.value * projectGridPageSize,
       });
       if (next.delta) {
         for (const update of next.updates) Object.assign(current.find((row) => row.id === update.id) || {}, update);

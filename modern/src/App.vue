@@ -20,6 +20,7 @@ import { savedLibraries } from "./libraryPreferences";
 import { programSettings, programSettingsWarning } from "./programSettings";
 import { activeTheme as theme, setPlatformFont, toggleTheme } from "./appearance";
 import RibbonToolbar from "./components/RibbonToolbar.vue";
+import RibbonModeButton from "./components/RibbonModeButton.vue";
 import AppIcon from "./components/AppIcon.vue";
 import ProjectLanding from "./components/ProjectLanding.vue";
 import KeyboardShortcutsDialog from "./components/KeyboardShortcutsDialog.vue";
@@ -165,6 +166,11 @@ const {
 });
 // Project views show the landing page (and no ribbon tools) until a project is open.
 const landingVisible = computed(() => connected.value && !state.value?.project_open && activeView.value !== "analysis");
+const showRibbon = computed(
+  () =>
+    activeTab.value !== "reports" &&
+    !(landingVisible.value && ["schedule", "resources", "measurement"].includes(activeTab.value)),
+);
 const recordsDirty = computed(() => !!state.value?.measurement_draft?.dirty);
 const focusAnalysis = useEditorFocus(
   () => activeView.value === "analysis",
@@ -621,7 +627,7 @@ onBeforeUnmount(() => {
         <button
           class="icon-button"
           aria-label="Go back"
-          title="Back (Alt+Left)"
+          data-tooltip="Return to the previous editor or view (Alt+Left)."
           :disabled="uiBusy || navigationIndex <= 0"
           @click="travelNavigation(-1)"
         >
@@ -630,7 +636,7 @@ onBeforeUnmount(() => {
         <button
           class="icon-button"
           aria-label="Go forward"
-          title="Forward (Alt+Right)"
+          data-tooltip="Go to the next editor or view in your navigation history (Alt+Right)."
           :disabled="uiBusy || navigationIndex + 1 >= navigation.length"
           @click="travelNavigation(1)"
         >
@@ -641,7 +647,7 @@ onBeforeUnmount(() => {
         <button
           class="icon-button"
           aria-label="New project"
-          title="Create a blank estimate. Unsaved changes prompt you to save or discard before switching projects."
+          data-tooltip="Create a blank estimate. Unsaved changes prompt you to save or discard before switching projects."
           :disabled="uiBusy"
           @click="newProject"
         >
@@ -650,7 +656,7 @@ onBeforeUnmount(() => {
         <button
           class="icon-button"
           aria-label="Open project"
-          title="Open an existing estimate or recover a checkpoint. The project is edited in an isolated working copy (Ctrl+O)."
+          data-tooltip="Open an existing estimate or recover a checkpoint. The project is edited in an isolated working copy (Ctrl+O)."
           :disabled="uiBusy"
           @click="showFile('open')"
         >
@@ -659,7 +665,7 @@ onBeforeUnmount(() => {
         <button
           class="icon-button"
           aria-label="Save project"
-          title="Save the working project (Ctrl+S)."
+          data-tooltip="Save the working project (Ctrl+S)."
           :disabled="uiBusy || !state?.project_open"
           @click="saveProject"
         >
@@ -669,7 +675,7 @@ onBeforeUnmount(() => {
         <button
           class="icon-button"
           aria-label="Undo"
-          title="Undo the last analysis or records draft edit, or the last project operation in other views (Ctrl+Z)."
+          data-tooltip="Undo the last analysis or records draft edit, or the last project operation in other views (Ctrl+Z)."
           :disabled="
             uiBusy ||
             !(activeView === 'analysis'
@@ -685,7 +691,7 @@ onBeforeUnmount(() => {
         <button
           class="icon-button"
           aria-label="Redo"
-          title="Restore the last undone change in the active editing context (Ctrl+Y)."
+          data-tooltip="Restore the last undone change in the active editing context (Ctrl+Y)."
           :disabled="
             uiBusy ||
             !(activeView === 'analysis'
@@ -712,14 +718,18 @@ onBeforeUnmount(() => {
         <span class="version-tag">DESKTOP PREVIEW</span
         ><button
           class="icon-button"
-          :title="theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'"
+          :data-tooltip="
+            theme === 'dark'
+              ? 'Use the light appearance for editors and dialogs.'
+              : 'Use the dark appearance for editors and dialogs.'
+          "
           :aria-label="theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'"
           @click="toggleTheme"
         >
           <AppIcon :name="theme === 'dark' ? 'sun' : 'moon'" /></button
         ><button
           class="icon-button"
-          title="Keyboard shortcuts"
+          data-tooltip="Show shortcuts for navigation, editing and project commands."
           aria-label="Keyboard shortcuts"
           @click="helpOpen = true"
         >
@@ -730,7 +740,7 @@ onBeforeUnmount(() => {
         <button
           class="icon-button"
           aria-label="Minimize window"
-          title="Minimize"
+          data-tooltip="Minimize"
           @click="getCurrentWindow().minimize()"
         >
           <AppIcon name="minimize" />
@@ -738,7 +748,7 @@ onBeforeUnmount(() => {
         <button
           class="icon-button"
           aria-label="Maximize or restore window"
-          title="Maximize or restore"
+          data-tooltip="Maximize or restore"
           @click="getCurrentWindow().toggleMaximize()"
         >
           <AppIcon name="maximize" :size="15" />
@@ -746,7 +756,7 @@ onBeforeUnmount(() => {
         <button
           class="icon-button window-close"
           aria-label="Close window"
-          title="Close"
+          data-tooltip="Close"
           :disabled="uiBusy"
           @click="getCurrentWindow().close()"
         >
@@ -754,33 +764,41 @@ onBeforeUnmount(() => {
         </button>
       </div>
     </header>
-    <div class="ribbon-tabs" role="tablist" aria-label="Workspace views">
-      <button
-        v-for="(view, index) in views"
-        :key="view.key"
-        role="tab"
-        :id="'view-' + view.key"
-        :aria-selected="activeTab === view.key"
-        :tabindex="activeTab === view.key ? 0 : -1"
-        :disabled="uiBusy"
-        :aria-controls="'tools-' + view.key"
-        :class="{ active: activeTab === view.key, 'record-context': view.key === 'measurement' && !!measurementEntry }"
-        :title="view.key === 'measurement' && measurementEntry ? 'Measurement records mode' : undefined"
-        :aria-description="view.key === 'measurement' && measurementEntry ? 'Measurement records mode' : undefined"
-        @click="switchView(view.key)"
-        @keydown="navigateTabs($event, index)"
+    <div class="ribbon-tabs">
+      <div class="ribbon-tablist" role="tablist" aria-label="Workspace views">
+        <button
+          v-for="(view, index) in views"
+          :key="view.key"
+          role="tab"
+          :id="'view-' + view.key"
+          :aria-selected="activeTab === view.key"
+          :tabindex="activeTab === view.key ? 0 : -1"
+          :disabled="uiBusy"
+          :aria-controls="'tools-' + view.key"
+          :class="{
+            active: activeTab === view.key,
+            'record-context': view.key === 'measurement' && !!measurementEntry,
+          }"
+          :data-tooltip="view.key === 'measurement' && measurementEntry ? 'Measurement records mode' : undefined"
+          :aria-description="view.key === 'measurement' && measurementEntry ? 'Measurement records mode' : undefined"
+          @click="switchView(view.key)"
+          @keydown="navigateTabs($event, index)"
+        >
+          {{ view.label }}
+        </button>
+      </div>
+      <span class="spacer" />
+      <span
+        class="engine-status"
+        :class="{ online: connected }"
+        :title="connected ? 'Calculation engine connected' : 'Engine disconnected'"
       >
-        {{ view.label }}
-      </button>
-      <span class="spacer" /><span class="engine-status" :class="{ online: connected }"
-        ><i />{{ connected ? "Calculation engine connected" : "Engine disconnected" }}</span
-      >
+        <i /><span>{{ connected ? "Calculation engine connected" : "Engine disconnected" }}</span>
+      </span>
+      <RibbonModeButton v-if="showRibbon" :controls="'tools-' + activeTab" />
     </div>
     <RibbonToolbar
-      v-show="
-        activeTab !== 'reports' &&
-        !(landingVisible && ['schedule', 'resources', 'measurement', 'reports'].includes(activeTab))
-      "
+      v-show="showRibbon"
       ref="ribbonToolbar"
       class="ribbon"
       :id="'tools-' + activeTab"
@@ -810,14 +828,14 @@ onBeforeUnmount(() => {
             <button
               class="ribbon-action"
               aria-label="Attach database…"
-              title="Bundled and folder databases attach automatically. Open the database manager to attach other databases, retry saved paths or forget entries. The editor stays in place."
+              data-tooltip="Bundled and folder databases attach automatically. Open the database manager to attach other databases, retry saved paths or forget entries. The editor stays in place."
               @click="libraryManagerOpen = true"
             >
               <AppIcon name="attach" /><span class="ribbon-label">Attach database…</span></button
             ><button
               class="ribbon-action"
               aria-label="Open database folder"
-              title="Open the custom database folder in your file manager. Open the database manager to rescan after adding files."
+              data-tooltip="Open the custom database folder in your file manager. Open the database manager to rescan after adding files."
               @click="libraryManager?.openDirectory()"
             >
               <AppIcon name="folder" /><span class="ribbon-label">Database folder</span>
@@ -941,7 +959,7 @@ onBeforeUnmount(() => {
             <button
               class="button small danger"
               aria-label="Discard analysis"
-              title="Discard this draft and return to Schedule."
+              data-tooltip="Discard this draft and return to Schedule."
               :disabled="uiBusy || !state?.project"
               @click="discardAnalysis"
             >
@@ -950,7 +968,7 @@ onBeforeUnmount(() => {
             <button
               class="button small primary"
               aria-label="Save analysis without leaving"
-              title="Save this analysis to the working project and update dependent rates without leaving the editor. Save the project to retain changes on disk."
+              data-tooltip="Save this analysis to the working project and update dependent rates without leaving the editor. Save the project to retain changes on disk."
               :disabled="uiBusy || !canEdit || !state?.project"
               @click="w.command('analysis.apply')"
             >
@@ -959,7 +977,7 @@ onBeforeUnmount(() => {
             <button
               class="button small apply"
               aria-label="Apply analysis"
-              title="Apply this draft to the project working copy and update dependent rates (Ctrl+Enter). Return to Schedule after applying. Save the project to retain changes on disk."
+              data-tooltip="Apply this draft to the project working copy and update dependent rates (Ctrl+Enter). Return to Schedule after applying. Save the project to retain changes on disk."
               :disabled="uiBusy || !canEdit || !state?.project"
               @click="applyAnalysis"
             >

@@ -107,6 +107,17 @@ class ReportSettings(unittest.TestCase):
                 self.call("report.settings.apply", specification=self.spec)
         self.assertEqual(before, self.snapshot())
 
+    def test_defaults_match_the_saved_shape_after_reset(self):
+        estimate_defaults = {"title": "Office report"}
+        self.call("report.settings.apply", specification=self.spec)
+        defaults = self.call("report.settings", estimate_defaults=estimate_defaults)["defaults"]
+        self.assertEqual(defaults["title"], "Office report")
+        result = self.call("report.settings.apply", specification=defaults)
+        # The editor compares JSON including object key order.
+        self.assertEqual(json.dumps(result["specification"]), json.dumps(defaults))
+        self.call("project.undo")
+        self.assertEqual(self.call("report.settings")["specification"]["title"], "Saved report")
+
     def test_invalid_or_future_definitions_survive_reads_unrelated_edits_and_saves(self):
         legacy = tuple(
             json.dumps({"sections": [{"id": "notes", "kind": "narrative", "body": "Saved notes", **marker}]})
