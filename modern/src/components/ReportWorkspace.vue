@@ -45,17 +45,30 @@ const memory = recallTabState<ReportMemory>("report");
 const preview = ref<Preview | undefined>(memory?.preview);
 const format = ref<ReportFormat>(memory?.format ?? "html");
 const settingsExpanded = ref(memory?.settingsExpanded ?? false);
+const settingsWidthLabel = computed(() => (settingsExpanded.value ? "Narrow settings" : "Expand settings"));
 const generating = ref(false);
 const previewError = ref("");
-const { specification, defaults, error, warning, replacing, loading, saving, pending, commit, discard } =
-  useReportSettings({
-    session,
-    revision: () => props.revision,
-    active: () => props.active,
-    externalBusy: () => props.externalBusy || generating.value,
-    setBusy: (value) => emit("busy", value),
-    refreshProject: () => props.refreshProject(),
-  });
+const {
+  specification,
+  defaults,
+  error,
+  warning,
+  replacing,
+  loading,
+  saving,
+  pending,
+  canReset,
+  commit,
+  discard,
+  reset,
+} = useReportSettings({
+  session,
+  revision: () => props.revision,
+  active: () => props.active,
+  externalBusy: () => props.externalBusy || generating.value,
+  setBusy: (value) => emit("busy", value),
+  refreshProject: () => props.refreshProject(),
+});
 const locked = computed(() => loading.value || saving.value || generating.value || props.externalBusy);
 const editingLocked = computed(
   () => loading.value || generating.value || props.externalBusy || (!!warning.value && !replacing.value),
@@ -192,11 +205,12 @@ defineExpose({ exportWorkbook: exportReport, canExport, commit, pending });
           <span>Report settings</span>
           <button
             type="button"
-            class="button secondary small"
-            :aria-pressed="settingsExpanded"
+            class="icon-button"
+            :aria-label="settingsWidthLabel"
+            :title="settingsWidthLabel"
             @click="settingsExpanded = !settingsExpanded"
           >
-            {{ settingsExpanded ? "Narrow settings" : "Expand settings" }}
+            <AppIcon :name="settingsExpanded ? 'narrow' : 'widen'" />
           </button>
         </div>
         <div class="report-scroll" @click="expandForRichText">
@@ -256,6 +270,16 @@ defineExpose({ exportWorkbook: exportReport, canExport, commit, pending });
                 []
               "
             />
+            <button
+              type="button"
+              class="button secondary small report-reset-settings"
+              :disabled="locked || !canReset"
+              title="Restore the program's report defaults. Project Undo restores your previous settings."
+              @click="reset"
+            >
+              <AppIcon name="refresh" :size="16" />
+              Reset report settings
+            </button>
           </fieldset>
           <div class="report-edit-status">
             <button
@@ -406,6 +430,10 @@ defineExpose({ exportWorkbook: exportReport, canExport, commit, pending });
   padding: 0 12px 12px;
   min-width: 0;
   border: 0;
+}
+.report-reset-settings {
+  inline-size: 100%;
+  justify-content: center;
 }
 .settings-group-body > label {
   display: grid;

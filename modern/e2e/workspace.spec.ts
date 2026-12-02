@@ -103,6 +103,35 @@ test("compact contrast, category filters, expanded trees and client window contr
   await page.screenshot({ path: "test-results/compact-light-categories.png", animations: "disabled" });
 });
 
+test("compact ribbon keeps actions accessible across tabs at narrow width", async ({ page }) => {
+  await page.setViewportSize({ width: 700, height: 820 });
+  await refinementFixture(page);
+  const ribbon = page.getByRole("tabpanel", { name: "Schedule", exact: true });
+  const compact = page.getByRole("button", { name: "Compact ribbon", exact: true });
+  await expect(compact).toHaveText("");
+  const expandedHeight = (await ribbon.boundingBox())!.height;
+  await compact.press("Space");
+  const expand = page.getByRole("button", { name: "Expand ribbon", exact: true });
+  await expect(expand).toBeFocused();
+  expect((await ribbon.boundingBox())!.height).toBeLessThan(expandedHeight);
+  const add = ribbon.getByRole("button", { name: "Add item", exact: true });
+  await expect(add.locator(".ribbon-label")).toBeHidden();
+  await add.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Add item", exact: true });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+  await page.locator("#view-resources").click();
+  await expect(expand).toBeVisible();
+  await page.getByRole("button", { name: "Switch to dark theme" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.screenshot({ path: "test-results/ribbon-compact-dark-narrow.png" });
+  await expand.click();
+  await expect(compact).toBeVisible();
+  expect((await page.getByRole("tabpanel", { name: "Resources", exact: true }).boundingBox())!.height).toBe(
+    expandedHeight,
+  );
+});
+
 test("resources cut and paste moves them like GTK", async ({ page }) => {
   await refinementFixture(page);
   await page.locator("#view-resources").click();
@@ -5192,7 +5221,21 @@ test("type-ahead continues on other pages of a paged table", async ({ page }) =>
   await page.locator("#view-schedule").click();
   const view = page.locator(".project-view:visible");
   const grid = view.locator(".project-main-grid");
-  await expect(view.getByText(/Page 1/)).toBeVisible();
+  const total = view.getByRole("status", { name: "Overall estimate total" });
+  const footer = view.locator(".schedule-estimate-total");
+  const pagination = footer.getByRole("navigation", { name: "Grid pages" });
+  const previous = pagination.getByRole("button", { name: "Previous", exact: true });
+  const next = pagination.getByRole("button", { name: "Next", exact: true });
+  await expect(total).toBeVisible();
+  const estimate = await total.innerText();
+  await expect(pagination).toContainText(/\d+ items · Page 1/);
+  await expect(previous).toBeDisabled();
+  await next.click();
+  await expect(pagination).toContainText("Page 2");
+  await expect(next).toBeDisabled();
+  await expect(total).toHaveText(estimate);
+  await previous.click();
+  await expect(pagination).toContainText("Page 1");
   await grid.locator(".tabulator-row").first().locator('[tabulator-field="code"]').click();
   await page.keyboard.type("gravel");
   await expect(grid.locator(".tabulator-row.tabulator-selected")).toContainText("Gravel bedding");

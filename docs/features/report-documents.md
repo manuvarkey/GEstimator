@@ -88,7 +88,8 @@ Subtotal before an 18% tax to apply the tax to 1,050. The adjusted estimate
 total is 1,239. A final percentage row contributes to the total even without
 a following Subtotal.
 
-The Schedule displays the adjusted total across the whole project. For a report
+The Schedule displays the adjusted total across the whole project in the same
+bar as the adjustment editor, item count and page navigation. For a report
 with an item or category selection, the same operations apply to the selected
 schedule subtotal. Abstract and Schedule report sections show the adjustment
 breakdown when rows exist. Report XLSX and the Schedule workbook export use
@@ -208,7 +209,7 @@ as other report fields.
 ## Report presentation
 
 The report sidebar uses the analysis explorer's panel colors and heading style.
-**Expand settings** widens the editor beside the preview. In narrow windows it
+The **Expand settings** icon widens the editor beside the preview. In narrow windows it
 gives the settings more height above the preview. Clicking inside a rich-text
 field also expands the settings. Use **Narrow settings** to restore the compact
 layout. The choice follows the open project tab.
@@ -216,7 +217,7 @@ Report details, typography and section settings share one accordion. Each sectio
 keeps its inclusion badge and drag handle in the heading. Included headings use
 the standard text color and an accent-filled number badge. Excluded headings use
 muted text and a neutral badge. The section-kind
-dropdown, Add section button and edit status follow the list in the scrollable
+dropdown, Add section button, full-width **Reset report settings** button and edit status follow the list in the scrollable
 area. Preview and export controls stay at the bottom of the sidebar.
 Notes and signoff editors share equal-width Add/Remove actions in every host;
 expandable default-heading groups have explicit spacing between fields.
@@ -451,7 +452,7 @@ existing 10 MB standalone HTML bound. Jinja2/MarkupSafe are now runtime dependen
 ## Saved report definitions
 
 `report.settings` requires an open project and the current integer `revision`.
-It returns `{specification, warning, revision}`. An absent definition returns null
+It returns `{specification, defaults, warning, revision}`. An absent definition returns null
 with no warning; invalid, oversized or unsupported optional data returns null
 with a warning. Reads do not activate drafts or change data/history. They may
 read the definition while a draft is open because no analysis/measurement data
@@ -476,6 +477,10 @@ until deletion/ID-reuse invalidation is implemented; transient report snapshots
 still support their existing filters. The stored definition contains source settings and embedded logo bytes. Project format version/tables are unchanged.
 
 Reports groups edits across a short idle interval into one project undo step.
+Reset applies the canonical defaults for the project through the same write
+path. The defaults come from the estimate defaults applicable to that project.
+Undo restores the previous accepted settings. Reset replaces any pending
+editor input with the defaults.
 Save, navigation and preview generation flush pending edits. Validation failures
 keep the input visible and the last accepted settings in the working project.
 Correct the input or use **Discard pending edits**. Project Undo/Redo reloads

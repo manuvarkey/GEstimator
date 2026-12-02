@@ -28,7 +28,7 @@ GEstimator prepares cost and quantity estimates of civil and electrical works wi
 - **Several projects in tabs**, undo/redo, light and dark themes, and recovery of unsaved work after a crash.
 - **AI assistants** (optional): a local [MCP](https://modelcontextprotocol.io) server lets Claude or any MCP client read and prepare estimates in the open project, using bundled estimation guides or your own office skill library.
 
-See [What's new in 3.1](docs/releases/3.1.0.md) for changes and upgrade instructions.
+See [What's new in 3.2](docs/releases/3.2.0.md) for changes and upgrade instructions.
 
 ## User manual
 

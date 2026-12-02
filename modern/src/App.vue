@@ -20,6 +20,7 @@ import { savedLibraries } from "./libraryPreferences";
 import { programSettings, programSettingsWarning } from "./programSettings";
 import { activeTheme as theme, setPlatformFont, toggleTheme } from "./appearance";
 import RibbonToolbar from "./components/RibbonToolbar.vue";
+import RibbonModeButton from "./components/RibbonModeButton.vue";
 import AppIcon from "./components/AppIcon.vue";
 import ProjectLanding from "./components/ProjectLanding.vue";
 import KeyboardShortcutsDialog from "./components/KeyboardShortcutsDialog.vue";
@@ -165,6 +166,11 @@ const {
 });
 // Project views show the landing page (and no ribbon tools) until a project is open.
 const landingVisible = computed(() => connected.value && !state.value?.project_open && activeView.value !== "analysis");
+const showRibbon = computed(
+  () =>
+    activeTab.value !== "reports" &&
+    !(landingVisible.value && ["schedule", "resources", "measurement"].includes(activeTab.value)),
+);
 const recordsDirty = computed(() => !!state.value?.measurement_draft?.dirty);
 const focusAnalysis = useEditorFocus(
   () => activeView.value === "analysis",
@@ -754,33 +760,36 @@ onBeforeUnmount(() => {
         </button>
       </div>
     </header>
-    <div class="ribbon-tabs" role="tablist" aria-label="Workspace views">
-      <button
-        v-for="(view, index) in views"
-        :key="view.key"
-        role="tab"
-        :id="'view-' + view.key"
-        :aria-selected="activeTab === view.key"
-        :tabindex="activeTab === view.key ? 0 : -1"
-        :disabled="uiBusy"
-        :aria-controls="'tools-' + view.key"
-        :class="{ active: activeTab === view.key, 'record-context': view.key === 'measurement' && !!measurementEntry }"
-        :title="view.key === 'measurement' && measurementEntry ? 'Measurement records mode' : undefined"
-        :aria-description="view.key === 'measurement' && measurementEntry ? 'Measurement records mode' : undefined"
-        @click="switchView(view.key)"
-        @keydown="navigateTabs($event, index)"
-      >
-        {{ view.label }}
-      </button>
+    <div class="ribbon-tabs">
+      <div class="ribbon-tablist" role="tablist" aria-label="Workspace views">
+        <button
+          v-for="(view, index) in views"
+          :key="view.key"
+          role="tab"
+          :id="'view-' + view.key"
+          :aria-selected="activeTab === view.key"
+          :tabindex="activeTab === view.key ? 0 : -1"
+          :disabled="uiBusy"
+          :aria-controls="'tools-' + view.key"
+          :class="{
+            active: activeTab === view.key,
+            'record-context': view.key === 'measurement' && !!measurementEntry,
+          }"
+          :title="view.key === 'measurement' && measurementEntry ? 'Measurement records mode' : undefined"
+          :aria-description="view.key === 'measurement' && measurementEntry ? 'Measurement records mode' : undefined"
+          @click="switchView(view.key)"
+          @keydown="navigateTabs($event, index)"
+        >
+          {{ view.label }}
+        </button>
+      </div>
       <span class="spacer" /><span class="engine-status" :class="{ online: connected }"
         ><i />{{ connected ? "Calculation engine connected" : "Engine disconnected" }}</span
       >
+      <RibbonModeButton v-if="showRibbon" :controls="'tools-' + activeTab" />
     </div>
     <RibbonToolbar
-      v-show="
-        activeTab !== 'reports' &&
-        !(landingVisible && ['schedule', 'resources', 'measurement', 'reports'].includes(activeTab))
-      "
+      v-show="showRibbon"
       ref="ribbonToolbar"
       class="ribbon"
       :id="'tools-' + activeTab"

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from "vue";
+import { onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { compactRibbon } from "../appearance";
 
 const host = ref<HTMLElement>();
 let resize: ResizeObserver;
@@ -38,13 +39,20 @@ function fitNow() {
   const element = host.value;
   if (!element) return;
   element.querySelectorAll("[data-ribbon-mini]").forEach((button) => button.removeAttribute("data-ribbon-mini"));
+  const buttons = Array.from(element.querySelectorAll<HTMLButtonElement>(".ribbon-action"));
+  // Keep the action discoverable when its caption is visually hidden.
+  for (const button of buttons) {
+    if (!button.title)
+      button.title =
+        button.getAttribute("aria-label") || button.querySelector(".ribbon-label")?.textContent?.trim() || "";
+  }
+  if (compactRibbon.value) return;
   sizeCaptions(element);
   const groups = Array.from(element.querySelectorAll<HTMLElement>(".ribbon-group"));
   const width = () => groups.reduce((total, group) => total + group.getBoundingClientRect().width, 0);
   const style = getComputedStyle(element);
   const available = element.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
   // Degrade only as many actions as needed, keeping a constant ribbon depth.
-  const buttons = Array.from(element.querySelectorAll<HTMLElement>(".ribbon-action"));
   for (const button of buttons.reverse()) {
     if (width() <= available) break;
     if (button.hasAttribute("data-ribbon-keep-label")) continue;
@@ -55,6 +63,7 @@ function fit() {
   cancelAnimationFrame(frame);
   frame = requestAnimationFrame(fitNow);
 }
+watch(compactRibbon, fit);
 defineExpose({
   prepare: () => {
     cancelAnimationFrame(frame);
@@ -96,5 +105,5 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section ref="host" class="ribbon"><slot /></section>
+  <section ref="host" class="ribbon" :class="{ 'ribbon-compact': compactRibbon }"><slot /></section>
 </template>

@@ -160,13 +160,16 @@ test("report preview scrolls through bordered PDF pages and jumps to Schedule", 
   expect(width).toBeLessThan(height);
   const zoom = report.getByLabel("Zoom");
   await expect(zoom).toHaveValue("page");
-  const fittedWidth = (await schedule.boundingBox())!.width;
+  // Zoom resizes the sheet before the virtualized canvas finishes repainting.
+  const scheduleSheet = papers.last();
+  const fittedWidth = (await scheduleSheet.boundingBox())!.width;
   await zoom.selectOption("2");
-  await expect.poll(async () => (await schedule.boundingBox())!.width).toBeGreaterThan(fittedWidth);
+  await expect.poll(async () => (await scheduleSheet.boundingBox())?.width).toBeGreaterThan(fittedWidth);
   await zoom.selectOption("page");
   await expect
-    .poll(async () => (await schedule.boundingBox())!.height)
+    .poll(async () => (await scheduleSheet.boundingBox())?.height)
     .toBeLessThanOrEqual((await pages.boundingBox())!.height);
+  await expect(schedule).toBeVisible();
 
   await report.getByLabel("Output format").selectOption("pdf");
   const output = resolve(directory, "report-pages.pdf");
@@ -176,6 +179,31 @@ test("report preview scrolls through bordered PDF pages and jumps to Schedule", 
     // Native rendering uses the same completion window as the PDF export scenario.
     .poll(async () => (await readFile(output).catch(() => undefined))?.subarray(0, 5).toString(), { timeout: 60000 })
     .toBe("%PDF-");
+});
+
+test("reset report settings restores the defaults and can be undone", async ({ page }) => {
+  const report = await openReport(page);
+  const title = report.getByLabel("Report title", { exact: true });
+  const reset = report.getByRole("button", { name: "Reset report settings", exact: true });
+  await expect(reset).toBeDisabled();
+  const originalTitle = await title.inputValue();
+  const schedule = report.getByRole("button", { name: "Include schedule", exact: true });
+  await title.fill("Custom report");
+  await schedule.click();
+  await expect(schedule).toHaveAttribute("aria-pressed", "false");
+  await expect.poll(() => frontendCalls.filter((entry) => entry.method === "report.settings.apply").length).toBe(1);
+  await expect(report).toHaveAttribute("aria-busy", "false");
+  await expect(reset).toBeEnabled();
+  await reset.click();
+  await expect(title).toHaveValue(originalTitle);
+  await expect(schedule).toHaveAttribute("aria-pressed", "true");
+  await expect(reset).toBeDisabled();
+  await expect(report).toHaveAttribute("aria-busy", "false");
+
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(title).toHaveValue("Custom report");
+  await expect(schedule).toHaveAttribute("aria-pressed", "false");
+  await expect(reset).toBeEnabled();
 });
 
 test("reports preserve settings across views, reject stale previews and replace confirmed exports", async ({
@@ -953,8 +981,11 @@ test("editable history notes and custom facing templates preview, persist and re
   await expect(preview.locator(".custom-facing h1")).toHaveText("History estimate");
   await expect(preview.locator(".custom-facing h1")).toHaveCSS("text-align", "center");
   await expect(preview.locator("#narrative ol ol li")).toHaveText("Provision");
-  await expect(preview.locator("#narrative table")).toHaveCount(1);
-  await expect(preview.locator("#narrative table").last().locator("th")).toHaveCount(0);
+  const historyTables = preview.locator("#narrative table");
+  await expect(historyTables).toHaveCount(2);
+  await expect(historyTables.first()).toContainText("Name of Work");
+  await expect(historyTables.last()).toContainText("By call of tenders");
+  await expect(historyTables.locator("th")).toHaveCount(0);
   await expect(preview.locator("#schedule > h1")).not.toHaveCSS("color", "rgb(0, 0, 128)");
   await report.locator("summary").filter({ hasText: "Report details" }).click();
   const custom = await facing.inputValue();
@@ -1000,7 +1031,9 @@ test("rich report editing retains source and provides a wider working area", asy
   await expect(facing.locator("h1")).toHaveText("{{ title }}");
   await expect(expand).toBeVisible();
   await facing.click();
-  await expect(collapse).toHaveAttribute("aria-pressed", "true");
+  await expect(collapse).toBeVisible();
+  await expect(collapse).toHaveText("");
+  await expect(collapse).toHaveAttribute("title", "Narrow settings");
   expect((await settings.boundingBox())!.width).toBeGreaterThan(narrow!.width + 200);
   await expect.poll(overflow).toBeLessThanOrEqual(1);
   await facing.fill("Office cover");
@@ -1048,7 +1081,7 @@ test("rich report editing retains source and provides a wider working area", asy
   await expect.poll(overflow).toBeLessThanOrEqual(1);
   await page.screenshot({ path: "test-results/report-rich-dark-narrow.png" });
   await collapse.click();
-  await expect(expand).toHaveAttribute("aria-pressed", "false");
+  await expect(expand).toHaveAttribute("title", "Expand settings");
 });
 
 test("SunEditor typography, tables, and rules survive report preview and reopening", async ({ page }) => {

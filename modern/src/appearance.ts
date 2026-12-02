@@ -44,6 +44,8 @@ function storedAppearance() {
 }
 
 export const appearance = ref(storedAppearance());
+/** Keep the ribbon density across document switches in the current window. */
+export const compactRibbon = ref(false);
 const platformFont = ref<{ family?: string; size?: string }>({});
 export function setPlatformFont(font: typeof platformFont.value) {
   // Native GTK/Windows metrics take precedence. CSS menu exposes the platform

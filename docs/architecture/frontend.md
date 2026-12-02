@@ -16,6 +16,7 @@ formatting is presentation; the currency option does not convert prices.
 | Active document workspace lifetime | [`Root.vue`](../../modern/src/Root.vue) |
 | Document/session store and actions | [`documents.ts`](../../modern/src/documents.ts), [`useDocumentTabs.ts`](../../modern/src/useDocumentTabs.ts) |
 | Shell, ribbon/context, guarded navigation and coordination | [`App.vue`](../../modern/src/App.vue) |
+| Ribbon density, caption fitting and overflow | [`RibbonModeButton.vue`](../../modern/src/components/RibbonModeButton.vue), [`RibbonToolbar.vue`](../../modern/src/components/RibbonToolbar.vue) |
 | Keyboard shortcut reference and its layout | [`KeyboardShortcutsDialog.vue`](../../modern/src/components/KeyboardShortcutsDialog.vue) |
 | Guarded file workflows, recent paths and recovery state | [`useProjectFiles.ts`](../../modern/src/useProjectFiles.ts) |
 | File chooser form, recent paths and recovery actions | [`ProjectFileDialog.vue`](../../modern/src/components/ProjectFileDialog.vue) |
@@ -34,6 +35,7 @@ formatting is presentation; the currency option does not convert prices.
 | Schedule, Resources and Measurements list ribbon groups | [`ProjectListRibbon.vue`](../../modern/src/components/ProjectListRibbon.vue) |
 | Project editor shortcut recognition and precedence | [`projectViewShortcuts.ts`](../../modern/src/projectViewShortcuts.ts) |
 | Project grid loading, search, paging, delta refresh and table restoration | [`useProjectGrid.ts`](../../modern/src/useProjectGrid.ts) |
+| Schedule total and adjustments, Schedule and Resources page controls | [`ScheduleEstimateBar.vue`](../../modern/src/components/ScheduleEstimateBar.vue), [`GridPagination.vue`](../../modern/src/components/GridPagination.vue) |
 | Post-insertion grid focus across editors and dialogs | [`useEditorFocus.ts`](../../modern/src/useEditorFocus.ts) |
 | Resource category move and renumbering dialogs | [`ResourceEditingDialogs.vue`](../../modern/src/components/ResourceEditingDialogs.vue) |
 | Schedule row colour, quantity update and renumbering dialogs | [`ScheduleEditingDialogs.vue`](../../modern/src/components/ScheduleEditingDialogs.vue) |

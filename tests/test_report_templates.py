@@ -234,9 +234,9 @@ class ReportTemplates(unittest.TestCase):
             facing_template=facing, sections=[dict(id="notes", kind="narrative", body=history, body_format="html")]
         )
         html = render_html(document)
-        self.assertIn("History</h3>", html)
+        self.assertIn("<td>Name of Work:</td>", html)
         self.assertIn("Design &amp; Scope</h3>", html)
-        self.assertIn("<strong>6.00</strong>", html)
+        self.assertIn("<td>6.00 <em>(incl. contingencies)</em></td>", html)
         self.assertNotIn("{{", html)
         self.assertNotIn('<b>Work & "quote"</b>', html)
         self.assertEqual(validate({})["notes"], "")

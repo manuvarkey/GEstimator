@@ -257,20 +257,28 @@ textarea::placeholder {
   overflow: hidden;
   height: max(30px, calc(1lh + 8px));
 }
-.ribbon-tabs > button {
+.ribbon-tablist {
+  display: flex;
+  align-self: stretch;
+  gap: inherit;
+  min-inline-size: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.ribbon-tablist > button {
   height: 100%;
-  padding: 0 19px;
+  padding-inline: 11px;
   border: 0;
   border-bottom: 2px solid transparent;
   background: none;
   font-size: var(--text-size-ui);
   color: var(--muted);
 }
-.ribbon-tabs > button.active {
+.ribbon-tablist > button.active {
   color: var(--accent);
   border-bottom-color: var(--accent);
 }
-.ribbon-tabs > button:hover {
+.ribbon-tablist > button:hover {
   background: var(--raised);
 }
 .engine-status {
@@ -280,6 +288,7 @@ textarea::placeholder {
   color: var(--hint);
   font-size: var(--text-size-ui);
   padding-right: 3px;
+  white-space: nowrap;
 }
 .engine-status i,
 .draft-badge i {
@@ -302,6 +311,23 @@ textarea::placeholder {
   height: calc(56px + 2.1rem);
   min-height: calc(56px + 2.1rem);
   padding: 4px 6px;
+}
+.ribbon-compact {
+  height: auto;
+  min-height: 0;
+  overflow-x: auto;
+  padding-block: 2px;
+}
+.ribbon-compact .ribbon-actions {
+  grid-template-rows: minmax(30px, auto);
+  align-content: center;
+}
+.ribbon-compact .ribbon-group > small {
+  display: none;
+}
+.ribbon-compact .ribbon-note {
+  align-self: center;
+  white-space: nowrap;
 }
 .ribbon-group {
   display: flex;
@@ -2266,7 +2292,7 @@ textarea {
   white-space: nowrap;
   font-size: var(--text-size-toolbar);
 }
-.ribbon-action[data-ribbon-mini] {
+:is(.ribbon-compact .ribbon-action, .ribbon-action[data-ribbon-mini]) {
   grid-row: auto;
   flex-direction: row;
   justify-content: center;
@@ -2276,15 +2302,12 @@ textarea {
   min-height: 0;
   padding: 0 4px;
 }
-.ribbon-action[data-ribbon-mini] svg {
+:is(.ribbon-compact .ribbon-action, .ribbon-action[data-ribbon-mini]) svg {
   width: 20px;
   height: 20px;
 }
-.ribbon-action[data-ribbon-mini] .ribbon-label {
+:is(.ribbon-compact .ribbon-action, .ribbon-action[data-ribbon-mini]) .ribbon-label {
   display: none;
-}
-.ribbon-tabs button[role="tab"] {
-  padding-inline: 11px;
 }
 .project-view,
 .editor-pane > .project-view {
@@ -2546,7 +2569,7 @@ textarea {
 .search-field input:focus-visible {
   outline: none;
 }
-.ribbon .ribbon-action:not(.ribbon-icon):not([data-ribbon-mini]) {
+.ribbon:not(.ribbon-compact) .ribbon-action:not(.ribbon-icon):not([data-ribbon-mini]) {
   justify-content: flex-start;
   padding-top: 5px;
 }
@@ -2651,20 +2674,31 @@ textarea.measurement-entry-title {
 }
 
 .schedule-estimate-total {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
   align-items: center;
   flex: none;
-  gap: 16px;
-  padding: 10px 12px;
+  gap: 8px;
+  padding: 2px 8px;
   border: 1px solid var(--accent);
   border-radius: var(--control-radius);
   background: var(--accent-soft);
   color: var(--text);
-  font-weight: 700;
+  font-size: var(--text-size-ui);
+}
+.schedule-estimate-total > button {
+  justify-self: start;
+}
+.schedule-estimate-total .pagination {
+  grid-column: 2;
+  gap: 8px;
+  padding: 0;
+  border: 0;
 }
 .schedule-total-value {
-  margin-inline-start: auto;
+  grid-column: 3;
   text-align: end;
+  font-weight: 700;
 }
 .schedule-estimate-total strong {
   color: var(--accent);

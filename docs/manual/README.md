@@ -4,7 +4,7 @@ For application development, start with the [developer documentation index](../R
 
 GEstimator prepares cost and quantity estimates of civil and electrical works with detailed rate analysis. This manual walks through the workflow with a sample estimate: a small staff quarters building priced from the bundled DSR 2023 (Civil) database.
 
-This manual covers GEstimator 3.1. See [What's new in 3.1](../releases/3.1.0.md) for changes and upgrade instructions.
+This manual covers GEstimator 3.2. See [What's new in 3.2](../releases/3.2.0.md) for changes and upgrade instructions.
 
 - [1. The workspace](#1-the-workspace)
 - [2. Start or open a project](#2-start-or-open-a-project)
@@ -24,7 +24,7 @@ This manual covers GEstimator 3.1. See [What's new in 3.1](../releases/3.1.0.md)
 ![Schedule of a sample estimate](images/schedule.png)
 
 - **Title bar:** application menu, back and forward, new, open and save, undo and redo, the project name, theme and keyboard shortcuts.
-- **View tabs:** Schedule, Analysis, Resources, Measurements, Databases and MCP. The ribbon below the tabs shows the tools of the current view.
+- **View tabs:** Schedule, Analysis, Resources, Measurements, Reports, Databases and MCP. The ribbon below the tabs shows the tools of the current view. Use the chevron at the right of the tabs to switch between captioned and icon-only tools. Hover over an icon for the action's tooltip.
 - **Project rail** (left edge): one tile for each open project. Click a tile to switch projects; `+` opens a new tab.
 - **Type-ahead:** type while a table has focus (Schedule, Resources, database picker) to jump to the first row containing every word you type. Rows are not filtered; **Up**/**Down** move between matches and **Esc** closes the find box. From the search field, **Up**/**Down** move through the listed rows.
 - **Table:** the rows of the current view. A search field and category filter sit above it; the estimate total and page controls sit below it.
@@ -78,6 +78,11 @@ standalone SQLite backup for single-file attachment.
 ## 4. Build the schedule
 
 The Schedule holds the items of the estimate: code, description, unit, rate, quantity, amount and remarks. Items are grouped in categories; an item can have subitems, and a heading row carries the common description of its subitems.
+
+Use **Previous** and **Next** in the middle of the bar beneath the Schedule to
+change pages. The bar shows the item count, current page and whole-project total.
+
+![Schedule with the ribbon in icon-only mode](images/schedule-compact.png)
 
 ### Add items from a database
 
@@ -222,11 +227,11 @@ GEstimator embeds the image so it stays available
 when the project moves. The sidebar opens one group at a time. Number badges
 toggle inclusion. Drag section and column handles to reorder them, or focus a
 handle and press Alt+Up/Down. An insertion line shows the drop position.
-Choose **Expand settings** for more editing room, then **Narrow settings** to
-return to the compact sidebar. Clicking inside a report rich-text field also
-expands settings.
-Use **Add page or section** below the list to add
-another section.
+Use the horizontal arrows in the Report settings header to widen or narrow
+the sidebar. Clicking inside a report rich-text field also widens it.
+Use **Add page or section** below the list to add another section.
+
+![Report settings alongside a printed-page preview](images/reports.png)
 
 Open **Application menu → Program settings → Estimate defaults** to set the
 report title, organization, office, reference, logo, default block headings,
@@ -241,6 +246,10 @@ orientation or columns where available. Save the project to keep those
 choices. The starting inclusion is Abstract, Schedule and Signoff, plus Notes
 when default notes contain content. Program settings has no global section
 or layout checkbox overrides.
+
+Click **Reset report settings** below **Add page or section** to restore the
+applicable defaults for the entire report. **Undo** restores the previous
+accepted report settings.
 
 For other application defaults, use the **General**, **Appearance**,
 **Default analysis template**, and **Library Modify & Add** tabs. **Restore

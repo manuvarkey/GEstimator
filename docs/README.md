@@ -34,7 +34,7 @@ behavior, future work and historical evidence.
 | Compose, preview and export estimate reports | [Read-only report documents](features/report-documents.md) |
 | Edit report layouts, cover/history starters or find UI adjustment points | [Report template developer guide](features/report-templates.md) |
 | Plan formatted estimate reports or run the rendering experiment | [Report module proposal](report-module-plan.md) |
-| Prepare a release or update the website and distribution packages | [Release guide](releasing.md), [3.1 release notes](releases/3.1.0.md) |
+| Prepare a release or update the website and distribution packages | [Release guide](releasing.md), [3.2 release notes](releases/3.2.0.md) |
 | Assess a large module or plan a refactor | [Development guidelines](development-guidelines.md), [quality audit](code-quality-audit.md) |
 | Explain how a user completes a workflow | [User manual](manual/README.md) |
 | Understand a past decision or compatibility difference | [Migration archive index](migration/README.md) |

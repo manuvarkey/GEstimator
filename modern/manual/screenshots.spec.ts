@@ -18,26 +18,41 @@ let dialogResults: (string | null)[] = [];
 function startBackend() {
   const pending = new Map<string, (value: any) => void>();
   let sequence = 0;
-  child = spawn(python, ["-m", "modern.backend"], { cwd: resolve(".."), env: { ...process.env, GESTIMATOR_RECOVERY_DIR: resolve(directory, "recovery"), XDG_DATA_HOME: resolve(directory, "data"), XDG_CONFIG_HOME: resolve(directory, "config"), XDG_CACHE_HOME: resolve(directory, "cache") } });
-  createInterface({ input: child.stdout }).on("line", line => {
+  child = spawn(python, ["-m", "modern.backend"], {
+    cwd: resolve(".."),
+    env: {
+      ...process.env,
+      GESTIMATOR_RECOVERY_DIR: resolve(directory, "recovery"),
+      XDG_DATA_HOME: resolve(directory, "data"),
+      XDG_CONFIG_HOME: resolve(directory, "config"),
+      XDG_CACHE_HOME: resolve(directory, "cache"),
+    },
+  });
+  createInterface({ input: child.stdout }).on("line", (line) => {
     const message = JSON.parse(line);
     if (message.event) return;
     pending.get(message.id)?.(message);
     pending.delete(message.id);
   });
-  return (method: string, params: unknown, session?: string) => new Promise<any>(resolveCall => {
-    const id = String(++sequence);
-    pending.set(id, resolveCall);
-    child.stdin.write(JSON.stringify({ id, method, params, session }) + "\n");
-  });
+  return (method: string, params: unknown, session?: string) =>
+    new Promise<any>((resolveCall) => {
+      const id = String(++sequence);
+      pending.set(id, resolveCall);
+      child.stdin.write(JSON.stringify({ id, method, params, session }) + "\n");
+    });
 }
 
 async function connect(page: Page, theme: "light" | "dark" = "light") {
   const call = startBackend();
-  await page.exposeBinding("backendTransport", (_source, request) => call(request.method, request.params, request.session));
+  await page.exposeBinding("backendTransport", (_source, request) =>
+    call(request.method, request.params, request.session),
+  );
   await page.exposeBinding("nativeDialogTransport", () => dialogResults.shift() ?? null);
-  await page.addInitScript(theme => {
-    localStorage.setItem("gestimator.program-settings.v1", JSON.stringify({ version: 1, settings: { mcp_enabled: true }, appearance: { theme } }));
+  await page.addInitScript((theme) => {
+    localStorage.setItem(
+      "gestimator.program-settings.v1",
+      JSON.stringify({ version: 1, settings: { mcp_enabled: true }, appearance: { theme } }),
+    );
     (window as any).isTauri = true;
     let callbackId = 0;
     (window as any).__TAURI_EVENT_PLUGIN_INTERNALS__ = { unregisterListener: () => {} };
@@ -69,7 +84,9 @@ async function shot(page: Page, name: string) {
   const size = page.viewportSize()!;
   const margin = 48;
   await frame.setViewportSize({ width: size.width + margin * 2, height: size.height + margin * 2 });
-  await frame.setContent(`<body style="margin:0;background:transparent"><img src="data:image/png;base64,${window.toString("base64")}" style="position:absolute;left:${margin}px;top:${margin}px;width:${size.width}px;height:${size.height}px;border-radius:12px;box-shadow:0 2px 6px rgba(0,0,0,.25),0 12px 40px rgba(0,0,0,.35)"></body>`);
+  await frame.setContent(
+    `<body style="margin:0;background:transparent"><img src="data:image/png;base64,${window.toString("base64")}" style="position:absolute;left:${margin}px;top:${margin}px;width:${size.width}px;height:${size.height}px;border-radius:12px;box-shadow:0 2px 6px rgba(0,0,0,.25),0 12px 40px rgba(0,0,0,.35)"></body>`,
+  );
   await frame.waitForFunction(() => (document.images[0] as HTMLImageElement).complete);
   await frame.screenshot({ path: resolve(images, name + ".png"), omitBackground: true });
   await frame.close();
@@ -79,7 +96,10 @@ async function openSample(page: Page) {
   const project = resolve(directory, "Staff Quarters.eproj");
   execFileSync(python, ["-m", "modern.e2e.create_sample_project", project], { cwd: resolve("..") });
   dialogResults.push(project);
-  await page.getByRole("region", { name: "Start an estimate" }).getByRole("button", { name: /Open project/ }).click();
+  await page
+    .getByRole("region", { name: "Start an estimate" })
+    .getByRole("button", { name: /Open project/ })
+    .click();
   await expect(page.locator(".project-view:visible .project-main-grid")).toContainText("EARTH WORK");
 }
 
@@ -89,7 +109,7 @@ test.beforeEach(async () => {
 });
 test.afterEach(async () => {
   child.stdin.end();
-  await new Promise(done => child.once("close", done));
+  await new Promise((done) => child.once("close", done));
   await rm(directory, { recursive: true, force: true });
 });
 
@@ -116,7 +136,12 @@ test("manual screenshots", async ({ page }) => {
   // Add from database.
   await page.locator(".ribbon").getByRole("button", { name: "Add item from database", exact: true }).click();
   const picker = page.getByRole("dialog", { name: "Add item from database", exact: true });
-  await picker.getByLabel("Database", { exact: true }).selectOption({ label: await picker.locator("option", { hasText: /DSR.*2023/ }).first().innerText() });
+  await picker.getByLabel("Database", { exact: true }).selectOption({
+    label: await picker
+      .locator("option", { hasText: /DSR.*2023/ })
+      .first()
+      .innerText(),
+  });
   await expect(picker.locator(".tabulator-row", { hasText: "1.1.1" }).first()).toBeVisible();
   await picker.getByLabel("Find database items").fill("cement plaster");
   await picker.getByRole("button", { name: "Search", exact: true }).click();
@@ -128,8 +153,16 @@ test("manual screenshots", async ({ page }) => {
   await expect(picker).not.toBeVisible();
 
   // Rate analysis of 5.3.
-  await grid.locator(".tabulator-row", { hasText: "Reinforced cement concrete work in beams" }).first().locator('[tabulator-field="code"]').click();
-  await page.locator(".ribbon").getByRole("button", { name: /^Edit analysis/ }).first().click();
+  await grid
+    .locator(".tabulator-row", { hasText: "Reinforced cement concrete work in beams" })
+    .first()
+    .locator('[tabulator-field="code"]')
+    .click();
+  await page
+    .locator(".ribbon")
+    .getByRole("button", { name: /^Edit analysis/ })
+    .first()
+    .click();
   await expect(page.locator("#view-analysis")).toHaveAttribute("aria-selected", "true");
   await shot(page, "analysis");
 
@@ -143,7 +176,11 @@ test("manual screenshots", async ({ page }) => {
   const list = page.getByRole("grid", { name: "Measurements", exact: true });
   await expect(list.locator(".tabulator-row").first()).toBeVisible();
   await shot(page, "measurements");
-  await list.locator('.tabulator-row[data-kind="Resource"]', { hasText: "Plaster on external walls" }).first().locator('[tabulator-field="description"]').dblclick();
+  await list
+    .locator('.tabulator-row[data-kind="Resource"]', { hasText: "Plaster on external walls" })
+    .first()
+    .locator('[tabulator-field="description"]')
+    .dblclick();
   await expect(page.locator(".measurement-record-grid")).toBeVisible();
   await shot(page, "measurement-records");
   await page.getByRole("button", { name: "Discard records", exact: true }).click();
@@ -160,4 +197,28 @@ test("dark theme screenshot", async ({ page }) => {
   await connect(page, "dark");
   await openSample(page);
   await shot(page, "schedule-dark");
+});
+
+test("compact schedule and Reports screenshots", async ({ page }) => {
+  await connect(page);
+  await openSample(page);
+  await expect(page.getByRole("status", { name: "Overall estimate total" })).toBeVisible();
+  await shot(page, "schedule");
+  await page.getByRole("button", { name: "Compact ribbon", exact: true }).click();
+  await shot(page, "schedule-compact");
+  await page.locator("#view-reports").click();
+  const report = page.getByRole("region", { name: "Report workspace" });
+  await report.getByLabel("Reference", { exact: true }).fill("SQ-A");
+  await report.getByRole("button", { name: "Generate preview", exact: true }).click();
+  await expect(report.getByRole("img", { name: "Page 1", exact: true })).toBeVisible({ timeout: 60000 });
+  await report.getByLabel("Jump to section").click();
+  await page.getByRole("listbox").getByRole("option", { name: "Schedule", exact: true }).click();
+  await report.locator("summary").filter({ hasText: "Report details" }).click();
+  const reset = report.getByRole("button", { name: "Reset report settings", exact: true });
+  await expect(reset).toBeEnabled();
+  await reset.scrollIntoViewIfNeeded();
+  const reportPages = report.getByRole("region", { name: "Report pages" });
+  await expect.poll(() => reportPages.evaluate((pages) => pages.scrollTop)).toBeGreaterThan(0);
+  await expect(reportPages.getByRole("img").first()).toBeVisible();
+  await shot(page, "reports");
 });
