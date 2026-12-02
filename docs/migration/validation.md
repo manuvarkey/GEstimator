@@ -3602,3 +3602,12 @@ sections. The focused light and dark theme test and formatting checks passed.
   Ubuntu's PangoFT2 and HarfBuzz Subset packages instead of compiling HarfBuzz.
 - Workflow syntax (`actionlint`), changed-file quality, documentation links
   and `git diff --check` passed locally.
+- The [manual release workflow](https://github.com/manuvarkey/GEstimator/actions/runs/46879879954)
+  passed and produced the DEB, AppImage, NSIS installer, Flatpak and Snap. The
+  Linux Python suite ran 329 tests with one skip, and Windows passed all 329.
+  Both desktop sidecars passed the bundled PDF export check.
+- On disposable Ubuntu 24.04 WSL, the installed DEB and AppImage
+  (extract-and-run) opened under Xvfb. Both artifact sidecars passed PDF
+  export, and the installed Snap passed PDF export through its confined
+  shell. WSL's headless display did not confirm the Snap's visible window.
+  The project owner confirmed the Snap was running normally.
