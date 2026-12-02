@@ -74,8 +74,8 @@ to the real Python process; it is not shipped in the app.
 
 Build the sidecar on the target OS/architecture; PyInstaller does not cross-compile.
 From `modern/`, `npm run tauri -- build --bundles deb,appimage` writes bundles
-under `src-tauri/target/release/bundle/`. The release workflow uses Ubuntu 22.04
-for `.deb`/AppImage compatibility and the core22 Snap base.
+under `src-tauri/target/release/bundle/`. The release baseline and Snap packaging
+are described in the [release guide](../docs/releasing.md#required-pdf-renderer-gate).
 The backend also serves as the renderer child in packaged Linux applications;
 PyInstaller collects WeasyPrint, its shared libraries and Python license metadata.
 This keeps PDF support inside the existing sidecar for `.deb`, AppImage and Snap.

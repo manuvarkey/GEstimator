@@ -16,6 +16,12 @@ must pass before installer construction. Flatpak's offline dependency module
 also checks the renderer and produces a smoke-test PDF. These build gates do not
 replace installation tests on the target OS.
 
+The release workflow uses Ubuntu 24.04 as the DEB and AppImage build baseline.
+The Snap reuses that DEB on the core24 base. The build installs PangoFT2 and
+HarfBuzz Subset from Ubuntu packages. The Windows release job installs the
+checksum-verified WeasyPrint onedir renderer beside its virtual environment's
+interpreter before running the Python suite.
+
 ## Prepare the candidate
 
 1. Start a task branch from the intended source. Compare it with the latest

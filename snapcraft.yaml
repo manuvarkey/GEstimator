@@ -9,11 +9,11 @@ description: |
 license: GPL-3.0-or-later
 icon: packaging/linux/icons/hicolor/scalable/apps/com.kavilgroup.gestimator.svg
 grade: stable
-base: core22
+base: core24
 confinement: strict
-# The .deb must be built on Ubuntu 22.04 (the glibc of core22); see .github/workflows/release.yml.
-architectures:
-  - build-on: amd64
+# The release workflow builds the input DEB on Ubuntu 24.04 to match core24.
+platforms:
+  amd64:
 
 apps:
   gestimator:
@@ -36,11 +36,8 @@ parts:
     plugin: dump
     source: modern/src-tauri/target/release/bundle/deb/GEstimator_3.2.0_amd64.deb
     source-type: deb
-    # No stage-packages: the gnome extension's gnome-42-2204 runtime already
-    # ships libwebkit2gtk-4.1. Staging it from the 22.04 archive also pulled in
-    # Mesa 22 (libEGL_mesa, dri drivers), which shadowed the runtime's newer
-    # Mesa and failed at start with "libEGL fatal: did not find extension
-    # DRI_Mesa version 1".
+    # Use WebKitGTK and Mesa from the GNOME extension's content snaps.
+    # Staging WebKitGTK from apt can pull in Mesa drivers that shadow the extension's drivers.
     override-build: |
       craftctl default
       install -Dm644 "$CRAFT_PROJECT_DIR/packaging/linux/applications/com.kavilgroup.gestimator.desktop" \

@@ -3574,3 +3574,31 @@ sections. The focused light and dark theme test and formatting checks passed.
   regenerated source lists. Resolve the external commit pin from the published
   tag. Linux package builds, installed checks and store verification are
   deferred to Linux. The release, tags and website remain unpublished.
+
+## Release workflow PDF dependencies (2026-12-02)
+
+- Windows release tests now use the pinned standalone WeasyPrint renderer.
+  The installer helper and renderer version check passed in a fresh Windows
+  virtual environment. The report suite ran 80 tests with one skip, including
+  both PDF tests that errored in the release run. The complete Python suite ran
+  329 tests with three skips after clearing the local shell's injected Git
+  configuration count, which caused an unrelated error on the first run.
+- The Windows sidecar build and its PDF export check with an empty PATH passed.
+  The Windows x64 NSIS installer built successfully and passed a 7-Zip archive
+  check. The frontend production build passed with the existing chunk-size
+  warning.
+- On a disposable Ubuntu 22.04 WSL instance, the pinned HarfBuzz archive
+  passed its checksum check and built with Jammy's Meson and compiler. The
+  workflow's runtime probe loaded HarfBuzz and HarfBuzz Subset by soname, and
+  PangoFT2 loaded in the same environment. Linux packages and the hosted
+  release workflow were not run for this correction.
+- Workflow syntax (`actionlint`), changed-file quality, documentation links
+  and `git diff --check` passed locally.
+
+## Ubuntu 24.04 release baseline (2026-12-02)
+
+- The Linux desktop and Snap jobs target Ubuntu 24.04. The Snap uses core24
+  and retains the GNOME extension and the DEB input. The release workflow uses
+  Ubuntu's PangoFT2 and HarfBuzz Subset packages instead of compiling HarfBuzz.
+- Workflow syntax (`actionlint`), changed-file quality, documentation links
+  and `git diff --check` passed locally.
