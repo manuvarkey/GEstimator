@@ -3650,3 +3650,8 @@ sections. The focused light and dark theme test and formatting checks passed.
   passed in both worktrees. The website update is on a task branch for review.
 - Updated the published v3.2.1 release notes with the packaging details and a
   working manual link. Verified the published text and the list of five installer assets.
+
+## User manual simplification (2026-12-03)
+
+- Shortened the guide from 4,481 to 2,711 words and removed manual line wrapping within paragraphs and list items. Kept the existing section headings and 13 screenshots.
+- `tools/check_docs.py` passed across 61 Markdown files. The regenerated website manual had no hard line breaks and passed checks for 52 local links, anchors and assets. `git diff --check` passed in both worktrees.

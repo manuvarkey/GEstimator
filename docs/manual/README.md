@@ -1,11 +1,8 @@
 # GEstimator user manual
 
-For application development, start with the [developer documentation index](../README.md).
+Use GEstimator to prepare civil and electrical estimates, calculate rates and record measurements. The screenshots show a staff quarters estimate priced with the bundled DSR 2023 (Civil) database.
 
-GEstimator prepares cost and quantity estimates of civil and electrical works with detailed rate analysis. This manual walks through the workflow with a sample estimate: a small staff quarters building priced from the bundled DSR 2023 (Civil) database.
-
-This manual covers GEstimator 3.2. See [What's new in 3.2](../releases/3.2.0.md) for changes and upgrade instructions.
-See the [3.2.1 release notes](../releases/3.2.1.md) for packaging changes.
+This manual covers GEstimator 3.2. See [what's new in 3.2](../releases/3.2.0.md) and the [3.2.1 packaging notes](../releases/3.2.1.md). For development, see the [documentation index](../README.md).
 
 - [1. The workspace](#1-the-workspace)
 - [2. Start or open a project](#2-start-or-open-a-project)
@@ -14,7 +11,7 @@ See the [3.2.1 release notes](../releases/3.2.1.md) for packaging changes.
 - [5. Check and edit rate analyses](#5-check-and-edit-rate-analyses)
 - [6. Manage resources and rates](#6-manage-resources-and-rates)
 - [7. Record measurements](#7-record-measurements)
-- [8. Import from and export to Excel](#8-import-from-and-export-to-excel)
+- [8. Import from and export to Excel](#8-import-from-and-export-to-excel) · [Compose an estimate report](#compose-an-estimate-report)
 - [9. Save, tabs and recovery](#9-save-tabs-and-recovery)
 - [10. Settings](#10-settings)
 - [11. Use an AI assistant (MCP)](#11-use-an-ai-assistant-mcp)
@@ -24,16 +21,16 @@ See the [3.2.1 release notes](../releases/3.2.1.md) for packaging changes.
 
 ![Schedule of a sample estimate](images/schedule.png)
 
-- **Title bar:** application menu, back and forward, new, open and save, undo and redo, the project name, theme and keyboard shortcuts.
-- **View tabs:** Schedule, Analysis, Resources, Measurements, Reports, Databases and MCP. The ribbon below the tabs shows the tools of the current view. Use the chevron at the right of the tabs to switch between captioned and icon-only tools. Hover over an action or focus it with the keyboard to see its name and details.
-- **Project rail** (left edge): one tile for each open project. Click a tile to switch projects; `+` opens a new tab.
-- **Type-ahead:** type while a table has focus (Schedule, Resources, database picker) to jump to the first row containing every word you type. Rows are not filtered; **Up**/**Down** move between matches and **Esc** closes the find box. From the search field, **Up**/**Down** move through the listed rows.
-- **Table:** the rows of the current view. A search field and category filter sit above it; the estimate total and page controls sit below it.
-- **Status bar:** calculation status, unsaved drafts and hints.
+- The **title bar** has the application menu, navigation, save, undo and redo, theme and keyboard shortcuts.
+- The **view tabs** switch between Schedule, Analysis, Resources, Measurements, Reports, Databases and MCP. The ribbon shows tools for the current view. Use the chevron to switch between icons and labels. Hover over a tool or focus it with the keyboard to see its help.
+- The **project rail** on the left shows open projects. Click a tile to switch projects or **+** to open a new tab.
+- The **status bar** shows calculation status, unsaved drafts and hints.
 
-Click a cell to select it and double-click or press Enter or F2 to edit it. While editing, press Enter to save the current cell, Tab to save and edit the next cell, or Escape to cancel. Ctrl+click and Shift+click select several rows. Right-click a row for its context menu.
+Double-click a cell or press Enter or F2 to edit it. Enter saves the edit, Tab saves and moves to the next cell, and Escape cancels. Ctrl+click or Shift+click to select several rows. Right-click for row actions.
 
-Light is the default theme. Use the moon icon in the title bar to switch to dark.
+Use the search field and category filter to narrow a table. In Schedule, Resources and database pickers, typing with the table focused jumps to matches. Use Up or Down to move between matches and Escape to close the find box.
+
+Click the moon icon in the title bar to switch to the dark theme.
 
 ![Dark theme](images/schedule-dark.png)
 
@@ -41,363 +38,193 @@ Light is the default theme. Use the moon icon in the title bar to switch to dark
 
 ![Start page](images/start.png)
 
-With no project open, the Schedule view shows the start page:
+On the start page, click **New project** for a blank estimate, **Open project…** for an existing `.eproj` file, or a recent project to reopen it. Use **Application menu → Project settings** to set the project name, code prefixes and notes.
 
-- **New project** starts a blank estimate.
-- **Open project…** opens an existing `.eproj` file. Recent projects are listed below for one-click opening.
-
-GEstimator edits an isolated working copy of the project. The file on disk changes only when you save (see [section 9](#9-save-tabs-and-recovery)).
-
-Give the estimate a name and code prefixes in **Project settings** (application menu). Project settings also hold free-form project notes.
+GEstimator makes changes in a working copy. Save the project to write them to disk.
 
 ## 3. Attach a database
 
-A database is any `.eproj` file whose items and resources you copy into your estimate. GEstimator comes with:
+A database is a read-only `.eproj` file you can copy items and resources from. GEstimator automatically attaches these bundled schedules and any `.eproj` files in your database folder.
 
-- **DSR 2023** – CPWD Delhi Schedule of Rates 2023 (Civil) with Delhi Analysis of Rates 2023.
-- **DSR (E&M) 2025** – CPWD Delhi Schedule of Rates (E&M) 2025 with its analyses.
-- **DSR 2025 Horticulture** – CPWD Horticulture and Landscaping 2025.
+- **DSR 2023 (Civil)** includes the CPWD schedule and its Delhi Analysis of Rates.
+- **DSR (E&M) 2025** includes the CPWD electrical and mechanical schedule and its analyses.
+- **DSR 2025 Horticulture** covers CPWD horticulture and landscaping.
 
-Databases are opened read-only: nothing you do in an estimate changes them. Older schedules (DSR 2016–2021, DSR (E&M) 2016–2022 and others) can be downloaded from [Other databases](https://github.com/manuvarkey/GEstimator/tree/master/Other%20databases).
+Earlier CPWD schedules are available under [Other databases](https://github.com/manuvarkey/GEstimator/tree/master/Other%20databases).
 
-The bundled databases and every `.eproj` file in your database folder are attached automatically each time a project opens. Use **Attach database…** only for other databases:
-
-1. Open the **Databases** tab and click **Attach database…**.
-2. Enter or browse to a `.eproj` file under **Library project**.
-3. Keep **Remember for future projects** ticked to attach it automatically next time.
+1. In **Databases**, click **Attach database…**.
+2. Browse to a `.eproj` file under **Library project**.
+3. Leave **Remember for future projects** selected to attach it automatically next time.
 4. Click **Attach library**.
-
-In the Flatpak build, use **Browse** to grant access to an external library.
-If a remembered library becomes unavailable, choose **Reselect** to update
-its location. A database that uses a SQLite write-ahead log needs a
-standalone SQLite backup for single-file attachment.
 
 ![Attach a database](images/attach-database.png)
 
-**Database folder** opens the folder for your own databases. A `.eproj` file placed there is attached the next time a project opens, or use **Rescan database folder** in the dialog.
+Use **Database folder** to open your library folder and **Rescan database folder** to load newly added files. On Flatpak, use **Browse** to grant file access or **Reselect** to update a missing library. For a library that uses SQLite write-ahead logging, attach a standalone SQLite backup.
 
 ## 4. Build the schedule
 
-The Schedule holds the items of the estimate: code, description, unit, rate, quantity, amount and remarks. Items are grouped in categories; an item can have subitems, and a heading row carries the common description of its subitems.
-
-Use **Previous** and **Next** in the middle of the bar beneath the Schedule to
-change pages. The bar shows the item count, current page and whole-project total.
+The Schedule groups estimate items by category. Each item has a code, description, unit, rate, quantity, amount and remarks. A heading can group related subitems. The bar below the table shows the item count, current page and total for the whole estimate. Use **Previous** and **Next** to change pages.
 
 ![Schedule with the ribbon in icon-only mode](images/schedule-compact.png)
 
 ### Add items from a database
 
-1. In **Schedule**, select the row after which the new items go.
+1. Select the row that should appear before the new items.
 2. Click **Add from database** (Ctrl+L).
-3. Choose the database, search for the work (for example `cement plaster`) and narrow the list with **All categories** if needed.
-4. Select one or more items (Ctrl+click or Shift+click) and click **Add selected items**.
-
-In the Schedule and Resources database pickers, press Up or Down from the
-search field to move into the results. Use Shift+Up or Shift+Down to select a
-range, then press Enter to add the selected items.
-In Schedule, Enter uses **Modify & Add**. Use Ctrl+Enter (Command+Enter on
-macOS) to add the selected schedule items with their original rates and analysis.
+3. Choose a database and search for the work, such as `cement plaster`. Use **All categories** to narrow the results.
+4. Select the items with Ctrl+click or Shift+click and click **Add selected items**.
 
 ![Add items from a database](images/add-from-database.png)
 
-GEstimator copies each item with its rate analysis, the resources the analysis uses and any parent headings, so every rate stays traceable. Codes of imported resources carry the database prefix (for example `DC23:0367`) so that the same resource from two databases stays one row.
+GEstimator copies items together with their analyses, resources and parent headings. Imported resource codes carry a database prefix such as `DC23:0367`.
 
-- **Modify & Add** applies the schedule rate multiplier and analysis-row replacements from Program Settings.
-- **Modify & Add with rules…** applies bulk analysis rules while adding (see [section 5](#5-check-and-edit-rate-analyses)).
-- **Database notes** explains how the database is organised, what its rates include and how to pick the right item. Read them before using a database for the first time.
+- **Modify & Add** applies the rate multiplier and analysis replacements from Program settings. **Modify & Add with rules…** applies bulk analysis rules as you import.
+- **Database notes** explains how to choose items and what their rates include.
 
 ![Database notes](images/database-notes.png)
 
+From the search field, use Up or Down to enter the results and Shift+Up or Shift+Down to select a range. In Resources, Enter adds the selection. In Schedule, Enter runs **Modify & Add**. Use Ctrl+Enter (Command+Enter on macOS) to keep the source rates and analyses.
+
 ### Enter items directly
 
-- **Add item** (Ctrl+I) adds an item in the selected category; **Add subitem** (Ctrl+Shift+I) adds a child of the selected item.
-- In Schedule, Resources and Measurements, **Add category** and pasting a copied
-  category insert a separate group after the category containing the last
-  selected row. With no selection, they insert before the first named category.
-  Copying a category includes its contents, and pasting multiple categories
-  keeps their order. When you add or paste a category with an existing name,
-  Schedule and Resources add ` (copy)`, ` (copy 2)`, and so on. Measurements
-  allows repeated names.
-- Paste ordinary rows onto a category header to insert them at the start of
-  that category. Rows and categories can be copied between GEstimator windows
-  in the same editor.
-- Edit any cell in place. Type quantities directly, or let measurements fill them (see [section 7](#7-record-measurements)).
-- **Renumber schedule…** renumbers item codes in order; **Row colour** highlights rows; **Rate discrepancies** lists items whose stored rate differs from their analysis.
+- **Add item** (Ctrl+I) inserts an item in the selected category. **Add subitem** (Ctrl+Shift+I) inserts a child of the selected item.
+- **Add category** or pasting a copied category inserts a group after the category of the last selected row, or before the first named category when nothing is selected. Copying a category includes its rows. Pasting ordinary rows onto a category header inserts them at the start of that category.
+- Edit quantities directly or copy them from [measurements](#7-record-measurements). Use **Renumber schedule…** to put item codes in order, **Row colour** to highlight rows and **Rate discrepancies** to find stored rates that differ from their analyses.
 
-The **Overall estimate total** below the table always covers the whole project, whatever the search or filter shows.
-Open **Estimate adjustments** next to it to add weighted additions, subtotals,
-multipliers and rounding in calculation order. Use the operation buttons above
-the rows and the arrows to reorder them. Enter `5%` or `0.05` for a 5% addition.
-Amounts update as you edit. To
-calculate another percentage on a total that includes earlier additions, insert
-a **Subtotal** first. Select **Apply adjustments** to update the working project,
-then save the project to keep the changes. See the
-[operation rules and example](../features/report-documents.md#estimate-adjustments).
-
+Open **Estimate adjustments** next to **Overall estimate total** to apply percentage additions, subtotals, multipliers and rounding to the schedule subtotal. Add operations in order and move them with the arrows. Enter `5%` or `0.05` for a 5% addition. Insert **Subtotal** when the next percentage should include earlier additions. Click **Apply adjustments**, then save the project. See the [adjustment rules and example](../features/report-documents.md#estimate-adjustments).
 
 ## 5. Check and edit rate analyses
 
-Select an item and click **Edit analysis** to open its rate analysis. The Project explorer on the left lists the schedule items and resources for quick reference.
+Select a schedule item and click **Edit analysis**. Use the **Project explorer** to look up other items and resources and the **Inspector** to check the selected row.
 
 ![Rate analysis of item 5.3](images/analysis.png)
 
-An analysis is a list of rows, calculated from top to bottom:
+GEstimator calculates an analysis from top to bottom.
 
-| Row | Meaning |
+| Row | What it does |
 |---|---|
-| **Group** | A heading such as MATERIALS or LABOUR, followed by resource rows (code, quantity, rate, amount) and a group total. |
-| **Subtotal** | Sums the rows above it and becomes the base for the next rows. |
-| **Weighted addition** | Adds a fraction of the base. Enter `15%` or `0.15` for CP&OH at 15%, or `1%` or `0.01` for water charges at 1%. |
-| **Multiplier** | Replaces the running total with the base multiplied by a factor, for example to divide a lot rate by its quantity. |
-| **Round off** | Rounds the running total, for example to the nearest 0.05. |
+| **Group** | Totals materials, labour or other resources from each quantity and rate. |
+| **Subtotal** | Sets the base for later percentage additions to the current total. |
+| **Weighted addition** | Adds a fraction of the base. Enter `15%` or `0.15` for 15%. |
+| **Multiplier** | Multiplies the base by a factor, for example to convert a lot rate to a unit rate. |
+| **Round off** | Rounds the total to the chosen increment, such as 0.05. |
 
-- Add resources with **From database** (resources of an attached database) or **Custom resource**. Insert calculation rows with the ribbon buttons; **Default rows** inserts your standard additions and **Custom template** your saved templates.
-- The **Calculated unit rate** at the bottom updates as you edit. The **Inspector** on the right shows the properties and calculated values of the selected row.
-- **Apply analysis** accepts the draft into the project, updates the item rate and every rate that depends on it, and returns to Schedule. **Discard analysis** abandons the changes.
-- **Export analysis** and **Import analysis** exchange single analyses with Excel workbooks.
+Add resources with **From database** or **Custom resource**. Add calculation rows individually or use **Default rows** or **Custom template**. Check the **Calculated unit rate** as you edit. **Apply analysis** updates the item and rates that depend on it. **Discard analysis** closes the draft. **Export analysis** and **Import analysis** exchange a single analysis with Excel.
 
 ### Bulk edit analyses
 
-**Bulk edit analysis** (Schedule ribbon) changes many analyses at once with rules: for example set the CP&OH row to 10 % in every selected item, replace a resource, or delete water charges. Conditions select rows by kind, description, code or value. Preview shows every change before you apply it, and the whole edit is one undo step. Rule sets can be saved as presets.
+Use **Bulk edit analysis** in the Schedule ribbon to change several items in one step. For example, match a CP&OH row by description and set it to 10%, or match a resource by code and replace it. Review the preview before applying. The edit is one undo step, and you can save the rules as a preset.
 
 ## 6. Manage resources and rates
 
 ![Resources](images/resources.png)
 
-Resources are the materials, labour and plant on which analyses are built. Each resource has a code, description, unit, rate, tax %, discount and reference. Changing a resource rate updates every analysis and item that uses it.
+Resources are the materials, labour and plant used in analyses. Editing a resource rate updates the analyses and items that use it.
 
 - **Add from database** copies resources from an attached database.
-- **Database rates** refreshes the rates of the selected resources from a database (for example a newer schedule), with a preview before applying.
-- **Resource usage** shows which items use a resource and how much of it the estimate consumes; **Find analyses** jumps to them.
-- **Refresh rates** recalculates every item rate from its analysis.
-- **Move resources**, **Cut** and **Paste** reorganise resources between categories; **Renumber resources** renumbers codes.
+- **Database rates** previews and updates the selected rates from another database.
+- **Resource usage** shows where and how much of a resource is used. **Find analyses** opens the matches.
+- **Refresh rates** recalculates item rates from their analyses.
+- **Move resources**, **Cut** and **Paste** move rows between categories. **Renumber resources** updates their codes.
 
 ## 7. Record measurements
 
-Measurements record the detailed dimensions behind each quantity.
-
 ![Measurements](images/measurements.png)
 
-1. In **Measurements**, click **Add measurement** and choose a template. The new item goes after the last selected measurement, first within a selected category, or at the top without a selection. **NLBH (numbers, length, area, volume)** suits most civil items. Other templates cover several linked quantities, steel reinforcement, electrical points and round or rectangular ducting.
-2. Double-click the measurement (or click **Edit records**) to open its records.
-3. Link the measurement to a schedule item under **Measured quantity**: type or search the item code.
-4. Add records with **Add record** (Ctrl+I) or **Add multiple records**, and fill in the dimensions. Cells accept arithmetic such as `2*3.5+1.2`. A negative number deducts, for example a door opening.
+1. In **Measurements**, click **Add measurement** and pick a template. Use **NLBH** for typical civil work, or pick a template for steel, electrical points or ducting.
+2. Double-click the measurement or click **Edit records**.
+3. Under **Measured quantity**, find and link the schedule item.
+4. Use **Add record** (Ctrl+I) or **Add multiple records** to enter dimensions. Cells accept arithmetic such as `2*3.5+1.2`. Enter a negative quantity for a deduction, such as a door opening.
 5. Click **Apply records**.
 
 ![Measurement records](images/measurement-records.png)
 
-When the measurements are complete, click **Update quantities** in the Measurements ribbon to copy the measured totals into the schedule quantities, with the rounding chosen next to it. **Measured quantities** in the Schedule ribbon does the same for the selected items.
-
-**Import records** brings dimensions in from a spreadsheet range, and **Properties** changes the template constants and links of a measurement.
+Click **Update quantities** in Measurements to copy the measured totals to the Schedule using the selected rounding. In the Schedule ribbon, **Measured quantities** updates only the selected items. Use **Import records** to bring in spreadsheet data and **Properties** to change a measurement's constants or links.
 
 ### Numeric expressions
 
-Numeric fields accept `+`, `-`, `*`, `/`, `//`, `%` and `**` (powers), parentheses,
-and the constants `pi` and `e`. Functions are called directly, such as `sqrt(9)`:
+Numeric fields accept `+`, `-`, `*`, `/`, `//`, `%`, and `**` for powers, along with parentheses and the constants `pi` and `e`. For example, enter `pi*(0.3**2)/4` for a circular area or `sin(radians(30))` for a 30-degree angle.
 
-- `abs`, `max`, `min`, `sqrt`, `cbrt`, `ceil`, `floor`, `trunc`, `round`
-- `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `degrees`, `radians`
-- `exp`, `log`, `log10`
+Supported functions are `abs`, `max`, `min`, `sqrt`, `cbrt`, `ceil`, `floor`, `trunc`, `round`, `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `degrees`, `radians`, `exp`, `log` and `log10`. Use `round(x, digits)` for decimal places and `log(x, base)` for a custom logarithm base.
 
-For example, use `pi*(0.3**2)/4` for a circular area or
-`max(sqrt(9), abs(-4)) + sin(pi/2)` for a nested expression. Trigonometric
-functions use radians; use `sin(radians(30))` for a 30-degree angle. `log(x)` is
-the natural logarithm; `log(x, base)` chooses a base. `round(x)` rounds to an
-integer, and `round(x, digits)` chooses the number of decimal places.
-`min` and `max` take one or more numeric arguments separated by commas.
-
-Expressions allow up to 200 characters. Power exponents and `round` digits
-are limited to -12 through 12; round digits must be integers. Intermediate
-values must be finite, real and no greater than `1e12` in magnitude. Functions
-accept positional arguments only. Computed entries in rate and quantity fields
-round to six decimal places; measurement records retain their expressions and
-use their template's calculation and display rounding.
+An expression can use up to 200 characters. Power exponents and rounding digits range from −12 to 12. Rounding digits must be integers. Rate and quantity entries round to six decimal places. Measurement records retain their expressions and use the template's rounding. See [numeric evaluation](../architecture/backend.md#numeric-evaluation) for the full limits.
 
 ## 8. Import from and export to Excel
 
-- **Import workbook** (Schedule or Resources ribbon) imports items or resources from a `.xlsx` sheet. Choose the sheet and header row, map columns to fields and check the preview, which lists every row that cannot be used.
-- **Import analyses** imports rate analyses laid out in a workbook.
-- **Export workbook** writes the whole estimate to a `.xlsx` workbook: schedule of rates, schedule of resources, details of measurements, resource usage and the analysis of rates of every item.
-  In builds after 3.2.1, the **Schedule** sheet keeps **SUB ANALYSIS** rows visible
-  and excludes their amounts from the total, even when the estimate has no adjustments.
+- **Import workbook** in Schedule or Resources imports items or resources from an `.xlsx` sheet. Choose the sheet and header row, match columns to fields and review the preview before importing.
+- **Import analyses** imports rate analyses from a workbook.
+- **Export workbook** in Schedule or Resources writes the full estimate to Excel, including the schedule, resources, measurements, resource usage and rate analyses. The Schedule sheet keeps **SUB ANALYSIS** rows visible. In 3.2.1, it excludes their amounts from the total when estimate adjustments are active. Later builds exclude those amounts in every case.
 
 ### Compose an estimate report
 
-Open **Reports** with a project loaded. Enter the report title, organization,
-office, reference and issue date under **Report details**. Select a logo if you
-want it at the top left of the facing page. Organization and office appear at the bottom left.
-GEstimator embeds the image so it stays available
-when the project moves. The sidebar opens one group at a time. Number badges
-toggle inclusion. Drag section and column handles to reorder them, or focus a
-handle and press Alt+Up/Down. An insertion line shows the drop position.
-Use the horizontal arrows in the Report settings header to widen or narrow
-the sidebar. Clicking inside a report rich-text field also widens it.
-Use **Add page or section** below the list to add another section.
+1. Open **Reports**. Enter the title, organization, office, reference and issue date in **Report details**. You can add a logo, which is saved with the project.
+2. Click a numbered badge to include or exclude a section. Drag the handle or press Alt+Up or Alt+Down on it to move the section. Use **Add page or section** to add one. The cover and linked contents are included automatically.
+3. Click **Generate preview**. Use **Fit page**, **Fit width**, zoom or **Jump to section** to inspect the pages. Regenerate the preview after project or report edits.
+4. Choose PDF, HTML or Excel, then click **Export…**. Watch export progress in Reports.
 
 ![Report settings alongside a printed-page preview](images/reports.png)
 
-Open **Application menu → Program settings → Estimate defaults** to set the
-report title, organization, office, reference, logo, default block headings,
-custom facing page, notes and signoff blocks. Click **Save program settings**.
-Reports uses these values when there is no saved report definition or older
-project-specific estimate defaults.
+The report **Schedule** shows category subtotals and the estimate total. Both **Schedule** and **Abstract** omit **SUB ANALYSIS** rows in the preview and all export formats. Those rows can contribute to the rates of billable items.
 
-For one project, open **Reports** and edit **Report details**, **Page and
-typography**, and the section settings. Click a numbered section badge to
-include or exclude that section. Open the section to edit its checkboxes,
-orientation or columns where available. Save the project to keep those
-choices. The starting inclusion is Abstract, Schedule and Signoff, plus Notes
-when default notes contain content. Program settings has no global section
-or layout checkbox overrides.
+- **Layout.** Use **Page and typography** to change the font and scale. Where available, open a section to set its orientation or use **Customize columns** to choose and order columns. The arrows in **Report settings** change the sidebar width.
+- **Cover, notes and signoff.** Use **Custom facing page template** and **Start from standard fields** to build a cover. Format the cover and notes with the toolbar or **Advanced HTML**. **Insert logo** places the logo field. Notes and signoff text can use fields such as `{{ name_of_work }}` and `{{ estimate_total }}`. Use **Start signoff on a separate page** when needed.
+- **Measurements.** Add **Measurement abstract** to show the measured total for each linked schedule item. Include **Measurements** for the detailed tables and links between the two sections. Limit description length in the section settings or clear **Show item descriptions** in Measurements to hide the linked descriptions.
 
-Click **Reset report settings** below **Add page or section** to restore the
-applicable defaults for the entire report. **Undo** restores the previous
-accepted report settings.
+Use **Program settings → Estimate defaults** to set the starting report details, logo, cover, notes and signoff. Saved reports keep their project settings. **Reset report settings** restores the applicable defaults. Project **Undo** restores the previous settings.
 
-For other application defaults, use the **General**, **Appearance**,
-**Default analysis template**, and **Library Modify & Add** tabs. **Restore
-shipped defaults** loads the shipped values into the dialog. Click **Save
-program settings** to apply them, or **Cancel** to keep the saved preferences.
-
-Open **Custom facing page template** to design a cover with the rich text
-toolbar. **Start from standard fields** inserts editable estimate placeholders.
-Use the toolbar to change font size or color, highlight text, or insert tables
-and horizontal rules. To format a table cell, click the cell, open **Cell menu**
-and choose **Cell properties** for alignment, fill, and borders.
-For a custom layout, use **Advanced HTML** to edit the HTML and facing-page CSS.
-Notes use the same rich-text and **Advanced HTML** editor. Use **Insert logo**
-in either mode to place the logo field at the cursor. You can also type
-`{{ logo }}` in either editor. The selected image appears in the report preview
-and HTML and PDF exports.
-
-Notes and signature blocks have up to six numbered tabs each. You can add a tab
-or remove the selected tab after the first. Notes and the text before signature
-blocks can use Jinja2 fields such as `{{ name_of_work }}`, `{{ office }}` or
-`{{ estimate_total }}`, with simple conditions and text filters. Signoff follows
-the schedule abstract by default. Saved report definitions retain their chosen order.
-Enable **Start signoff on a separate page** to print it
-separately.
-
-The cover and linked contents are included automatically. Schedule shows category
-subtotals and an estimate total. Resources and resource usage are grouped by
-category. The optional **Measurement abstract** lists the contributing
-measurements and total quantity for each linked schedule item. Set a word or
-line limit to shorten descriptions. Measurements has the same limits for its
-captions and linked item descriptions. Parent headings appear once above their
-measured subitems in the abstract. In Measurements, clear **Show item descriptions**
-to hide the linked parent and schedule item descriptions above each table.
-Link remarks appear in italics beneath the corresponding column captions.
-Enable **Measurements** as well to link
-**Qty B/F** and **Qty C/o Page No.** in both directions. Analyses and measurements
-link to individual items in the contents. Enable **Print each item on a
-separate page** when needed; it starts enabled for analyses. **Show name of work**
-starts enabled except in Measurements. Saved choices remain unchanged.
-
-Use **Page and typography** to choose an installed **Report font** and scale
-from 60% to 200%. HTML and PDF embed the default Iosevka font. Excel uses the
-selected font when it is installed in the workbook viewer. Printed pages use
-20 mm margins. Resources, resource usage and measurements default to portrait.
-Use a section's **Page orientation** setting to choose landscape. Enable
-**Customize columns** to choose and reorder fields. Keep at least one column.
-
-Use **Generate preview** to inspect the report as a scrolling stack of PDF pages.
-Choose **Fit page** to see whole pages or **Fit width** to fill the pane. Zoom in
-to check detail. Use **Jump to section** to go straight to
-a section. **Auto** uses the same orientation for PDF and Excel.
-Choose an output format and **Export…** when ready. Confirm replacement in the save chooser
-to update an existing export. A failed export preserves the previous file.
-If the bundled PDF renderer cannot run, Reports shows an export error. PDF shows printed
-page numbers, while Excel contents link to worksheets. Excel uses formulas for
-analysis calculations, measurement sums and links between available rate cells.
-Excel tabs use report section titles. Main headings and item descriptions span
-the table width; notes, analysis and measurement sheets have no frozen rows.
-XLSX analyses omit the stored/calculated rate summary lines and leave two blank
-rows between items when separate item pages are disabled.
-Measurement items use category/item numbers such as 1.1 and 2.1, and their totals
-appear under the template columns without an additional measured-quantity table.
-Stored schedule rate overrides retain their accepted values. You can keep
-working while the report exports. Progress and export errors appear in Reports.
-
-Project data or composition edits make the preview out of date. Generate it
-again before exporting. Apply or discard pending analysis and measurement drafts
-before generating reports. Valid report edits update the working project
-after a short pause. Use project Undo or Redo to review earlier changes and
-**Save project** to keep the report in the file. Correct invalid inputs or
-choose **Discard pending edits** to restore the last accepted settings. The
-full-project workbook export is also available from the Schedule or Resources
-ribbon.
+Apply or discard pending analysis and measurement drafts before generating a report. Correct invalid report inputs or click **Discard pending edits**. Save the project to keep accepted report settings. See the [report reference](../features/report-documents.md) for section settings, templates and export details.
 
 ## 9. Save, tabs and recovery
 
-- **Save project** in the title bar (Ctrl+S) writes the working copy back to the
-  project file and keeps a backup of the previous version. The first save of a
-  new project asks for a filename. **Save project copy** in the application menu
-  (Ctrl+Shift+S) writes a separate file.
-- Every change is one step of **Undo** (Ctrl+Z) and **Redo** (Ctrl+Y).
-- Several projects can be open at once, one per tab in the project rail. Each tab keeps its own project, undo history and view: switching back returns you to the same view, search and selection.
-- GEstimator saves a recovery copy of unsaved work. After a crash, the start page offers to recover it.
-- You are asked to save or discard unsaved changes before a project closes.
+- **Save project** (Ctrl+S) writes the working copy and keeps a backup of the previous version. **Save project copy** (Ctrl+Shift+S) writes a separate file.
+- Each project tab keeps its own view, search, selection and undo history. Use Ctrl+Z to undo and Ctrl+Y to redo.
+- After a crash, use the start page to recover unsaved work. When closing a project with unsaved changes, choose whether to save or discard them.
 
-On Flatpak, **Save project** writes directly when the file grant allows editing.
-Backups for a single-file grant are in the app's `project-backups` data
-directory. A read-only grant prompts you to choose the project folder, which
-lets GEstimator keep backups beside the original. **Save project copy** can
-replace an existing file after you confirm it in the Flatpak file chooser.
+In Flatpak, **Save project** uses the file access you granted. With access to just the file, look for backups in the app's `project-backups` data directory. If the file is read-only, choose its folder when prompted so GEstimator can save and keep backups beside it.
 
 ## 10. Settings
 
-- **Program settings** (application menu) controls number and currency formatting, live search, the MCP server and whether Enter opens the cell below. It also controls appearance, default analysis rows and the settings for **Modify & Add**.
-- **Project settings** holds the project name, code prefixes and database notes. **Open Reports** opens the report editor.
+- **Program settings** controls number and currency formats, appearance, search, cell editing, default analysis and report settings, **Modify & Add**, and the MCP server. Use **Restore shipped defaults** to load the original values, then **Save program settings** to apply them.
+- **Project settings** holds the project name, code prefixes and database notes. Use **Open Reports** to edit report settings for that project.
 
 ## 11. Use an AI assistant (MCP)
 
-GEstimator can run a local [Model Context Protocol](https://modelcontextprotocol.io) server so that an AI assistant (Claude, or any MCP client) reads and prepares estimates in the open project, using the same operations as the application.
+A local [Model Context Protocol server](https://modelcontextprotocol.io) lets a compatible AI client read or edit the open estimate. Writes appear in the project and can be undone.
 
-1. Tick **Enable the MCP server for AI assistants** in **Program settings → MCP** and save. In the **MCP** ribbon, use **Estimation skillset** to see or change the active library. The choice is saved and takes effect immediately, even while the server is running.
-2. Click **Configure server** to choose the port and the access mode: **Read only** or **Read and write**. Copy the client configuration (endpoint and connection token) into your AI client.
-3. Click **Start server**.
+1. In **Program settings → MCP**, enable **Enable the MCP server for AI assistants** and save. Pick a guide from **Estimation skillset** in the **MCP** ribbon.
+2. Use **Configure server** to set the port and choose **Read only** or **Read and write**. Copy the client configuration into your AI client.
+3. Click **Start server** and start a new session in the client so it loads the GEstimator tools.
 
 ![MCP server settings](images/mcp.png)
 
-The assistant reads database notes before choosing items, searches databases, imports items, edits analyses and records measurements. Every change it makes appears in the open project at once and is one undo step, so you can review it like your own edits. The server listens only on your computer, and only clients with the connection token can use it.
+The server listens on your computer and requires a connection token. Keep the token private and use **Rotate token** if it is exposed.
 
 ### Ask for an estimate
 
-The bundled libraries cover civil and electrical takeoff. The shared rate-analysis skill is available with every library. Choose **IN** for Indian building and road takeoffs, site water and drainage, external electrical works, preliminary indoor lighting, room and board schedules, conduit and feeder sizing, lightning protection, supply and backup power, internal plumbing and fire services. The sizing cards are served locally through MCP. Supply project fault levels and manufacturer curves when a check depends on them. For example, supply a campus road section and utility profile and ask for chainage-based measurements with shared excavation and reinstatement counted once. **Generic** uses the project’s own measurement rules and adopted schedule. The assistant reads the guide that fits the request before it measures and chooses items. To try the **IN** skillset, use a request like one of these:
+Choose **IN** for Indian civil and electrical takeoff and building services. Choose **Generic** to use the project's measurement rules and schedule. Give the assistant the drawings, scope and schedule of rates. Ask for draft quantities, source items, assumptions and missing inputs before asking it to apply the estimate.
 
-- "Using DSR 2023, take off the brickwork and plaster for the ground floor from plan A-101 and propose BOQ items. Show me the draft first."
-- "Count the light and fan points for the first floor from this layout and match them to DSR (E&M) 2025 items."
-- "Use the approved Class III assessment and roof plan to estimate the lightning mesh, down conductors and earth ring. Flag rooftop equipment and surge protection still to be checked."
-- "Turn these room loads into floor DB schedules. Use the local sizing checks in the open project and show the returned circuit IDs, conduit capacities and feeder shortlist. Flag missing fault data."
-- "There is no lighting layout yet. Prepare a preliminary lighting design for these offices and draft the electrical estimate."
+- “Using DSR 2023, take off the ground-floor brickwork and plaster from plan A-101. Show me the proposed BOQ items first.”
+- “Count the light and fan points on this layout and match them to DSR (E&M) 2025.”
+- “Draft a preliminary lighting design and estimate for these offices. Flag missing inputs.”
 
-For preliminary feeder sizing, supply the load, installation method, route length, device data and voltage-drop budget. For a site pipe, identify pressure water, foul sewer or stormwater and give the pressure or invert levels. The assistant can read one sizing reference for the applicable case and reuse it across similar runs.
-
-The assistant first shows draft measurements and proposed items. Each line lists the location, dimensions or count, calculation, source and assumptions. It also flags missing inputs and items that need your decision. It writes to the project only when you ask it to apply the estimate. Lighting design results are marked provisional.
-
-To choose a guide yourself in Claude Code, type `@` and pick the resource, for example `@gestimator:gestimator://skills/in/civil-measurement-estimation`. The guides are available whenever the server runs, even with no project open. If your client cannot browse MCP resources, ask it to list the active guides with `describe_source` using `section=skills`, then read one by passing its resource URI as `section`.
-
-After adding the server to an AI client, **start a new session** in that client so it loads GEstimator's tools. If the assistant writes its own script to talk to the server, or builds the estimate in a spreadsheet, the server is not loaded in that session: restart the client and check that GEstimator appears in its MCP server list (for example `claude mcp list` or `codex mcp list`). It also helps to name the guide in the request, for example "use the GEstimator civil measurement skill". Treat the connection token like a password: do not paste it into conversations you share, and use **Rotate token** if it has been exposed.
+If GEstimator tools are missing, check the client's MCP server list (for example, `claude mcp list` or `codex mcp list`). In Claude Code, type `@` to select a specific guide. Clients without a resource picker can list guides through `describe_source` with `section=skills`. See the [MCP guide](../architecture/mcp.md#estimation-skills-resources) for more on libraries and resources.
 
 ### Add an office skill library
 
 1. On the **MCP** tab, click **Open user skill folder**.
-2. Add a library folder containing `library.json` and at least one skill folder with a `SKILL.md`. See the [manifest and folder format](../architecture/mcp.md#library-folders-and-manifest).
-3. Click **Refresh skills**. If the library does not appear, open **Configure server → Estimation skill libraries** to see any scan messages.
-4. Select the new library in the **Estimation skillset** dropdown on the **MCP** ribbon.
-
-Refresh after editing or removing library files. If the active library is
-unavailable, GEstimator switches to Generic and displays the missing library.
+2. Add a library with a `library.json` file and at least one skill folder containing `SKILL.md`. See the [folder and manifest format](../architecture/mcp.md#library-folders-and-manifest).
+3. Click **Refresh skills**, then select the library in **Estimation skillset**.
+4. If the library is missing, check **Configure server → Estimation skill libraries** for scan messages. Refresh after changing or removing library files.
 
 ## 12. Keyboard shortcuts
 
-The full list is under **Keyboard shortcuts** (the `?` icon in the title bar). The most used:
+Open **Keyboard shortcuts** with the **?** button in the title bar for the full list.
 
 | Action | Keys |
 |---|---|
 | Open / save / save copy | Ctrl+O / Ctrl+S / Ctrl+Shift+S |
 | Find in current view | Ctrl+F |
-| New / close project tab, next tab | Ctrl+T / Ctrl+W, Ctrl+Tab |
+| New tab / close tab / next tab | Ctrl+T / Ctrl+W / Ctrl+Tab |
 | Undo / redo | Ctrl+Z / Ctrl+Y |
 | Add item, record or resource / add subitem | Ctrl+I / Ctrl+Shift+I |
 | Add from database | Ctrl+L |
