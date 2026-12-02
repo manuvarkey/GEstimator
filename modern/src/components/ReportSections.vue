@@ -119,7 +119,7 @@ function remove(section: ReportSection) {
               class="icon-button drag-handle"
               :disabled="locked"
               :aria-label="`Reorder ${actionLabel(section)}`"
-              title="Drag to reorder; Alt+Up/Down to move"
+              data-tooltip="Drag to reorder; Alt+Up/Down to move"
               data-report-reorder
               @pointerdown.stop="reorder.start($event, section.id)"
               @pointermove="reorder.pointerMove"
@@ -241,7 +241,7 @@ function remove(section: ReportSection) {
         class="button secondary small"
         type="button"
         aria-label="Add section"
-        title="Add section"
+        data-tooltip="Add section"
         :disabled="locked || sections.length >= 20"
         @click="add"
       >

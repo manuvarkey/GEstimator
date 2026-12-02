@@ -40,12 +40,6 @@ function fitNow() {
   if (!element) return;
   element.querySelectorAll("[data-ribbon-mini]").forEach((button) => button.removeAttribute("data-ribbon-mini"));
   const buttons = Array.from(element.querySelectorAll<HTMLButtonElement>(".ribbon-action"));
-  // Keep the action discoverable when its caption is visually hidden.
-  for (const button of buttons) {
-    if (!button.title)
-      button.title =
-        button.getAttribute("aria-label") || button.querySelector(".ribbon-label")?.textContent?.trim() || "";
-  }
   if (compactRibbon.value) return;
   sizeCaptions(element);
   const groups = Array.from(element.querySelectorAll<HTMLElement>(".ribbon-group"));

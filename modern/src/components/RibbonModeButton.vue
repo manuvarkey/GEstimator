@@ -14,7 +14,9 @@ const label = computed(() => (compactRibbon.value ? "Expand ribbon" : "Compact r
     class="icon-button"
     :aria-controls="controls"
     :aria-label="label"
-    :title="label"
+    :data-tooltip="
+      compactRibbon ? 'Show action and group captions.' : 'Use one row of icons to make more room for the workspace.'
+    "
     @click="compactRibbon = !compactRibbon"
   >
     <AppIcon :name="compactRibbon ? 'down' : 'up'" />

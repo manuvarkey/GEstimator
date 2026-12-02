@@ -330,7 +330,7 @@ async function applyRules(params: Record<string, unknown>) {
         <button
           class="button secondary"
           :disabled="busy || !selected.length"
-          title="Use the rate multiplier and analysis-row replacement configured in Program Settings. Enter modifies the selected items; Ctrl+Enter adds them unmodified."
+          data-tooltip="Use the rate multiplier and analysis-row replacement configured in Program Settings. Enter modifies the selected items; Ctrl+Enter adds them unmodified."
           @click="apply(true)"
         >
           Modify &amp; Add

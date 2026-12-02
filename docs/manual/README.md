@@ -24,7 +24,7 @@ This manual covers GEstimator 3.2. See [What's new in 3.2](../releases/3.2.0.md)
 ![Schedule of a sample estimate](images/schedule.png)
 
 - **Title bar:** application menu, back and forward, new, open and save, undo and redo, the project name, theme and keyboard shortcuts.
-- **View tabs:** Schedule, Analysis, Resources, Measurements, Reports, Databases and MCP. The ribbon below the tabs shows the tools of the current view. Use the chevron at the right of the tabs to switch between captioned and icon-only tools. Hover over an icon for the action's tooltip.
+- **View tabs:** Schedule, Analysis, Resources, Measurements, Reports, Databases and MCP. The ribbon below the tabs shows the tools of the current view. Use the chevron at the right of the tabs to switch between captioned and icon-only tools. Hover over an action or focus it with the keyboard to see its name and details.
 - **Project rail** (left edge): one tile for each open project. Click a tile to switch projects; `+` opens a new tab.
 - **Type-ahead:** type while a table has focus (Schedule, Resources, database picker) to jump to the first row containing every word you type. Rows are not filtered; **Up**/**Down** move between matches and **Esc** closes the find box. From the search field, **Up**/**Down** move through the listed rows.
 - **Table:** the rows of the current view. A search field and category filter sit above it; the estimate total and page controls sit below it.

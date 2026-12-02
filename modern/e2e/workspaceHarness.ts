@@ -150,7 +150,8 @@ export async function connectDesktop(page: Page, transport = call) {
     };
   });
   await page.goto("/");
-  await expect(page.getByText("Calculation engine connected")).toBeVisible();
+  // The test waits for the real Python process, including cold starts on Windows.
+  await expect(page.getByText("Calculation engine connected")).toBeVisible({ timeout: 20000 });
   await expect.poll(() => page.evaluate(() => (window as any).windowCommands || [])).toContain("plugin:window|show");
   // The app starts on the landing page (Schedule); most scenarios begin in the scratch analysis.
   await page.locator("#view-analysis").click();

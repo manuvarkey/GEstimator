@@ -207,7 +207,11 @@ defineExpose({ exportWorkbook: exportReport, canExport, commit, pending });
             type="button"
             class="icon-button"
             :aria-label="settingsWidthLabel"
-            :title="settingsWidthLabel"
+            :data-tooltip="
+              settingsExpanded
+                ? 'Make more room for the report preview.'
+                : 'Make more room for editing report settings.'
+            "
             @click="settingsExpanded = !settingsExpanded"
           >
             <AppIcon :name="settingsExpanded ? 'narrow' : 'widen'" />
@@ -274,7 +278,7 @@ defineExpose({ exportWorkbook: exportReport, canExport, commit, pending });
               type="button"
               class="button secondary small report-reset-settings"
               :disabled="locked || !canReset"
-              title="Restore the program's report defaults. Project Undo restores your previous settings."
+              data-tooltip="Restore the program's report defaults. Project Undo restores your previous settings."
               @click="reset"
             >
               <AppIcon name="refresh" :size="16" />
@@ -313,7 +317,12 @@ defineExpose({ exportWorkbook: exportReport, canExport, commit, pending });
           </div>
         </div>
         <div class="report-controls">
-          <button class="button secondary" :disabled="locked || !specification || reportExporting" @click="generate">
+          <button
+            class="button secondary"
+            data-tooltip="Render the current report settings and project data as a page preview."
+            :disabled="locked || !specification || reportExporting"
+            @click="generate"
+          >
             <AppIcon name="refresh" />Generate preview
           </button>
           <label
@@ -324,7 +333,12 @@ defineExpose({ exportWorkbook: exportReport, canExport, commit, pending });
               <option value="pdf">PDF</option>
             </select>
           </label>
-          <button class="button primary" :disabled="!canExport" @click="exportReport">
+          <button
+            class="button primary"
+            data-tooltip="Save the current report in the selected output format."
+            :disabled="!canExport"
+            @click="exportReport"
+          >
             <AppIcon name="file" />Export…
           </button>
           <div v-if="reportExporting" class="export-progress" role="status">

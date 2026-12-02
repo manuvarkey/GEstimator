@@ -8,13 +8,20 @@ const emit = defineEmits<{ changePage: [page: number] }>();
 
 <template>
   <nav class="pagination" aria-label="Grid pages">
-    <button type="button" class="text-button" :disabled="busy || page === 0" @click="emit('changePage', page - 1)">
+    <button
+      type="button"
+      class="text-button"
+      data-tooltip="Show the previous page of grid items."
+      :disabled="busy || page === 0"
+      @click="emit('changePage', page - 1)"
+    >
       Previous
     </button>
     <span>{{ total }} items · Page {{ page + 1 }}</span>
     <button
       type="button"
       class="text-button"
+      data-tooltip="Show the next page of grid items."
       :disabled="busy || (page + 1) * projectGridPageSize >= total"
       @click="emit('changePage', page + 1)"
     >

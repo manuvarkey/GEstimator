@@ -194,7 +194,12 @@ test("reset report settings restores the defaults and can be undone", async ({ p
   await expect.poll(() => frontendCalls.filter((entry) => entry.method === "report.settings.apply").length).toBe(1);
   await expect(report).toHaveAttribute("aria-busy", "false");
   await expect(reset).toBeEnabled();
+  await reset.hover();
+  const help = page.getByRole("tooltip");
+  await expect(help.locator("strong")).toHaveText("Reset report settings");
+  await expect(help).toContainText("Project Undo restores your previous settings.");
   await reset.click();
+  await expect(help).toBeHidden();
   await expect(title).toHaveValue(originalTitle);
   await expect(schedule).toHaveAttribute("aria-pressed", "true");
   await expect(reset).toBeDisabled();
@@ -1033,7 +1038,7 @@ test("rich report editing retains source and provides a wider working area", asy
   await facing.click();
   await expect(collapse).toBeVisible();
   await expect(collapse).toHaveText("");
-  await expect(collapse).toHaveAttribute("title", "Narrow settings");
+  await expect(collapse).toHaveAttribute("data-tooltip", "Make more room for the report preview.");
   expect((await settings.boundingBox())!.width).toBeGreaterThan(narrow!.width + 200);
   await expect.poll(overflow).toBeLessThanOrEqual(1);
   await facing.fill("Office cover");
@@ -1081,7 +1086,7 @@ test("rich report editing retains source and provides a wider working area", asy
   await expect.poll(overflow).toBeLessThanOrEqual(1);
   await page.screenshot({ path: "test-results/report-rich-dark-narrow.png" });
   await collapse.click();
-  await expect(expand).toHaveAttribute("title", "Expand settings");
+  await expect(expand).toHaveAttribute("data-tooltip", "Make more room for editing report settings.");
 });
 
 test("SunEditor typography, tables, and rules survive report preview and reopening", async ({ page }) => {

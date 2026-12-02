@@ -46,7 +46,7 @@ defineExpose({ focusDescription });
     <button
       class="button small danger"
       aria-label="Discard records"
-      title="Discard this draft and return to Measurements."
+      data-tooltip="Discard this draft and return to Measurements."
       :disabled="busy || detailBusy || !draft"
       @click="emit('discard')"
     >
@@ -55,7 +55,7 @@ defineExpose({ focusDescription });
     <button
       class="button small primary"
       aria-label="Apply records"
-      title="Apply records, links and properties to the working project as one undo step (Ctrl+Enter). Return to Measurements after applying. Save the project to retain them on disk."
+      data-tooltip="Apply records, links and properties to the working project as one undo step (Ctrl+Enter). Return to Measurements after applying. Save the project to retain them on disk."
       :disabled="busy || detailBusy || !draft"
       @click="emit('apply')"
     >

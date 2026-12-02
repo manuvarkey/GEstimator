@@ -24,6 +24,7 @@ const adjustments = ref<InstanceType<typeof EstimateAdjustmentsDialog>>();
       v-if="state && !readOnly"
       type="button"
       class="button secondary small"
+      data-tooltip="Apply percentage additions, subtotals, multipliers or rounding to the Schedule subtotal."
       :disabled="busy"
       @click="adjustments?.show()"
     >

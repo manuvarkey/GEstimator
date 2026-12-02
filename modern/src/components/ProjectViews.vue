@@ -827,7 +827,7 @@ watch(
                   class="icon-button"
                   :aria-label="'Choose schedule item ' + (Number(index) + 1)"
                   :disabled="busy"
-                  title="Search project schedule codes and descriptions for this measured quantity."
+                  data-tooltip="Search project schedule codes and descriptions for this measured quantity."
                   @click="measurementPropertiesDialog?.showLinkPicker(Number(index))"
                 >
                   <AppIcon name="search" />
@@ -836,7 +836,7 @@ watch(
                   class="icon-button"
                   :aria-label="'Clear schedule link ' + (Number(index) + 1)"
                   :disabled="busy || (!link.code && !link.missing)"
-                  title="Remove this schedule association while retaining measurement records and remarks."
+                  data-tooltip="Remove this schedule association while retaining measurement records and remarks."
                   @click="
                     command('link', { id: activeMeasurement, slot: Number(index), code: '', remark: link.remark })
                   "

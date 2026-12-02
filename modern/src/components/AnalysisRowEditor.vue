@@ -98,7 +98,7 @@ function move(index: number, delta: number) {
           class="icon-button"
           :aria-label="`Move ${prefix.toLowerCase()} ${index + 1} up`"
           :disabled="disabled || index === 0"
-          title="Move this row earlier"
+          data-tooltip="Move this row earlier"
           @click="move(index, -1)"
         >
           <AppIcon name="up" />
@@ -108,7 +108,7 @@ function move(index: number, delta: number) {
           class="icon-button"
           :aria-label="`Move ${prefix.toLowerCase()} ${index + 1} down`"
           :disabled="disabled || index === rows.length - 1"
-          title="Move this row later"
+          data-tooltip="Move this row later"
           @click="move(index, 1)"
         >
           <AppIcon name="down" />
@@ -118,7 +118,7 @@ function move(index: number, delta: number) {
           class="icon-button danger"
           :aria-label="`Remove ${prefix.toLowerCase()} ${index + 1}`"
           :disabled="disabled"
-          title="Remove this row"
+          data-tooltip="Remove this row"
           @click="rows.splice(index, 1)"
         >
           <AppIcon name="trash" />

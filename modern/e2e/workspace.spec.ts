@@ -108,15 +108,26 @@ test("compact ribbon keeps actions accessible across tabs at narrow width", asyn
   await refinementFixture(page);
   const ribbon = page.getByRole("tabpanel", { name: "Schedule", exact: true });
   const compact = page.getByRole("button", { name: "Compact ribbon", exact: true });
+  const add = ribbon.getByRole("button", { name: "Add item", exact: true });
+  const help = page.getByRole("tooltip");
+  await add.hover();
+  await expect(help.locator("strong")).toHaveText("Add item");
+  await expect(help.locator("strong")).toHaveCSS("font-weight", "700");
+  await expect(help.locator("span")).toContainText("Create an item in the selected category");
+  await expect(add).toHaveAccessibleDescription(/Create an item in the selected category/);
+  await page.keyboard.press("Escape");
+  await expect(help).toBeHidden();
   await expect(compact).toHaveText("");
   const expandedHeight = (await ribbon.boundingBox())!.height;
   await compact.press("Space");
   const expand = page.getByRole("button", { name: "Expand ribbon", exact: true });
   await expect(expand).toBeFocused();
   expect((await ribbon.boundingBox())!.height).toBeLessThan(expandedHeight);
-  const add = ribbon.getByRole("button", { name: "Add item", exact: true });
   await expect(add.locator(".ribbon-label")).toBeHidden();
+  await add.focus();
+  await expect(help.locator("strong")).toHaveText("Add item");
   await add.press("Enter");
+  await expect(help).toBeHidden();
   const dialog = page.getByRole("dialog", { name: "Add item", exact: true });
   await expect(dialog).toBeVisible();
   await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
@@ -124,6 +135,9 @@ test("compact ribbon keeps actions accessible across tabs at narrow width", asyn
   await expect(expand).toBeVisible();
   await page.getByRole("button", { name: "Switch to dark theme" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expand.hover();
+  await expect(help.locator("strong")).toHaveText("Expand ribbon");
+  await expect(help.locator("span")).toHaveText("Show action and group captions.");
   await page.screenshot({ path: "test-results/ribbon-compact-dark-narrow.png" });
   await expand.click();
   await expect(compact).toBeVisible();
@@ -2611,7 +2625,7 @@ test("application menu and ribbon views share context-aware header actions", asy
   await expect(analysisTab).toHaveAttribute("aria-selected", "true");
   await expect(
     page.locator(".draft-headerbar").getByRole("button", { name: "Apply analysis", exact: true }),
-  ).toHaveAttribute("title", /working copy.*Save the project/);
+  ).toHaveAttribute("data-tooltip", /working copy.*Save the project/);
   for (const width of [1600, 1366, 1280, 1100, 800, 700]) {
     await page.setViewportSize({ width, height: 1000 });
     for (const tab of ["Schedule", "Analysis", "Resources", "Measurements", "Databases", "MCP"]) {

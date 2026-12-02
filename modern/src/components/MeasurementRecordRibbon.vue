@@ -17,6 +17,7 @@ const emit = defineEmits<{
       <button
         class="ribbon-action"
         aria-label="Add record"
+        data-tooltip="Insert a blank measurement record at the current selection."
         :disabled="busy || detailBusy"
         @click="emit('action', 'add')"
       >
@@ -25,6 +26,7 @@ const emit = defineEmits<{
       <button
         class="ribbon-action"
         aria-label="Add multiple records"
+        data-tooltip="Choose how many blank records to insert together."
         :disabled="busy || detailBusy"
         @click="emit('insertMultiple')"
       >
@@ -33,6 +35,7 @@ const emit = defineEmits<{
       <button
         class="ribbon-action"
         aria-label="Duplicate record"
+        data-tooltip="Insert copies of the selected records in their current order."
         :disabled="busy || !hasSelection"
         @click="emit('action', 'duplicate')"
       >
@@ -46,6 +49,7 @@ const emit = defineEmits<{
       <button
         class="ribbon-action ribbon-icon"
         aria-label="Copy record"
+        data-tooltip="Copy the selected measurement records to the clipboard."
         :disabled="busy || !hasSelection"
         @click="emit('action', 'copy')"
       >
@@ -54,6 +58,7 @@ const emit = defineEmits<{
       <button
         class="ribbon-action ribbon-icon"
         aria-label="Paste record"
+        data-tooltip="Insert the measurement records from the clipboard."
         :disabled="busy"
         @click="emit('action', 'paste')"
       >
@@ -62,6 +67,7 @@ const emit = defineEmits<{
       <button
         class="ribbon-action ribbon-icon danger"
         aria-label="Delete record"
+        data-tooltip="Remove the selected records from the draft. Use Undo to restore them."
         :disabled="busy || !hasSelection"
         @click="emit('action', 'delete')"
       >
@@ -75,6 +81,7 @@ const emit = defineEmits<{
       <button
         class="ribbon-action ribbon-icon"
         aria-label="Move record up"
+        data-tooltip="Move the selected record earlier in the measurement."
         :disabled="busy || !hasSelection"
         @click="emit('action', 'move', -1)"
       >
@@ -83,6 +90,7 @@ const emit = defineEmits<{
       <button
         class="ribbon-action ribbon-icon"
         aria-label="Move record down"
+        data-tooltip="Move the selected record later in the measurement."
         :disabled="busy || !hasSelection"
         @click="emit('action', 'move', 1)"
       >
@@ -96,6 +104,7 @@ const emit = defineEmits<{
       <button
         class="ribbon-action"
         aria-label="Import records…"
+        data-tooltip="Select a worksheet range to add to this measurement."
         :disabled="busy || detailBusy"
         @click="emit('importRecords')"
       >
@@ -104,6 +113,7 @@ const emit = defineEmits<{
       <button
         class="ribbon-action"
         aria-label="Properties…"
+        data-tooltip="Edit the measurement template properties and linked schedule items."
         :disabled="busy || detailBusy"
         @click="emit('showProperties')"
       >

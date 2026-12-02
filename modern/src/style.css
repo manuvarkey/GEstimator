@@ -105,6 +105,26 @@ textarea::placeholder {
   background: var(--accent-soft);
   color: var(--accent);
 }
+.button-tooltip {
+  position: fixed;
+  z-index: 2500;
+  display: grid;
+  gap: 3px;
+  inline-size: max-content;
+  max-inline-size: min(300px, calc(100vw - 16px));
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: var(--control-radius);
+  background: var(--raised);
+  box-shadow: var(--shadow);
+  color: var(--text);
+  font-size: var(--text-size-ui);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.button-tooltip > span {
+  color: var(--muted);
+}
 .button {
   display: inline-flex;
   align-items: center;

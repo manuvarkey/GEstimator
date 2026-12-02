@@ -459,3 +459,6 @@ directly by `ProjectViews.vue`.
 and report settings toggles use the central icon and button styles, and report
 reset uses the existing settings write and project history. The Schedule footer
 layout and report sidebar width remain specific to their own surfaces.
+
+Button help uses one overlay and the button's accessible name. Workspaces
+provide action details through `data-tooltip`.
