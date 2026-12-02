@@ -787,9 +787,14 @@ onBeforeUnmount(() => {
           {{ view.label }}
         </button>
       </div>
-      <span class="spacer" /><span class="engine-status" :class="{ online: connected }"
-        ><i />{{ connected ? "Calculation engine connected" : "Engine disconnected" }}</span
+      <span class="spacer" />
+      <span
+        class="engine-status"
+        :class="{ online: connected }"
+        :title="connected ? 'Calculation engine connected' : 'Engine disconnected'"
       >
+        <i /><span>{{ connected ? "Calculation engine connected" : "Engine disconnected" }}</span>
+      </span>
       <RibbonModeButton v-if="showRibbon" :controls="'tools-' + activeTab" />
     </div>
     <RibbonToolbar

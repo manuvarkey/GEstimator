@@ -108,6 +108,7 @@ textarea::placeholder {
 .button-tooltip {
   position: fixed;
   z-index: 2500;
+  pointer-events: none;
   display: grid;
   gap: 3px;
   inline-size: max-content;
@@ -280,8 +281,9 @@ textarea::placeholder {
 .ribbon-tablist {
   display: flex;
   align-self: stretch;
+  flex-shrink: 0;
   gap: inherit;
-  min-inline-size: 0;
+  max-inline-size: calc(100% - 46px);
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -308,10 +310,16 @@ textarea::placeholder {
   color: var(--hint);
   font-size: var(--text-size-ui);
   padding-right: 3px;
+  min-inline-size: 8px;
   white-space: nowrap;
+}
+.engine-status > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .engine-status i,
 .draft-badge i {
+  flex-shrink: 0;
   width: 5px;
   height: 5px;
   background: var(--hint);

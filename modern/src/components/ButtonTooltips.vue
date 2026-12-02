@@ -10,6 +10,7 @@ let anchor: HTMLButtonElement | undefined;
 let showTimer: ReturnType<typeof setTimeout> | undefined;
 let hideTimer: ReturnType<typeof setTimeout> | undefined;
 let observer: MutationObserver | undefined;
+let pointerInPanel = false;
 
 function describe(button: HTMLButtonElement, add: boolean) {
   const ids = new Set(button.getAttribute("aria-describedby")?.split(/\s+/).filter(Boolean));
@@ -27,6 +28,7 @@ function close() {
   anchor = undefined;
   content.value = undefined;
   placement.value = undefined;
+  pointerInPanel = false;
 }
 
 function position() {
@@ -62,10 +64,6 @@ async function show(button: HTMLButtonElement) {
 
 function enter(target: EventTarget | null, delay: number) {
   if (!(target instanceof Element)) return;
-  if (panel.value?.contains(target)) {
-    clearTimeout(hideTimer);
-    return;
-  }
   const button = target.closest<HTMLButtonElement>("button[data-tooltip]");
   if (!button) return;
   clearTimeout(hideTimer);
@@ -75,15 +73,38 @@ function enter(target: EventTarget | null, delay: number) {
   showTimer = setTimeout(() => void show(button), delay);
 }
 
+function overPanel(event: PointerEvent) {
+  const box = panel.value?.getBoundingClientRect();
+  return (
+    !!box &&
+    event.clientX >= box.left &&
+    event.clientX <= box.right &&
+    event.clientY >= box.top &&
+    event.clientY <= box.bottom
+  );
+}
+
+function followPointer(event: PointerEvent) {
+  if (overPanel(event)) {
+    pointerInPanel = true;
+    clearTimeout(hideTimer);
+  } else if (pointerInPanel) {
+    pointerInPanel = false;
+    if (!anchor?.matches(":hover, :focus-visible")) hideTimer = setTimeout(close, 100);
+  }
+}
+
 function pointerOver(event: PointerEvent) {
-  if (event.pointerType !== "touch") enter(event.target, 300);
+  if (event.pointerType === "touch") return;
+  if (overPanel(event)) followPointer(event);
+  else enter(event.target, 300);
 }
 
 function pointerOut(event: PointerEvent) {
   const from = event.target;
   const to = event.relatedTarget;
-  if (!(from instanceof Node) || (!anchor?.contains(from) && !panel.value?.contains(from))) return;
-  if (to instanceof Node && (anchor?.contains(to) || panel.value?.contains(to))) return;
+  if (!(from instanceof Node) || !anchor?.contains(from)) return;
+  if (to instanceof Node && anchor.contains(to)) return;
   if (anchor && anchor === document.activeElement && anchor.matches(":focus-visible")) return;
   clearTimeout(showTimer);
   hideTimer = setTimeout(close, 100);
@@ -104,6 +125,7 @@ function escape(event: KeyboardEvent) {
 onMounted(() => {
   document.addEventListener("pointerover", pointerOver, true);
   document.addEventListener("pointerout", pointerOut, true);
+  document.addEventListener("pointermove", followPointer, true);
   document.addEventListener("pointerdown", close, true);
   document.addEventListener("click", close, true);
   document.addEventListener("focusin", focusIn, true);
@@ -115,6 +137,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   document.removeEventListener("pointerover", pointerOver, true);
   document.removeEventListener("pointerout", pointerOut, true);
+  document.removeEventListener("pointermove", followPointer, true);
   document.removeEventListener("pointerdown", close, true);
   document.removeEventListener("click", close, true);
   document.removeEventListener("focusin", focusIn, true);
