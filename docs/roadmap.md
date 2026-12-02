@@ -66,9 +66,9 @@ maps today's adjustment points.
 - Keep offline package source lists synchronized with lock/runtime requirements;
   validate the resulting offline build after dependency changes. The current
   offline Node inputs include the locked Prettier tarball.
-- Verify the published website/manual and downloadable older databases against
-  the intended release. Follow the [release guide](releasing.md#publish-and-check-distribution)
-  for the GitHub Pages publishing source and deployment checks.
+- Verify the README and manual links and downloadable older databases against
+  the intended release. The [release guide](releasing.md#publish-and-check-distribution)
+  describes the GitHub Pages source and manual redirect.
 
 These items deliberately remain verification gates: no live store, website or
 hosted-run status was checked during documentation cleanup.

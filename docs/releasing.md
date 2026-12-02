@@ -39,12 +39,7 @@ interpreter before running the Python suite.
    README and manual, and update affected workflows in the manual. For new
    screenshots, use the [manual Playwright config](../modern/playwright.manual.config.ts)
    with the sample project.
-4. Create a separate website task branch from `gh-pages`. Update its
-   `index.html` and regenerate the HTML manual and images from the app
-   checkout using `python3 tools/build_site.py /path/to/website-worktree`.
-   Check links, anchors and images, and keep download URLs pointed at the
-   published release or store.
-5. Follow the [Flatpak packaging instructions](../packaging/flathub/README.md)
+4. Follow the [Flatpak packaging instructions](../packaging/flathub/README.md)
    to validate the local build and prepare the external manifest and source
    lists. Run the [app and packaging checks](testing.md), validate AppStream
    and desktop metadata, and record results and platform limits. Run the
@@ -64,8 +59,10 @@ interpreter before running the Python suite.
 3. Resolve the Flathub source commit from the published tag and submit the
    prepared update. Verify each architecture and the final permissions.
    Inspect the Snap edge build and verify the stable channel after promotion.
-4. Merge the reviewed website changes into `gh-pages` and check the GitHub
-   Pages source in repository settings. For branch-based publishing, the
-   static site lives at the root of `gh-pages`. Once the deployment succeeds,
-   open the published home page and manual and check the release and store
-   links.
+4. Check the release and store links in the [README](../README.md) and the
+   [user manual](manual/README.md). GitHub renders both from `master`.
+
+GitHub Pages publishes the root of `master`, with `README.md` as the
+[homepage](https://manuvarkey.github.io/GEstimator/). Existing
+[manual.html](https://manuvarkey.github.io/GEstimator/manual.html) links open the
+GitHub-rendered manual, including section links.

@@ -3655,3 +3655,8 @@ sections. The focused light and dark theme test and formatting checks passed.
 
 - Shortened the guide from 4,481 to 2,711 words and removed manual line wrapping within paragraphs and list items. Kept the existing section headings and 13 screenshots.
 - `tools/check_docs.py` passed across 61 Markdown files. The regenerated website manual had no hard line breaks and passed checks for 52 local links, anchors and assets. `git diff --check` passed in both worktrees.
+
+## README as the website homepage (2026-12-03)
+
+- GitHub Pages can publish the repository README directly from the root of `master`. The legacy `manual.html` URL opens the GitHub-rendered user manual. The previous Pages source is available on `gh-pages` if the source setting needs to be restored.
+- `tools/check_docs.py` and `git diff --check` passed. Chromium verified the legacy redirect with and without JavaScript and verified that section links are forwarded with JavaScript.
