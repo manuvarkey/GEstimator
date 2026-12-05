@@ -3803,3 +3803,26 @@ Remaining compatibility findings are recorded in the
   file's timestamp explicitly; it retains the reload and path-rejection
   assertions and changes no application loader behavior. The tag was held while
   correcting this release-check failure.
+
+## GEstimator 3.2.2 publication checks (2026-12-05)
+
+- Tagged `v3.2.2` at `505d7df`. Hosted quality run `47515048206` passed all
+  backend, browser, formatting and native jobs. Release run `47521028347`
+  successfully built Windows NSIS, Linux DEB/AppImage, Flatpak and Snap.
+- Verified the Snap Store reports `latest/edge` as 3.2.2, revision 59. Stable
+  remains 3.0.1, revision 56; no stable promotion was performed. The GitHub
+  draft contains all five distribution assets and the 3.2.2 release notes.
+- Downloaded the CI-built Linux packages. The DEB metadata reports version
+  3.2.2 and amd64. Its extracted frozen backend passed bundled PDF export with
+  no renderer on PATH on Ubuntu 26.04. This is an extracted-package check,
+  not a clean installed-target test.
+- Launched the extracted packaged application with isolated settings and a
+  disposable project against WebKitGTK 2.50.4. Its About dialog reports 3.2.2;
+  60 Program Settings tab selections followed by Cancel passed. Five Reports
+  facing-editor cycles and one full Reports accordion/navigation cycle passed.
+  Further automation stopped on a stale AT-SPI application reference while the
+  application and renderer processes remained alive; no additional cycles are
+  counted. The broader source-level native checks are recorded above.
+- The GitHub release remains a draft pending the clean-target installation
+  and PDF export checks required by the release guide, including Windows.
+  No installed Snap smoke test or external Flathub update was performed.
