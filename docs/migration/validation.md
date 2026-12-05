@@ -3660,3 +3660,112 @@ sections. The focused light and dark theme test and formatting checks passed.
 
 - GitHub Pages can publish the repository README directly from the root of `master`. The legacy `manual.html` URL opens the GitHub-rendered user manual. The previous Pages source is available on `gh-pages` if the source setting needs to be restored.
 - `tools/check_docs.py` and `git diff --check` passed. Chromium verified the legacy redirect with and without JavaScript and verified that section links are forwarded with JavaScript.
+
+## Program Settings tab switching on older WebKitGTK (2026-12-05)
+
+- GEstimator Snap 3.2.1 revision 58 froze after switching Program Settings tabs.
+  The main process and Python backend remained alive, while WebKitWebProcess
+  aborted with SIGABRT. A temporary crash tracer located the abort in
+  `WTF::WeakPtr<WebCore::RenderBox>::operator*()` during render-tree removal.
+  The installed GNOME runtime revision 153 supplied WebKitGTK 2.50.4. Updating
+  that runtime to revision 184 supplied 2.52.6, and the user confirmed that the
+  installed Snap stayed responsive.
+- Program Settings now keeps its six section panels mounted and uses `v-show`
+  to change visibility. This avoids repeated subtree destruction and preserves
+  expanded controls while editing. Cancel still discards the dialog draft;
+  opening the dialog again starts from saved preferences. Font enumeration
+  remains lazy on the first visit to Appearance.
+- A temporary native GTK/WebKit harness loaded the actual Vue dialog through
+  Vite and used the real Python backend. With WebKitGTK/JavaScriptCore 2.50.4
+  libraries from the old Snap runtime, the original component crashed on the
+  second cycle through the six sections. The patched component completed 30
+  cycles (180 tab selections), then three full dialog unmount/reopen cycles.
+  This ran outside Snap confinement with the older libraries, without graphics
+  or JIT overrides; it is source-level native evidence, not verification of a
+  rebuilt or published Snap package.
+- Added `programSettingsTabs.spec.ts` to exercise repeated section changes,
+  draft values and expanded controls, keyboard tab navigation, and Cancel/reopen
+  isolation through the real Python browser bridge. Its focused Chromium run
+  passed. `.venv/bin/python -m unittest discover -s tests` passed all 332 tests.
+  `npm run --prefix modern build` passed type checking and production bundling;
+  the existing warning about chunks over 500 kB remains.
+- Installed `requirements-dev.txt` into `.venv` and ran `npm ci --prefix modern`.
+  Changed-file quality checks passed after `tools/check_quality.py --fix`.
+  `PLAYWRIGHT_PORT=1428 npm run test:e2e` from `modern/` completed with 142
+  passed and one skipped large-project performance test. Documentation checks
+  and `git diff --check` passed. No Rust code changed, and no Snap package was
+  rebuilt, installed or published for this source patch.
+
+## Other app areas checked for the WebKitGTK crash (2026-12-05)
+
+Read-only follow-up to the Program Settings fix. A temporary native GTK/WebKit
+harness loaded the actual application through Vite, used the real Python
+backend, and operated disposable `.eproj` fixtures and isolated XDG directories.
+The native chooser/window/clipboard transport was adapted as in the browser
+harness. The older run used WebKitGTK/JavaScriptCore 2.50.4 from GNOME Snap
+runtime revision 153 outside confinement; comparison runs used host WebKitGTK
+2.52.6. No product source code changed for these checks.
+
+| Area | Operations on 2.50.4 | Result |
+| --- | --- | --- |
+| Main workspaces | 20 cycles through Schedule, Resources, Measurements, Analysis and Reports (100 view selections) | Completed without a renderer crash |
+| Project Settings | 15 dialog open/cancel cycles with nonempty Markdown notes; six Write/Preview pairs each (180 tab selections) | Completed without a renderer crash |
+| Project document tabs | 20 cycles between a project with Reports loaded and an empty tab (40 selections/remounts) | Completed without a renderer crash |
+| Notes/signature editors | Six notes pages and six signature blocks, 15 cycles through each; 15 Advanced HTML/Rich text pairs in Notes; Cancel | Completed without a renderer crash |
+| Table refresh | 30 matching/nonmatching search refreshes each in Schedule and Resources | Completed without a renderer crash |
+| Rate discrepancies | 25 show/expand/collapse/clear cycles | Completed without a renderer crash |
+| Attached database notes | 20 Library Manager open/expand/collapse/close cycles with nonempty Markdown notes | Completed without a renderer crash |
+| Help and MCP | 15 open/close cycles each for About, Application manual and MCP configuration; GPL/tools/skill-library disclosures toggled | Completed without a renderer crash |
+| Reports settings accordions | Open Report details, Page and typography and the ten section accordions, then select Schedule | Renderer aborted on the first cycle when leaving Reports |
+| Reports facing-page editor | Repeated open, Advanced HTML, Rich text and close actions | Renderer aborted on the eighth iteration in this run |
+| Program Settings facing-page editor | The same nested editor actions under Estimate defaults, with the outer-tab fix present | Renderer aborted on the second iteration in this run |
+
+The Reports accordion and both facing-editor failures captured SIGABRT traces
+with the same `RenderBox` weak-pointer assertion and upper render-tree frames
+as the original Program Settings freeze. The repeated counts are observations,
+not deterministic failure thresholds. A comparison run on 2.52.6 completed 12
+Reports accordion/leave/return cycles and 15 facing-editor cycles in each of
+Reports and Program Settings without a renderer crash.
+
+Rapid rich-text editor replacement produced a nonfatal SunEditor warning that
+an instance was destroyed before initialization completed. This also occurred
+on 2.52.6 and is distinct from the captured WebKit abort. These checks do not
+cover every project input, workbook chooser, PDF preview or export path, or a
+rebuilt Snap under confinement. Temporary test pages and processes were removed.
+Remaining compatibility findings are recorded in the
+[quality audit](../code-quality-audit.md#2026-12-05-remaining-crashes-with-webkitgtk-2504).
+
+## Report and facing-editor disclosure patch (2026-12-05)
+
+- Added a shared CSS guard for `details` within Reports and Program Settings.
+  It makes `::details-content` visible and hides closed body elements with
+  `display: none`, behind a selector-support check. This avoids the older
+  renderer's `content-visibility` path while retaining native summary keyboard
+  behavior, the exclusive Reports accordion group, existing editor lifetimes,
+  source conversion and persistence.
+- A guard limited to the facing editor and Reports passed the editing loops
+  but still crashed when cancelling Program Settings after facing edits. The
+  final guard covers every disclosure in both affected containers. The actual
+  source patch, without injected test CSS, completed 20 Reports accordion and
+  Schedule/Reports navigation cycles and 25 facing-editor open/HTML/rich-text/
+  close cycles in each host, including Program Settings Cancel. All three
+  scenarios passed with both WebKitGTK 2.50.4 and 2.52.6. Native harness limits
+  are the same as the preceding audit: actual application/real Python backend,
+  disposable fixtures and isolated XDG state, outside Snap confinement.
+- Added `reportDisclosureLifecycle.spec.ts`: three browser workflows exercise
+  accordion exclusivity, repeated view changes, native Enter disclosure control,
+  hidden body fields, facing source retention through editing-mode and close/
+  reopen cycles, and Cancel isolation. A first run exposed an ambiguous test
+  locator for nested summaries; the direct-child locator was corrected and the
+  focused rerun passed all three tests. Inspected light/compact and dark desktop
+  screenshots with the rich-text field in view; controls wrap and scroll within
+  their owning panels.
+- `.venv/bin/python -m unittest discover -s tests` passed all 332 tests.
+  `npm run --prefix modern build` passed type checking and production bundling,
+  retaining the existing warning about chunks over 500 kB. Changed-file quality
+  checks passed after `tools/check_quality.py --fix`. An initial full Chromium
+  run was interrupted by SIGTERM without a reported test failure. The clean
+  rerun (`PLAYWRIGHT_PORT=1428 npm run test:e2e`, from `modern/`, in a managed
+  user process) completed with 145 passed and one skipped large-project
+  performance test. Documentation checks and `git diff --check` passed.
+- No Rust/backend behavior changed and no patched Snap was rebuilt or published.

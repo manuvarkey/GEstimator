@@ -621,6 +621,15 @@ settings is chosen. Preview generation uses the existing shell busy state. Backg
 shows an indeterminate indicator in the report sidebar and a completion notice. Cancellation of the native
 save chooser leaves the composition intact and sends no export request.
 
+Reports and Program Settings retain native `details`/`summary` controls. Their
+scoped disclosure rules in [`style.css`](../../modern/src/style.css) hide closed
+bodies with `display: none` instead of the native `content-visibility` behavior.
+This avoids WebKitGTK 2.50.4 render-tree aborts when replacing rich-text editors,
+closing settings or leaving Reports. Native keyboard operation and the Reports
+accordion's exclusive `name` group remain intact. The rules are guarded by
+support for `::details-content`; the author source and backend validation paths
+are unchanged by this rendering workaround.
+
 ## Real-project rendering experiment
 
 The optional [prototype](../report-module-plan.md#try-the-prototype) can consume

@@ -4,6 +4,24 @@ Navigation: [documentation index](README.md) · [current architecture](architect
 · [development workflow](development-guidelines.md) · [verification](testing.md).
 This is a dated audit/debt record; current contracts are maintained separately.
 
+## 2026-12-05 remaining crashes with WebKitGTK 2.50.4
+
+Resolved in source with the scoped disclosure rendering workaround described in
+the [report contract](features/report-documents.md#desktop-workspace-lifetime).
+The initial Program Settings outer-tab fix did not cover the following nested
+lifetimes, which reproduced the same `RenderBox` weak-pointer abort:
+
+| Priority | Area | Reproduction and resolution |
+| --- | --- | --- |
+| P2 | Reports settings | Opening the settings accordions in sequence and switching to Schedule aborted on 2.50.4. A CSS guard now hides closed bodies without native `content-visibility`; 20 accordion/navigation cycles passed on 2.50.4 and 2.52.6. |
+| P2 | Shared facing-page editor | Repeated open, Advanced HTML/Rich text and close actions aborted in Reports and Program Settings → Estimate defaults. The same guard covers both containers, including other collapsed defaults panels; 25 cycles in each location and Program Settings Cancel passed on both renderer versions. |
+
+The workaround preserves native disclosure semantics and does not alter editor
+source conversion or persistence. Native checks used the application and real
+backend outside Snap confinement; no patched store package has been verified.
+The [validation log](migration/validation.md#report-and-facing-editor-disclosure-patch-2026-12-05)
+records regression checks and remaining platform limits.
+
 ## 2026-12-01 report template maintainability
 
 Report markup formerly lived in three Python string builders, its CSS in a

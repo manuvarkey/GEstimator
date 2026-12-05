@@ -1656,6 +1656,19 @@ kbd {
   color: var(--accent);
   border-bottom-color: var(--accent);
 }
+
+/* WebKitGTK 2.50.4 can abort when previously collapsed editor content is removed.
+   Keep native disclosure controls, but hide their bodies without content-visibility. */
+@supports selector(details::details-content) {
+  .program-settings-dialog details::details-content,
+  .report-workspace details::details-content {
+    content-visibility: visible;
+  }
+  .program-settings-dialog details:not([open]) > :not(summary),
+  .report-workspace details:not([open]) > :not(summary) {
+    display: none;
+  }
+}
 .batch-preview {
   margin-top: 12px;
 }

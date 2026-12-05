@@ -333,7 +333,11 @@ Program/appearance/MCP/library preferences are application settings, separate
 from `.eproj` project metadata. Program settings are validated by Python and
 stored in versioned frontend preferences. Do not add project-specific state to
 a global preference or store derived backend totals as preferences. The
-estimation skill selectors in Program Settings and the MCP ribbon share the
+Program Settings dialog keeps its section panels mounted while switching tabs;
+only the active panel is visible. This avoids a render-tree removal crash in
+older WebKitGTK and retains expanded controls until the dialog closes. Cancel
+still discards the isolated draft, and reopening starts from saved preferences.
+The estimation skill selectors in Program Settings and the MCP ribbon share the
 saved manifest ID and the active [MCP skill catalog](mcp.md#estimation-skills-resources).
 The ribbon saves and applies selection immediately, opens the user folder
 through the existing desktop folder command and refreshes the catalog.

@@ -130,8 +130,10 @@ async function reset() {
     </p>
     <p v-if="programSettingsWarning" class="dialog-error" role="status">{{ programSettingsWarning }}</p>
     <SettingsTabs v-model="tab" :tabs="sections" label="Program settings sections" :disabled="busy">
+      <!-- Keep panels mounted: WebKitGTK 2.50.4 can abort while removing a tab's render tree.
+           The shared draft still belongs to this dialog and is discarded on Cancel. -->
       <section v-if="draft">
-        <template v-if="tab === 'general'">
+        <div v-show="tab === 'general'">
           <h3>Rates and amounts</h3>
           <label class="field"
             >Regional format<select v-model="draft.number_locale" aria-label="Regional format" :disabled="busy">
@@ -201,8 +203,8 @@ async function reset() {
             ><input v-model="draft.export_break_items" type="checkbox" :disabled="busy" />Break item descriptions across
             multiple rows in exported workbooks</label
           >
-        </template>
-        <template v-else-if="tab === 'mcp'">
+        </div>
+        <div v-show="tab === 'mcp'">
           <h3>AI assistants (MCP)</h3>
           <label class="library-remember"
             ><input v-model="draft.mcp_enabled" type="checkbox" :disabled="busy" />Enable the MCP server for AI
@@ -213,13 +215,14 @@ async function reset() {
             that AI assistants on this computer can use to read and, if you allow it, edit the open project. Turning
             this off stops a running server.
           </p>
-        </template>
-        <template v-else-if="tab === 'estimate'"
-          ><fieldset :disabled="busy">
+        </div>
+        <div v-show="tab === 'estimate'">
+          <fieldset :disabled="busy">
             <legend>Defaults for new reports</legend>
-            <EstimateFieldsEditor v-model="draft.estimate_defaults" :disabled="busy" /></fieldset
-        ></template>
-        <template v-else-if="tab === 'appearance'">
+            <EstimateFieldsEditor v-model="draft.estimate_defaults" :disabled="busy" />
+          </fieldset>
+        </div>
+        <div v-show="tab === 'appearance'">
           <label class="field"
             >Theme<select v-model="appearanceDraft.theme" :disabled="busy">
               <option value="system">Follow system</option>
@@ -262,8 +265,8 @@ async function reset() {
             The system font list is unavailable. Desktop default and any saved font remain available.
           </p>
           <p v-else class="field-hint">Choose an installed font, or Desktop default to follow the system.</p>
-        </template>
-        <template v-else-if="tab === 'default'">
+        </div>
+        <div v-show="tab === 'default'">
           <p class="field-hint">
             Used by Analysis → Default rows and when opening an analysis with no calculation rows. An empty template
             leaves blank analyses empty.
@@ -274,8 +277,8 @@ async function reset() {
             prefix="Default row"
             :disabled="busy"
           />
-        </template>
-        <template v-else>
+        </div>
+        <div v-show="tab === 'modify'">
           <div class="settings-import-options">
             <section>
               <h3>Stored schedule rate</h3>
@@ -311,7 +314,7 @@ async function reset() {
               </template>
             </section>
           </div>
-        </template>
+        </div>
       </section>
     </SettingsTabs>
     <p v-if="error" role="alert" class="dialog-error">{{ error }}</p>
