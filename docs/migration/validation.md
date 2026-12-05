@@ -3769,3 +3769,30 @@ Remaining compatibility findings are recorded in the
   user process) completed with 145 passed and one skipped large-project
   performance test. Documentation checks and `git diff --check` passed.
 - No Rust/backend behavior changed and no patched Snap was rebuilt or published.
+
+## Prepare GEstimator 3.2.2 (2026-12-05)
+
+- Prepared the point release on `release/v3.2.2` from `ce099de`. Synchronized
+  npm/root lock metadata, the Cargo package/lock, Tauri, Snap version and DEB
+  filename, the in-tree Flathub tag and AppStream release date. Added release
+  notes and linked them from the README and manual. The notes also cover the
+  workbook subtotal correction in `f235c6d`, which is new since `v3.2.1`.
+- Version-consistency checks and `cargo metadata --locked --offline --no-deps`
+  passed. Regenerated the Flatpak source lists (1,039 Cargo, 142 npm, 28 Python
+  sources); all remained unchanged because no dependency versions changed.
+- Installed the pinned Python/build requirements and ran `npm ci --prefix modern`.
+  The frontend build initially found stale dependencies in this checkout;
+  after installing from the lock file, type checking and production bundling
+  passed. The existing large-chunk warning remains. The Python suite passed
+  all 332 tests. Changed-file formatting, documentation links, AppStream
+  validation without network access, desktop-file validation and diff checks
+  passed.
+- `npm run --prefix modern bundle:backend` rebuilt the Linux frozen backend and
+  passed its report smoke test with no renderer on PATH, including PDF export.
+  This is a build-tree check on Ubuntu 26.04, not a clean installed-package test.
+  Distribution Linux binaries continue to be built on Ubuntu 24.04 by CI.
+- The already tested fix includes 145 passing browser workflows (one skipped
+  performance test) and the native 2.50.4/2.52.6 checks recorded above. Hosted
+  candidate quality checks and release package builds will be followed before
+  reporting store publication. No new Windows installer or store revision has
+  been verified at this preparation checkpoint.

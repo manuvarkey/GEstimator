@@ -2,7 +2,7 @@
 
 Use GEstimator to prepare civil and electrical estimates, calculate rates and record measurements. The screenshots show a staff quarters estimate priced with the bundled DSR 2023 (Civil) database.
 
-This manual covers GEstimator 3.2. See [what's new in 3.2](../releases/3.2.0.md) and the [3.2.1 packaging notes](../releases/3.2.1.md). For development, see the [documentation index](../README.md).
+This manual covers GEstimator 3.2. See [what's new in 3.2](../releases/3.2.0.md), the [3.2.1 packaging notes](../releases/3.2.1.md) and the [3.2.2 maintenance fixes](../releases/3.2.2.md). For development, see the [documentation index](../README.md).
 
 - [1. The workspace](#1-the-workspace)
 - [2. Start or open a project](#2-start-or-open-a-project)
@@ -153,7 +153,7 @@ An expression can use up to 200 characters. Power exponents and rounding digits 
 
 - **Import workbook** in Schedule or Resources imports items or resources from an `.xlsx` sheet. Choose the sheet and header row, match columns to fields and review the preview before importing.
 - **Import analyses** imports rate analyses from a workbook.
-- **Export workbook** in Schedule or Resources writes the full estimate to Excel, including the schedule, resources, measurements, resource usage and rate analyses. The Schedule sheet keeps **SUB ANALYSIS** rows visible. In 3.2.1, it excludes their amounts from the total when estimate adjustments are active. Later builds exclude those amounts in every case.
+- **Export workbook** in Schedule or Resources writes the full estimate to Excel, including the schedule, resources, measurements, resource usage and rate analyses. The Schedule sheet keeps **SUB ANALYSIS** rows visible. In 3.2.1, it excludes their amounts from the total when estimate adjustments are active. Starting with 3.2.2, it excludes those amounts in every case.
 
 ### Compose an estimate report
 

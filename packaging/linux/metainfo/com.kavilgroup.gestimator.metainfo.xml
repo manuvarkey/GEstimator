@@ -59,6 +59,15 @@
   <project_group>Office</project_group>
   <content_rating type="oars-1.1" />
   <releases>
+    <release date="2026-12-05" version="3.2.2">
+      <description>
+        <p>Fix settings and report-editor freezes on older Linux WebKit runtimes.</p>
+        <ul>
+          <li>Keep settings tab changes and facing-page editing responsive</li>
+          <li>Exclude sub-analysis dependency amounts from standard workbook totals</li>
+        </ul>
+      </description>
+    </release>
     <release date="2026-12-02" version="3.2.1">
       <description>
         <p>Updates the Linux and Windows builds for PDF report support.</p>
