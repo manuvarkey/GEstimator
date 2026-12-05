@@ -1,6 +1,7 @@
 """Author templates preserve report values, reject active content and round trip safely."""
 
 import json
+import os
 import tempfile
 import unittest
 from base64 import b64encode
@@ -256,7 +257,12 @@ class ReportTemplates(unittest.TestCase):
         source.write_text("First {{ title }}", encoding="utf-8")
         environment = Environment(loader=_InstalledLoader(root))
         self.assertEqual(environment.get_template(source.name).render(title="report"), "First report")
+        original_time = source.stat().st_mtime_ns
         source.write_text("Changed {{ title }}", encoding="utf-8")
+        # Jinja reloads by modification time; rapid Windows writes can share a tick.
+        # Make the fixture edit observable without waiting for the filesystem clock.
+        edited_time = original_time + 2_000_000_000
+        os.utime(source, ns=(edited_time, edited_time))
         self.assertEqual(environment.get_template(source.name).render(title="report"), "Changed report")
         for name in ("../test.eproj", "/layout.html.j2", "C:/layout.html.j2", "..\\test.eproj"):
             with self.subTest(name=name), self.assertRaises(TemplateNotFound):

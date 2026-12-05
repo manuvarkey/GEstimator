@@ -3796,3 +3796,10 @@ Remaining compatibility findings are recorded in the
   candidate quality checks and release package builds will be followed before
   reporting store publication. No new Windows installer or store revision has
   been verified at this preparation checkpoint.
+
+- Candidate quality run `47514461068` found a Windows-only timing failure in
+  the installed-template reload test: two immediate fixture writes could share
+  the modification time used by Jinja's cache. The test now advances the edited
+  file's timestamp explicitly; it retains the reload and path-rejection
+  assertions and changes no application loader behavior. The tag was held while
+  correcting this release-check failure.
