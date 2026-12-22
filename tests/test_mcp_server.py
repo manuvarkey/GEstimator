@@ -58,6 +58,7 @@ class MCPFixture(unittest.TestCase):
         body = raw if raw is not None else json.dumps(message or dict(jsonrpc="2.0", id=1, method="ping"))
         connection.request(method, "/mcp", body=body if method == "POST" else None, headers=defaults)
         response = connection.getresponse()
+        self.response_headers = response.headers
         data = response.read()
         return response.status, json.loads(data) if data else None
 

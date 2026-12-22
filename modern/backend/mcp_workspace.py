@@ -10,6 +10,7 @@ from estimator.data.measurement import MeasurementItemCustom
 from estimator.data.schedule_amounts import Currency, is_billable_category, schedule_amount
 
 from . import estimate_adjustments, mcp_skills, metadata
+from .mcp_guidance import EXPRESSION_GUIDANCE, SKILL_GUIDANCE
 from .mcp_operations import OPERATIONS, ToolError, is_preview, validate
 from .mcp_writes import Writes
 from .numbers import decimal
@@ -20,7 +21,7 @@ READ_NOTES = (
     "they explain what the items include and how to pick the right one."
 )
 START_HERE = (
-    "1. Read the relevant skill and references with describe_source. "
+    f"1. {SKILL_GUIDANCE} "
     "2. Check available_sources, read source and category notes, and search for reusable items or resources before pricing custom work. "
     "3. Plan measurement headings by work package, phase or location. Use category=heading ID or $name when creating sheets. "
     "Record dimensions, deductions and source by storey, room, grid, element or run wherever the evidence allows. "
@@ -195,11 +196,7 @@ class Workspace(Writes):
         catalog = self.service.mcp.skill_libraries.active
         skills = catalog.skills()
         if section == "skills":
-            return dict(
-                library=catalog.library_id,
-                skills=skills,
-                hint="Read the skill whose description fits the work using its URI as section, then follow its references.",
-            )
+            return dict(library=catalog.library_id, skills=skills, hint=SKILL_GUIDANCE)
         uri = section if section.startswith(mcp_skills.SCHEME) else mcp_skills.SCHEME + section.partition(":")[2]
         try:
             text = catalog.read_resource(uri)["contents"][0]["text"]
@@ -494,7 +491,7 @@ class Workspace(Writes):
                         user_data=[str(v) for v in item.user_data],
                     )
                 )
-            return dict(templates=result)
+            return dict(templates=result, expressions=EXPRESSION_GUIDANCE)
         self.require_project()
         editor = self.editor
         if editor.measurement_draft:

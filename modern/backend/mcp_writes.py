@@ -5,6 +5,7 @@ from decimal import Decimal
 
 from estimator import misc
 
+from .mcp_import_checks import schedule_import_warnings
 from .mcp_operations import OPERATIONS, ToolError, is_preview, validate
 from .numbers import decimal
 
@@ -298,6 +299,8 @@ class Writes:
                 if current is not None and current != stored:
                     warnings.append(dict(code=imported, stored=str(stored), recalculated=str(current)))
         self.place_items(kind, codes, args.get("position", {}))
+        if kind == "schedule":
+            warnings.extend(schedule_import_warnings(db, self.service.db, code_map))
         return dict(
             imported=data["imported"],
             skipped=data["skipped"],

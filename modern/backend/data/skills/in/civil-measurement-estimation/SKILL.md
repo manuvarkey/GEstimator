@@ -5,22 +5,15 @@ description: Civil building takeoff for a GEstimator estimate (earthwork, concre
 
 # Civil measurement estimation
 
+Follow the [Indian estimate basis](gestimator://skills/in/estimate-basis) and its shared estimate and measurement guides.
+
 Use this skill to turn civil drawings, schedules or model quantities into measurement lines and proposed schedule items. Measure to the applicable part of IS 1200, the project specification and the full description of the adopted schedule item. Record the contract’s order of precedence. If two payment rules conflict and the contract does not resolve them, show both quantities and flag the disputed item. Establish statutory and local design requirements separately.
-
-**Work inside GEstimator.** The estimate is the GEstimator project: schedule items with linked measurement sheets. Record each quantity as measurement records with its dimensions or counts, deductions, location and source, so the project shows how it was derived. Do not compute quantities in a script or spreadsheet and enter only totals, and do not keep the estimate in a separate workbook; when a workbook is wanted, use `project action=export_xlsx`.
-
-**Order of work.** Read the reference for each trade you actually measure. Reuse its rules and the category notes across matching items within the same source edition. Then read the database notes (`describe_source` overview, then `section=category:<name>` for each category) **before** searching for or choosing items, not afterwards to check them. Read a linked reference as an MCP resource, or with `describe_source section=<its gestimator:// link>`.
-
-**Sources.** Use the GEstimator sources, their notes and these skills. Do not search the web for rates, schedule books, item texts or standards: the attached source is the adopted schedule, and these skills carry the standards checked for this work. Cite the schedule by the book and edition its notes give (`describe_source` overview). Where an item, criterion or clause is not covered, state the assumption and list it for review instead of looking it up.
 
 ## 1. Establish the basis
 
-1. Call `get_state`. Note the open project and the attached sources. Skills are readable without an open project, but measurements need one.
-2. Identify the adopted schedule (DSR, state SOR) and its edition. Call `describe_source` on that source and read its About section: edition, rate basis and the specification it follows. For DSR 2023 this is CPWD Specifications 2019 Vol. I and II.
-3. Read `describe_source section=category:<name>` for each chapter you will use. Category notes say what items include and which item to pick.
-4. Record the project specification clauses that change measurement or inclusions (for example "plaster measured both faces", "formwork included in RCC rate").
+For DSR 2023 the specification is CPWD Specifications 2019 Vol. I and II.
 
-If the user has not said which schedule applies, list the attached sources and ask. Do not assume an edition.
+Record the project specification clauses that change measurement or inclusions (for example "plaster measured both faces", "formwork included in RCC rate").
 
 ## 2. Take off the quantities
 
@@ -64,7 +57,7 @@ Checks before you present the draft:
 
 ## 4. Record measurement lines
 
-Record every line with these fields:
+Use these fields in the draft takeoff. Keep the measurement record description to the location or route needed within its sheet.
 
 | Field | Content |
 |---|---|
@@ -77,30 +70,17 @@ Record every line with these fields:
 | Source | Drawing number and revision, schedule row, model element ID or user statement |
 | Assumptions | Any value not taken from a source, marked provisional |
 
-Use separate records for each identifiable storey, room, grid, element or route. For IFC, check model units and storey containment, count placed instances and record element IDs or identifiable ranges. If the source lacks that detail, record the finest supported location and mark each assumed quantity with its basis. Verify that openings and junctions are accounted for once.
-
 The source field is independent of how the quantity was obtained. A manual takeoff, a schedule row and a model export all enter the same line format. In the `_1_NLBH` template each record is No, L, B, H. Its total is the product of the non-empty fields. Enter a deduction as a record with a negative No.
 
 ## 5. Match schedule items
 
-1. Search with `search_items` using the work, material, mix and location words ("brick work superstructure 1:6", "centering shuttering slab"). Results give the parent heading; children add only the variant.
+1. For unknown codes, search with `search_items` using the work, material, mix and location words ("brick work superstructure 1:6", "centering shuttering slab"). Results give the parent heading; children add only the variant.
 2. Read the candidates with `get_items`. Compare the heading and child description, unit, specification reference and inclusions with the measured work.
-3. Propose one item per line. Say why it fits. Mark it **ambiguous** when two items fit or an input decides between them. Mark it **unmatched** when no item fits. Never use a heading, a resource (basic rate), a mortar or a sub-analysis as a BOQ item.
+3. Propose one payable item per measurement line. Say why it fits. Mark it **ambiguous** when two items fit or an input decides between them. Mark it **unmatched** when no item fits. Never use a heading, a resource (basic rate), a mortar or a sub-analysis as a BOQ item.
 4. Do not add GST, overheads, water charges or cess on top of a complete schedule rate.
 
 ## 6. Present, then apply on request
 
-Present the draft as a table: measurement lines grouped by proposed item, totals, ambiguous and unmatched items, missing inputs and assumptions. Ask the user to review it.
-
-Write only when the user asks you to apply the estimate:
-
-- `import_items` to bring the matched items into the project (it keeps their ancestors and returns a `code_map`).
-- `get_measurements` lists existing measurement categories as rows of type `Heading`. Group sheets by work package, phase or location. Reuse a suitable heading or use `edit_measurements` with `{"action":"create","description":"Ground-floor concrete","ref":"ground-floor"}` to create one. Set `category` on each sheet to the heading ID or the same-call reference (for example `$ground-floor` or `$lighting`). Verify each sheet's `category_id` with `get_measurements`.
-- Use `get_measurements section=templates` to check editable columns and outputs, then `edit_measurements` to create and link the sheets and fill their records. For related quantities measured in the same rows, use `_2_LLLLL` (L1–L5) or `_3_NNNNNNNN` (N1–N8), linking each column to its schedule code in column order. Use `_1_NLBH` when a quantity needs a product of dimensions, and use the appropriate specialised template for reinforcement and other template-specific calculations.
-- `recalculate what=quantities` with an explicit rounding choice.
-- `edit_analysis` only when the user asks for a rate analysis change.
-- Group related writes in `batch` so they are one undo step. Pass `if_revision` from the last response. Use `preview: true` where a tool offers it before a large change.
-
-Fix validation errors from the field and hint they return. Do not retry the same call unchanged. Check `get_summary` after writing. The deliverable is the saved GEstimator project (`project action=save_copy` for a new project, then `save`). Make a workbook only when the user asks for one: export it with `project action=export_xlsx` and do not edit the exported file, because its total is GEstimator's total. The Schedule sheet ends with the imported analysis dependencies (the SUB ANALYSIS category) at zero quantity; they add nothing to the total. If a total looks different from `get_summary`, report it rather than correcting the file.
+Present the draft for review as set out in the Indian estimate basis.
 
 For an early brief without structural drawings, use [concept quantities](gestimator://skills/in/civil-measurement-estimation/references/concept.md). Reconcile [shared building and site items](gestimator://skills/in/civil-measurement-estimation/references/package-interfaces.md) before combining BOQs.

@@ -4,6 +4,27 @@
 > [testing guide](../testing.md) for current guidance. Later entries may supersede
 > earlier limits; keep historical results in their original date context.
 
+MCP shared skill reminders (2026-12-22). Verified startup and state guidance,
+two isolated HTTP sessions, resource and tool reads, refresh invalidation,
+anonymous requests and one reminder per guide in an undoable batch. Entered
+the four documented expression examples through MCP and checked retained text
+and NLBH totals (18, 0.071, 5 and 6.928). On Windows, Python discovery with
+`GIT_CONFIG_COUNT=0` passed 333 tests with three symlink skips. Playwright
+passed 145 with the large-project performance test skipped. The frontend build
+passed with a chunk-size warning. Changed-file quality, documentation and
+whitespace checks passed. Retrieval tracking cannot verify agent comprehension.
+
+Shared estimating skills (2026-12-22). Added estimate preparation, measurement
+and common Indian guidance. Verified catalog selection, refresh, shared references
+and coverage of the installed measurement templates. Checked DSR (E&M) 2025
+schedule warnings for omitted parents, skipped conflicts with a different
+reference and renamed parent and child codes. On Windows, 331 Python
+tests passed and three symlink tests skipped. The full run used
+`GIT_CONFIG_COUNT=0` to avoid an inherited empty Git configuration value.
+Playwright passed 145 tests and skipped one. The frontend build passed with
+a large-chunk warning. Changed-file quality, documentation and whitespace
+checks passed. These checks cover skill delivery and content, not agent adherence.
+
 Windows CI browser validation and workflow decoupling (2026-11-23): **239 Python tests pass** and the production frontend build (`vue-tsc --noEmit && vite build`) succeeds cleanly. Resolved eight failing Playwright browser scenarios on Windows CI across four root causes:
 1. Windows 8.3 short name and canonical path identity: added backend `path.canonical` service method to resolve filesystem paths via `resolve_input` (strictly resolving 8.3 aliases and symlinks), implemented canonical/case-insensitive path comparison in `documents.ts` (`findDocumentForPath`, `pathsEqual`, `normalizePath`), deduplicated recent project entries consistently without stripping requested paths, and prevented duplicate tab instantiation when opening existing projects through OS events or dialog inputs.
 2. Cross-platform layout: added a 3px cushion to 2D canvas measurement in `RibbonToolbar.vue` to prevent subpixel word wrapping on Segoe UI under 80px button width; enforced bounded `targetHeight` and width-sensitive ResizeObserver handling in `middleEllipsis.ts` with `calc(5 * 1.35em)` fallback in `style.css`; documented subpixel row centering in Tabulator versus text editor flex-start alignment in `workspace.spec.ts`.

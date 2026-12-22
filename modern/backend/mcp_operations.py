@@ -510,7 +510,7 @@ def is_preview(name, args):
     )
 
 
-def execute(service, name, arguments):
+def execute(service, name, arguments, *, skill_session=None):
     if not isinstance(name, str) or name not in OPERATIONS:
         raise ToolError("unknown_tool", "Unknown tool", "name", list(OPERATIONS))
     operation = OPERATIONS[name]
@@ -553,4 +553,10 @@ def execute(service, name, arguments):
                     message="Operation applied, but the recovery copy could not be updated. Save the project.",
                 )
             )
+    # Advice follows existing warnings and never participates in the editor transaction.
+    catalog = service.mcp.skill_libraries.active
+    if name == "describe_source" and "uri" in data:
+        service.mcp.skill_sessions.record(skill_session, catalog, data["uri"])
+    elif operation["write"]:
+        service.mcp.skill_sessions.advise(skill_session, catalog, name, args, warnings)
     return dict(data=data, revision=service.revision, warnings=warnings)

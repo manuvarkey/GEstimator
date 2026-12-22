@@ -187,7 +187,7 @@ class Service:
                     raise ValueError("MCP listener stopped; reconnect and read state before retrying")
                 from .mcp_server import read_tool
 
-                return read_tool(self, p.get("name"), p.get("arguments", {}))
+                return read_tool(self, p.get("name"), p.get("arguments", {}), p.get("_skill_session"))
             raise ValueError("Unknown MCP operation")
         if method == "path.canonical":
             return project_files.canonical_path(p)

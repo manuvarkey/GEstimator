@@ -48,7 +48,7 @@ The choices come from discovered manifests. **Generic** (`generic`) is the defau
 and follows project-specific measurement rules. **IN** (`in`) provides Indian
 building and infrastructure takeoff, internal plumbing and fire services, preliminary lighting, LV distribution, backup supply and lightning protection, and schedule matching. The selected
 library is published together with the bundled `shared` library, which contains
-the rate-analysis skill. Shared is included automatically with any selection.
+estimate preparation, measurement and rate analysis. Shared is included automatically with any selection.
 
 ### Library folders and manifest
 
@@ -95,6 +95,9 @@ Link to references with their full qualified URIs. For example:
 
 - Skill document: `gestimator://skills/office/office-takeoff`
 - Supporting document: `gestimator://skills/office/office-takeoff/references/checklist.md`
+- Indian schedule and specification guidance: `gestimator://skills/in/estimate-basis`
+- Shared estimate preparation: `gestimator://skills/shared/estimate-preparation`
+- Shared measurement: `gestimator://skills/shared/measurement`
 - Shared rate analysis: `gestimator://skills/shared/rate-analysis`
 
 A skill ID can appear in multiple libraries. The library segment in the URI
@@ -142,6 +145,25 @@ Clients can use tools for the same discovery and content:
   `describe_source` puts the notes first and `import_items` warns about relevant
   unread notes tracked since the listener started.
 
+### Shared skill reminders
+
+The initialization instructions, `get_state.start_here` and the skill listing tell
+clients which shared guides to read alongside the relevant trade guidance.
+Successful `resources/read` and `describe_source` calls for the actual shared
+document count. Listing skills or reading a trade guide alone does not.
+
+| Shared guide | Operations that check for a read |
+| --- | --- |
+| Estimate preparation | Import, upsert or move schedule items or schedule categories, including schedule workbook imports |
+| Measurement | Edit measurements or recalculate quantities |
+| Rate analysis | Edit analyses, apply analysis rules, recalculate rates or source prices, or import, upsert or move resources or resource categories |
+
+Successful operations, including supported previews, return a `skill_not_read`
+warning with the missing guide's `uri` and a suggested read. A batch returns at
+most one such warning per guide. These reminders do not reject edits, modify
+undo history or establish that an agent followed the guidance. Read the guide
+and check the completed operation before making further changes.
+
 Each measurement record can identify a drawing, schedule, user statement or
 IFC quantity supplied by an external tool. Direct IFC import is deferred.
 
@@ -152,6 +174,13 @@ Items are identified by code within a source: `project` (default), an attached I
 `browse` without `under` lists categories. With `under`, it lists children of that category or schedule parent code; `depth` defaults to 1. Listings return `{items, total, offset, next_offset}` and use short titles by default. `fields: "full"` includes full descriptions. `get_items` always returns full definitions. Measurement record pages use `record_offset` and return `next_offset`.
 
 `import_items` includes ancestors by default, and returns `code_map` from source codes to destination codes. Collision choices are `error`, `skip`, `rename` (default), and `update`. `qty` uses source codes. `rate_mode` is `recalculate` (default) or `stored`; rate differences are reported as `{code, stored, recalculated}` warnings. Imported resource prefixes and sub-analysis dependencies use the original engine. Analysis dependencies go to the SUB ANALYSIS category under the source's resource prefix (for example `DC23:6.1.1`); an item selected together with an item whose analysis uses it is imported as a schedule item as well. The SUB ANALYSIS category is kept after all other categories (schedule view, resources and workbook export), also when an earlier project is opened.
+
+After schedule placement, `import_items` checks mapped rows, including conflicts
+retained by `skip`. A `schedule_parent_mismatch` warning identifies a missing or
+different parent by `item`, `expected_parent` and `actual_parent`. A
+`missing_source_reference` warning gives the `item` and expected `reference`
+(database project code and original item code). These checks leave the selected
+conflict policy and project data intact. They do not infer sources for manual entries.
 
 Insertion defaults to natural code order among siblings (`1.2` before `1.10`). Explicit placement is `{before: code}`, `{after: code}`, `{parent: code, index}`, or `{category: name, index}`; indices are zero-based. Whole selected subtrees retain their hierarchy. Categories use `kind: "category"`, `category_kind: "schedule" | "resource"`, and category **names** in `codes`. For category upserts, `description` names the new category and `code` optionally names the existing one to rename.
 
@@ -177,11 +206,15 @@ Insertion defaults to natural code order among siblings (`1.2` before `1.10`). E
    that group in request order and cannot be combined with `after` on the same sheet. Use `after` for explicit insertion
    after a heading or sheet. On a new heading, `after` places it after the anchor's
    whole group. Check the sheet's `category_id` in the paged measurement list.
-   Record individual storeys, rooms, elements or circuit routes where the source
-   supports them. Include each record's source and the basis of provisional inputs.
+   Measurement headings group sheets independently of schedule categories.
+   Record individual rooms, elements or routes where the source supports them.
+   Omit information already clear from the heading or linked item. Keep common
+   source references and the basis of provisional inputs in link remarks or takeoff notes.
 
    Discover editable columns and the number of outputs with
-   `get_measurements section=templates`. When related items share the same
+   `get_measurements section=templates`. The response includes one `expressions`
+   hint alongside `templates` with examples of [numeric expressions](backend.md#numeric-evaluation)
+   for editable numeric record fields. When related items share the same
    takeoff rows, use one multi-output sheet. The five lengths in
    `_2_LLLLL` map to `links` in L1–L5 order. The eight quantities in
    `_3_NNNNNNNN` map to `links` in N1–N8 order. Omit trailing unused links
@@ -222,7 +255,15 @@ Every HTTP tool uses the same bounded, serialized service/SQLite owner thread as
 
 Closing settings leaves the server running. Stop and application shutdown release its listener. Listener generation is rechecked when queued requests execute; old requests cannot edit after restart. An already executing transaction finishes before Stop. Occupied ports and invalid saved configuration remain recoverable. Automatic startup restores the saved endpoint/token/access mode. Settings show request count and last method/tool without logging tokens, headers or project content. MCP tools cannot change their own listener configuration or execute shell commands.
 
-The transport retains MCP 2025-11-25 Streamable HTTP JSON responses and negotiation for 2025-11-25/2025-06-18/2025-03-26. POST individual JSON-RPC messages to `/mcp` with `Accept: application/json, text/event-stream` and `Content-Type: application/json`. Notifications return 202; GET returns 405. No MCP HTTP session IDs, unsolicited SSE, OAuth discovery, remote binding or standalone stdio hosting are provided. Internal desktop document-session IDs belong to the separate runtime protocol.
+The transport retains MCP 2025-11-25 Streamable HTTP JSON responses and negotiation for 2025-11-25/2025-06-18/2025-03-26. POST individual JSON-RPC messages to `/mcp` with `Accept: application/json, text/event-stream` and `Content-Type: application/json`. Notifications return 202. GET and DELETE return 405. The server does not provide unsolicited SSE, OAuth discovery, remote binding or standalone stdio hosting.
+
+Return the `Mcp-Session-Id` response header from `initialize` on subsequent
+requests to keep skill reads separate by client. This ID only tracks reminders.
+It grants no access and cannot select a desktop document. The listener keeps
+up to 256 recently used sessions in memory. Missing, unknown or evicted IDs
+still allow authenticated calls but cannot suppress subsequent reminders.
+Refreshing or selecting a skill library invalidates prior reads. Restarting
+the listener discards its sessions.
 
 
 ## Implementation ownership and extension checks
@@ -235,6 +276,7 @@ The transport retains MCP 2025-11-25 Streamable HTTP JSON responses and negotiat
 | Write intents reusing application commands | [`mcp_writes.py`](../../modern/backend/mcp_writes.py) |
 | Disposable read-only SQL projections | [`mcp_query.py`](../../modern/backend/mcp_query.py) |
 | Skill manifests, discovery and resource snapshots | [`mcp_skills.py`](../../modern/backend/mcp_skills.py) |
+| Shared prompts, session read tracking and reminders | [`mcp_guidance.py`](../../modern/backend/mcp_guidance.py) |
 | Serialized dispatch and active document selection | [`runtime.py`](../../modern/backend/runtime.py) |
 | Desktop skill controls and catalog preferences | [`MCPRibbon.vue`](../../modern/src/components/MCPRibbon.vue), [`skillLibraries.ts`](../../modern/src/skillLibraries.ts) |
 | UI connection controls and preference restoration | [`mcp.ts`](../../modern/src/mcp.ts) |
