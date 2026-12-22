@@ -4,6 +4,13 @@
 > [testing guide](../testing.md) for current guidance. Later entries may supersede
 > earlier limits; keep historical results in their original date context.
 
+Report editor CI timing (2026-12-22). Run 51 logged a 5.2-second report
+settings write during the SunEditor workflow. The three checks for completed
+edits now allow the report suite's 25-second wait for the status change.
+All three focused Playwright tests passed locally, including the new check
+for the edited cell before preview. Run 52 also passed all 341 backend tests
+on Windows, including the symlink isolation case.
+
 Shared resource isolation (2026-12-22). CI run 51 exposed a stale resource
 count in the symlink test. The test now checks every published URI against
 the office skill and shared guides, including any unexpected reference.
