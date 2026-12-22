@@ -113,8 +113,9 @@ def full_row(row, kind, enrichment=None, compact=False):
 
 
 class Workspace(Writes):
-    def __init__(self, service):
+    def __init__(self, service, *, skill_session=None):
         self.service = service
+        self.skill_session = skill_session
 
     def require_project(self):
         if self.service.db is None:
@@ -180,16 +181,6 @@ class Workspace(Writes):
     def call(self, name, args, warnings):
         method = getattr(self, name)
         return method(args, warnings)
-
-    def notes_read(self):
-        """Note sections read since the server started, as (source name, section)."""
-        mcp = self.service.mcp
-        if not hasattr(mcp, "notes_read"):
-            mcp.notes_read = set()
-        return mcp.notes_read
-
-    def source_name(self, identity):
-        return self.editor.libraries[identity][0] if identity in self.editor.libraries else None
 
     def skill(self, section):
         """Read the current skill catalog or a qualified document without a project."""
@@ -290,8 +281,6 @@ class Workspace(Writes):
             return self.skill(section)
         identity, db = self.source(args.get("source", "project"))
         enrichment = metadata.read(db)
-        if identity is not None:
-            self.notes_read().add((self.source_name(identity), section))
         if section == "schema":
             from .mcp_query import SCHEMA
 
@@ -324,6 +313,8 @@ class Workspace(Writes):
             result = {kind: [row for row in rows if row["name"] == name] for kind, rows in groups.items()}
             if name in category_notes:
                 result["notes"] = category_notes[name]
+                if identity is not None:
+                    self.service.mcp.skill_sessions.record_note(self.skill_session, db, section)
             return result
         if section != "overview":
             raise ToolError(
@@ -364,6 +355,8 @@ class Workspace(Writes):
                 provenance=enrichment.get("provenance", {}),
                 ai_generated=True,
             )
+        if identity is not None and general:
+            self.service.mcp.skill_sessions.record_note(self.skill_session, db, section)
         return result
 
     def user_dictionary(self):

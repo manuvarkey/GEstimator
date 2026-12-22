@@ -2,11 +2,13 @@
 
 import json
 import re
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from estimator import misc
 from modern.backend import mcp_skills
 from modern.backend.mcp_operations import ToolError, execute
 from modern.backend.mcp_server import INSTRUCTIONS
@@ -298,6 +300,18 @@ class SkillsThroughTools(unittest.TestCase):
         result = execute(self.s, "import_items", dict(source=source, kind="schedule", codes=["1.55.3"]))
         self.assertFalse([w for w in result["warnings"] if w.get("code") == "notes_not_read"])
 
+    def test_same_named_snapshots_have_independent_notes(self):
+        self.s.mcp.access = "read-write"
+        execute(self.s, "project", dict(action="new"))
+        with tempfile.TemporaryDirectory() as directory:
+            copy = Path(directory) / "DSREM2025.eproj"
+            shutil.copyfile(misc.abs_path("database", copy.name), copy)
+            for section in ("overview", "category:WIRING"):
+                execute(self.s, "describe_source", dict(source="bundled:" + copy.name, section=section))
+            result = execute(self.s, "import_items", dict(source=str(copy), kind="schedule", codes=["1.10.3"]))
+            warning = next(w for w in result["warnings"] if w["code"] == "notes_not_read")
+            self.assertEqual(warning["sections"], ["overview", "category:WIRING"])
+
 
 class SkillResourcesOverHTTP(MCPFixture):
     def setUp(self):
@@ -344,6 +358,10 @@ class SkillResourcesOverHTTP(MCPFixture):
         )["result"]
         self.assertEqual(initialized["capabilities"]["resources"], dict(listChanged=False))
         self.assertIn("gestimator://skills/", initialized["instructions"])
+        instructions = initialized["instructions"]
+        self.assertLess(instructions.index("contractual requirements"), instructions.index("library-specific guidance"))
+        self.assertLess(instructions.index("library-specific guidance"), instructions.index("shared defaults"))
+        self.assertIn("Flag conflicts", instructions)
         for guide in SHARED:
             self.assertIn(guide, initialized["instructions"])
         self.assertLess(len(INSTRUCTIONS.split()), 230)
@@ -376,7 +394,8 @@ class SkillResourcesOverHTTP(MCPFixture):
         self.assertEqual(self.runtime.call("mcp.status")["last_activity"], "Resource: " + reference)
         self.assertFalse(self.tool("get_state")["structuredContent"]["data"]["project_open"])
 
-    def test_reads_are_per_client_and_expire_when_the_snapshot_changes(self):
+    def start_clients(self):
+        """Start a writable project with two independent MCP sessions."""
         self.runtime.call("mcp.configure", dict(access="read-write"))
         self.start()
         self.runtime.call("project.new")
@@ -385,15 +404,46 @@ class SkillResourcesOverHTTP(MCPFixture):
             self.rpc("initialize")
             return self.response_headers["Mcp-Session-Id"]
 
-        def request(session, method, **params):
-            status, response = self.http(
-                message=dict(jsonrpc="2.0", id=8, method=method, params=params), headers={"Mcp-Session-Id": session}
-            )
-            self.assertEqual(status, 200)
-            return response["result"]
+        first, second = initialize(), initialize()
+        self.assertTrue(first and second)
+        self.assertNotEqual(first, second)
+        return first, second
 
+    def request(self, session, method, **params):
+        """Return the RPC result for one client without sharing headers across requests."""
+        status, response = self.http(
+            message=dict(jsonrpc="2.0", id=8, method=method, params=params), headers={"Mcp-Session-Id": session}
+        )
+        self.assertEqual(status, 200)
+        return response["result"]
+
+    def test_database_notes_are_independent_by_client_and_section(self):
+        first, second = self.start_clients()
+        source = "bundled:DSREM2025.eproj"
+
+        def call(session, name, **kwargs):
+            reply = self.request(session, "tools/call", name=name, arguments=dict(source=source, **kwargs))
+            self.assertFalse(reply["isError"], reply)
+            return reply["structuredContent"]
+
+        def missing(session):
+            result = call(session, "import_items", kind="schedule", codes=["1.10.3"], on_conflict="skip")
+            return [w["sections"] for w in result["warnings"] if w["code"] == "notes_not_read"]
+
+        call(first, "describe_source", section="overview")
+        call(second, "describe_source", section="category:WIRING")
+        self.assertEqual(missing(first), [["category:WIRING"]])
+        self.assertEqual(missing(second), [["overview"]])
+        call(first, "describe_source", section="category:WIRING")
+        self.runtime.call("mcp.refresh_skill_libraries")
+        self.assertEqual(missing(first), [])
+        self.assertEqual(missing(second), [["overview"]])
+        call("", "describe_source", section="overview")
+        self.assertEqual(missing(""), [["overview", "category:WIRING"]])
+
+    def test_reads_are_per_client_and_expire_when_the_snapshot_changes(self):
         def reminders(session):
-            reply = request(
+            reply = self.request(
                 session,
                 "tools/call",
                 name="edit_measurements",
@@ -403,14 +453,12 @@ class SkillResourcesOverHTTP(MCPFixture):
             self.assertEqual(json.loads(reply["content"][0]["text"]), reply["structuredContent"])
             return [w["uri"] for w in reply["structuredContent"]["warnings"] if w["code"] == "skill_not_read"]
 
-        first, second = initialize(), initialize()
-        self.assertTrue(first and second)
-        self.assertNotEqual(first, second)
+        first, second = self.start_clients()
         uri = mcp_skills.SCHEME + "shared/measurement"
-        request(first, "resources/read", uri=uri)
+        self.request(first, "resources/read", uri=uri)
         self.assertEqual(reminders(first), [])
         self.assertEqual(reminders(second), [uri])
-        request(second, "tools/call", name="describe_source", arguments=dict(section=uri))
+        self.request(second, "tools/call", name="describe_source", arguments=dict(section=uri))
         self.assertEqual(reminders(second), [])
         self.assertEqual(reminders(""), [uri])
         self.runtime.call("mcp.refresh_skill_libraries")

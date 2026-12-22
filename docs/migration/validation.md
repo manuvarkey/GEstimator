@@ -4,6 +4,15 @@
 > [testing guide](../testing.md) for current guidance. Later entries may supersede
 > earlier limits; keep historical results in their original date context.
 
+MCP database note tracking and guidance precedence (2026-12-22). Verified
+independent overview and category reminders across clients and same-named
+database snapshots, anonymous requests and skill refresh. The initialization
+instructions remain within the word budget. Windows Python discovery with
+`GIT_CONFIG_COUNT=0` passed 335 tests with three symlink skips. Playwright
+passed 145 with the large-project performance test skipped. The production
+build passed with a chunk-size warning. Changed-file quality, documentation
+and whitespace checks passed.
+
 MCP shared skill reminders (2026-12-22). Verified startup and state guidance,
 two isolated HTTP sessions, resource and tool reads, refresh invalidation,
 anonymous requests and one reminder per guide in an undoable batch. Entered

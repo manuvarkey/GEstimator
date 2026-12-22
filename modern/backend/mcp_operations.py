@@ -528,7 +528,7 @@ def execute(service, name, arguments, *, skill_session=None):
             )
     from .mcp_workspace import Workspace
 
-    workspace = Workspace(service)
+    workspace = Workspace(service, skill_session=skill_session)
     previous_db = service.db
     preview = is_preview(name, args)
     atomic = operation["write"] and name not in ("project", "history") and not (name == "delete_items" and preview)

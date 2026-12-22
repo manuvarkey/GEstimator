@@ -1,4 +1,4 @@
-"""Shared skill prompts and advisory read tracking for MCP clients."""
+"""Shared skill prompts and session-specific skill and database note reminders."""
 
 import secrets
 import weakref
@@ -44,19 +44,27 @@ def required_skills(name, args):
         yield ESTIMATE if kind == "schedule" else ANALYSIS
 
 
+class _SessionReads:
+    """Keep only read markers. Closed database snapshots can be released independently."""
+
+    def __init__(self):
+        self.skills = {}
+        self.notes = weakref.WeakKeyDictionary()
+
+
 class SkillSessions:
     """Track successful reads only. Session IDs never confer access or select a project."""
 
     def __init__(self):
         self._lock = Lock()
         self._sessions = OrderedDict()
-        self._local = {}
+        self._local = _SessionReads()
 
     def start(self):
         """Bound memory even for clients that never close a session."""
         key = secrets.token_urlsafe(24)
         with self._lock:
-            self._sessions[key] = {}
+            self._sessions[key] = _SessionReads()
             if len(self._sessions) > 256:
                 self._sessions.popitem(last=False)
         return key
@@ -68,13 +76,23 @@ class SkillSessions:
         if key in self._sessions:
             self._sessions.move_to_end(key)
             return self._sessions[key]
-        return {}
+        return _SessionReads()
+
+    def record_note(self, key, db, section):
+        """Credit the exact attached snapshot, even when several libraries share a name."""
+        with self._lock:
+            self._reads(key).notes.setdefault(db, set()).add(section)
+
+    def read_sections(self, key, db):
+        """Return a stable copy of the sections this client received for the source."""
+        with self._lock:
+            return frozenset(self._reads(key).notes.get(db, ()))
 
     def record(self, key, catalog, uri):
         """Remember the exact snapshot served without retaining old document contents."""
         if uri in (SCHEME + ESTIMATE, SCHEME + MEASUREMENT, SCHEME + ANALYSIS):
             with self._lock:
-                self._reads(key)[uri] = weakref.ref(catalog)
+                self._reads(key).skills[uri] = weakref.ref(catalog)
 
     def advise(self, key, catalog, name, args, warnings):
         """Append one reminder per missing guide after a successful operation."""
@@ -82,7 +100,7 @@ class SkillSessions:
         if not guides:
             return
         with self._lock:
-            reads = self._reads(key)
+            reads = self._reads(key).skills
             for guide in guides:
                 uri = SCHEME + guide
                 if uri in reads and reads[uri]() is catalog:

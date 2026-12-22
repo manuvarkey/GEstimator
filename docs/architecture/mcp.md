@@ -141,14 +141,23 @@ Clients can use tools for the same discovery and content:
 - `describe_source section=skills` lists the active library and available
   skills with their references. Read a document by passing its full URI as
   `section`, or use `skill:<library>/<skill>[/<path>]`.
-- Read source overview and category notes before choosing schedule items.
-  `describe_source` puts the notes first and `import_items` warns about relevant
-  unread notes tracked since the listener started.
+- Read the source overview and relevant category notes before choosing schedule
+  items. Each client receives a nonblocking `notes_not_read` warning on import
+  for the sections it has yet to retrieve. Only `describe_source` responses
+  containing the overview or specific category notes count. A category listing
+  or search result does not. Reads apply to the attached database snapshot,
+  so two databases with the same display name remain independent.
 
 ### Shared skill reminders
 
 The initialization instructions, `get_state.start_here` and the skill listing tell
 clients which shared guides to read alongside the relevant trade guidance.
+The server instructions give explicit user instructions, adopted project
+specifications and contractual requirements precedence over library guidance.
+Library guidance takes precedence over shared defaults. Flag conflicts and
+seek clarification before applying affected changes when the governing
+requirements disagree.
+
 Successful `resources/read` and `describe_source` calls for the actual shared
 document count. Listing skills or reading a trade guide alone does not.
 
@@ -258,12 +267,13 @@ Closing settings leaves the server running. Stop and application shutdown releas
 The transport retains MCP 2025-11-25 Streamable HTTP JSON responses and negotiation for 2025-11-25/2025-06-18/2025-03-26. POST individual JSON-RPC messages to `/mcp` with `Accept: application/json, text/event-stream` and `Content-Type: application/json`. Notifications return 202. GET and DELETE return 405. The server does not provide unsolicited SSE, OAuth discovery, remote binding or standalone stdio hosting.
 
 Return the `Mcp-Session-Id` response header from `initialize` on subsequent
-requests to keep skill reads separate by client. This ID only tracks reminders.
+requests to keep skill and database note reads separate by client. This ID only tracks reminders.
 It grants no access and cannot select a desktop document. The listener keeps
 up to 256 recently used sessions in memory. Missing, unknown or evicted IDs
 still allow authenticated calls but cannot suppress subsequent reminders.
-Refreshing or selecting a skill library invalidates prior reads. Restarting
-the listener discards its sessions.
+Refreshing or selecting a skill library invalidates skill reads while preserving
+database note reads for unchanged attachments. Restarting the listener discards
+its sessions.
 
 
 ## Implementation ownership and extension checks

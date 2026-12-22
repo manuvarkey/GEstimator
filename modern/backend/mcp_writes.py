@@ -221,23 +221,21 @@ class Writes:
         params = dict(ids=ids, policy=args.get("policy", "protect"))
         return self.app(prefix + ".editor." + ("delete_preview" if args.get("preview") else "delete_many"), params)
 
-    def warn_unread_notes(self, source_id, db, rows, warnings):
+    def warn_unread_notes(self, db, rows, warnings):
         """Name the note sections of the imported items' categories that were
         not read, so the client checks its choice against them."""
         from . import metadata
 
         general, category_notes = metadata.notes(db)
-        read = self.notes_read()
-        name = self.source_name(source_id)
+        read = self.service.mcp.skill_sessions.read_sections(self.skill_session, db)
         unread = sorted(
             {
                 row.category.description
                 for row in rows
-                if row.category.description in category_notes
-                and (name, "category:" + row.category.description) not in read
+                if row.category.description in category_notes and "category:" + row.category.description not in read
             }
         )
-        sections = (["overview"] if general and (name, "overview") not in read else []) + [
+        sections = (["overview"] if general and "overview" not in read else []) + [
             "category:" + category for category in unread
         ]
         if sections:
@@ -259,7 +257,7 @@ class Writes:
         rows = [self.row(kind, code, db) for code in args["codes"]]
         if not rows:
             raise ToolError("invalid_arguments", "Select at least one code", "codes")
-        self.warn_unread_notes(source_id, db, rows, warnings)
+        self.warn_unread_notes(db, rows, warnings)
         prefix = "resources" if kind == "resource" else "schedule"
         params = dict(
             source=source_id,

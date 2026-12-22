@@ -19,6 +19,9 @@ VERSION = "2025-11-25"
 log = logging.getLogger("gestimator.actions")
 VERSIONS = (VERSION, "2025-06-18", "2025-03-26")
 INSTRUCTIONS = f"""GEstimator estimate workspace.
+Follow explicit user instructions, adopted project specifications and contractual requirements first,
+then library-specific guidance, then shared defaults. Flag conflicts and seek clarification before
+applying affected changes if the governing requirements disagree.
 1. Start with get_state for available_sources and skills. {SKILL_GUIDANCE}
 2. Read database overview and relevant category notes before selecting items. Search narrowly for unknown codes.
 Inspect shortlisted definitions with get_items. Reuse via import_items or duplicate_from before pricing custom work.
