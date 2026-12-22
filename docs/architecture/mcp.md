@@ -14,12 +14,12 @@ Read/write mode exposes exactly **19 tools**, all named in snake_case. Read-only
 
 | Reads | Purpose |
 |---|---|
-| `get_state` | `start_here` estimating steps, the estimation `skills`, project settings/path, dirty flags, counts, attached and available sources |
+| `get_state` | Full discovery by default, or `fields=compact` for live project status and the active skill library ID |
 | `describe_source` | Overview (notes first), category summaries and notes, dictionary, documented SQL view columns; `section=skills`, `skill:<library>/<skill>[/<path>]` or a `gestimator://skills/...` link reads the estimation skills |
-| `search_items` | Ranked keyword/abbreviation search, up to 50 matches. Children are indexed with their heading text (parent, and unpriced title headings above by code); `headings` gives the heading text of returned children (≤ 600 characters each) |
+| `search_items` | Ranked keyword/abbreviation search. Returns up to five matches by default, with an explicit `limit` from 1 to 50. Children are indexed with their heading text (parent, and unpriced title headings above by code). `headings` gives the heading text of returned children (≤ 600 characters each) |
 | `browse` | Paged category or parent hierarchy |
 | `get_items` | Full definitions by code, with optional analysis/resources/relationships |
-| `get_measurements` | Paged items/records or templates with real column fields and editability |
+| `get_measurements` | Paged items/records, compact template choices or full template definitions by code |
 | `get_summary` | Category/grand totals and consistency checks |
 | `query` | Bounded, read-only SQL fallback over reporting views |
 
@@ -136,8 +136,11 @@ URI returns `-32602`.
 
 Clients can use tools for the same discovery and content:
 
-- `get_state` lists available skills with their library IDs and a
-  `describe_source` call for each document.
+- Start with `get_state` (default `fields=full`) for estimating steps, project
+  settings, attached and available sources and skills with a `describe_source`
+  call for each document. Use `get_state fields=compact` for later checks.
+  It returns `project_open`, `path`, the three dirty flags, `estimation_skill_library`
+  and counts when a project is open. Both forms include the response revision.
 - `describe_source section=skills` lists the active library and available
   skills with their references. Read a document by passing its full URI as
   `section`, or use `skill:<library>/<skill>[/<path>]`.
@@ -196,7 +199,7 @@ Insertion defaults to natural code order among siblings (`1.2` before `1.10`). E
 ## Preparing an estimate
 
 1. Start with `get_state`; create/open a project explicitly. Unsaved work requires explicit `discard: true` for new/open operations.
-2. Use `available_sources` from `get_state`, then `describe_source` and `search_items` to find project and library definitions. Read full items, analyses and resources with `get_items`. Search treats dotted and undotted initialisms such as R.C.C. and RCC alike. Import suitable library items with `import_items`. Use `upsert_items` with `duplicate_from` to retain a project item’s analysis and apply the supplied field overrides to the copy. Create custom definitions for gaps.
+2. Use `available_sources` from `get_state`, then `describe_source` and `search_items` to find project and library definitions. Search treats dotted and undotted initialisms such as R.C.C. and RCC alike. If the first five matches are insufficient, refine the terms or use `limit=10` for a wider list. Search omits analysis and resource definitions. Compare shortlisted items with `get_items` and `include=["parent"]` when needed. For a selected item, request `analysis` or `resources` in `include` only if the task needs those details. Neither is required to import a match with `import_items`. Use `upsert_items` with `duplicate_from` to retain a project item’s analysis and apply the supplied field overrides to the copy. Create custom definitions for gaps.
 3. Edit analyses with one `edit_analysis` call. Existing rows can be addressed as `r0`, `r1`, and resource entries as `r0:0`, `r0:1`; these refer to positions at the start of the call. Newly created rows can have `ref` labels used by later operations in that same call. Native IDs also work. For example:
 
    ```json
@@ -220,8 +223,13 @@ Insertion defaults to natural code order among siblings (`1.2` before `1.10`). E
    Omit information already clear from the heading or linked item. Keep common
    source references and the basis of provisional inputs in link remarks or takeoff notes.
 
-   Discover editable columns and the number of outputs with
-   `get_measurements section=templates`. The response includes one `expressions`
+   Use `get_measurements section=templates fields=compact` for each template's
+   code, label, group and output count. Request the chosen definition with
+   `get_measurements section=templates template=_1_NLBH`, substituting its exact
+   installed code. Skip the list when the code is known. Omitting `template`
+   returns all templates. Full fields remain the default, including column
+   editability, links and user data. Both options apply only to `section=templates`.
+   The response includes one `expressions`
    hint alongside `templates` with examples of [numeric expressions](backend.md#numeric-evaluation)
    for editable numeric record fields. When related items share the same
    takeoff rows, use one multi-output sheet. The five lengths in

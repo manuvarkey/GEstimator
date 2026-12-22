@@ -100,11 +100,11 @@ def operation(name, description, properties=None, required=(), write=False):
         del OPERATIONS[name]["definition"]["annotations"]
 
 
-operation("get_state", "Project state/sources.")
+operation("get_state", "State and sources", dict(fields=FIELDS))
 operation("describe_source", "Read first: skills, notes, schema.", dict(source=S, section=S))
 operation(
     "search_items",
-    "Ranked item search.",
+    "Ranked search, top 5",
     dict(
         source=S,
         query=dict(type="string", maxLength=500),
@@ -130,7 +130,7 @@ operation(
 )
 operation(
     "get_items",
-    "Definitions/relations by code.",
+    "Definitions by code",
     dict(
         source=S,
         kind=KINDS,
@@ -141,19 +141,21 @@ operation(
 )
 operation(
     "get_measurements",
-    "Measurements or template columns.",
+    "Sheets or templates",
     dict(
         id=S,
         section=enum("items", "templates"),
+        fields=FIELDS,
+        template=S,
         offset=N,
         limit=dict(type="integer", minimum=1, maximum=200),
         record_offset=N,
     ),
 )
-operation("get_summary", "Totals and consistency checks.", dict(fields=FIELDS))
+operation("get_summary", "Totals and checks", dict(fields=FIELDS))
 operation(
     "project",
-    "Project/files/settings/import.",
+    "Files, settings, import",
     dict(
         action=enum("new", "open", "save", "save_copy", "export_xlsx", "set_settings", "import_xlsx"),
         path=S,
@@ -172,7 +174,7 @@ operation(
 )
 operation(
     "import_items",
-    "Import with ancestors/dependencies; returns code_map.",
+    "Import ancestors/dependencies with code_map",
     dict(
         source=S,
         kind=KINDS,
@@ -213,7 +215,7 @@ operation(
 )
 operation(
     "move_items",
-    "Reorder/reparent items/categories.",
+    "Reorder or reparent",
     dict(
         kind=enum("schedule", "resource", "category"), category_kind=KINDS, codes=CODES, position=POSITION, renumber=B
     ),
@@ -262,7 +264,7 @@ ANA_OP = obj(
 )
 operation(
     "edit_analysis",
-    "Analysis edits by row ID or ref.",
+    "Edit by row ID or ref",
     dict(code=S, ops=array(ANA_OP), preview=B, discard_draft=B),
     ("code", "ops"),
     True,
@@ -329,7 +331,7 @@ RULE = obj(
 )
 operation(
     "apply_analysis_rules",
-    "Preview/apply analysis rules.",
+    "Preview or apply rules",
     dict(scope=obj(dict(codes=CODES, categories=CODES, all=B)), rules=array(RULE, 50), preview=B),
     ("scope", "rules"),
     True,
@@ -371,7 +373,7 @@ MEAS_OP = obj(
 operation("edit_measurements", "Sheets: category=heading ID/$ref.", dict(ops=array(MEAS_OP)), ("ops",), True)
 operation(
     "recalculate",
-    "Recalculate rates/quantities/source prices.",
+    "Rates, quantities or source prices",
     dict(
         what=enum("rates", "quantities", "source_rates"),
         codes=CODES,
@@ -411,10 +413,10 @@ operation(
     ("ops",),
     True,
 )
-operation("history", "Undo/redo one project transaction.", dict(action=enum("undo", "redo")), ("action",), True)
+operation("history", "Undo/redo one transaction", dict(action=enum("undo", "redo")), ("action",), True)
 operation(
     "query",
-    "Read-only SQL view fallback; prefer typed reads.",
+    "Read-only SQL fallback",
     dict(
         source=S,
         sql=dict(type="string", maxLength=20000),

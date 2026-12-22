@@ -91,7 +91,7 @@ Not added, to avoid double counting:
 After review, and only when the user asks to apply the estimate:
 
 1. `import_items` with `source` set to the DSR (E&M) 2025 source and `codes` for the chosen items (for example 8.7.4, 1.10.3, 1.55.3, and 7.1 once its mounting is resolved). Use the returned `code_map` for the project codes.
-2. `get_measurements section=templates` to read the template IDs and columns.
+2. Use `get_measurements section=templates template=elec_tableofpoints` to check point columns. Repeat with `template=_3_NNNNNNNN` for equipment counts.
 3. Under first-floor lighting, record fixtures and any confirmed occupancy sensors in separate columns of one `_3_NNNNNNNN` sheet. Use separate Tables of Points for normal and looped point codes. Write `Office 1` in the record description. Keep the drawing reference and provisional assumptions in the takeoff notes. Follow [measurement](gestimator://skills/shared/measurement) for links and checks.
 4. `recalculate what=quantities` with an explicit rounding choice. Then `get_summary`.
 

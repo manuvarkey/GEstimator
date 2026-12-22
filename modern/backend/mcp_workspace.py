@@ -13,6 +13,8 @@ from . import estimate_adjustments, mcp_skills, metadata
 from .mcp_guidance import EXPRESSION_GUIDANCE, SKILL_GUIDANCE
 from .mcp_operations import OPERATIONS, ToolError, is_preview, validate
 from .mcp_writes import Writes
+from .measurement_templates import catalog as template_catalog
+from .measurement_templates import column_title
 from .numbers import decimal
 
 READ_NOTES = (
@@ -22,7 +24,8 @@ READ_NOTES = (
 )
 START_HERE = (
     f"1. {SKILL_GUIDANCE} "
-    "2. Check available_sources, read source and category notes, and search for reusable items or resources before pricing custom work. "
+    "2. Reuse this catalog and check later state with fields=compact. Read source and category notes. "
+    "Search for reusable items before pricing custom work. Fetch analysis or resources only for selected items as needed. "
     "3. Plan measurement headings by work package, phase or location. Use category=heading ID or $name when creating sheets. "
     "Record dimensions, deductions and source by storey, room, grid, element or run wherever the evidence allows. "
     "4. Present draft measurements and item matches for review. Link sheets, recalculate quantities, verify and save the GEstimator project. "
@@ -110,6 +113,42 @@ def full_row(row, kind, enrichment=None, compact=False):
     else:
         data.update(vat=str(row.vat or 0), discount=str(row.discount or 0), reference=row.reference or "")
     return data
+
+
+def measurement_templates(args):
+    """List short template choices or return the requested installed definition."""
+    entries = template_catalog()
+    if "template" in args:
+        # Match catalog codes before passing anything to the installed module loader.
+        matches = [entry for entry in entries if entry["code"] == args["template"]]
+        if not matches:
+            raise ToolError("not_found", "Unknown measurement template", "template", [e["code"] for e in entries])
+        entries = matches
+
+    result = []
+    for entry in entries:
+        if args.get("fields") == "compact":
+            result.append({key: entry[key] for key in ("code", "label", "group", "outputs")})
+            continue
+        item = MeasurementItemCustom(plugin=entry["code"])
+        columns = [
+            dict(
+                field="c" + str(i),
+                title=column_title(item, i),
+                editable=kind != misc.MEAS_CUST,
+                numeric=kind in (misc.MEAS_L, misc.MEAS_NO),
+            )
+            for i, kind in enumerate(item.columntypes)
+        ]
+        result.append(
+            dict(
+                entry,
+                columns=columns,
+                links=[dict(code="", remark="") for _ in item.itemnos],
+                user_data=[str(v) for v in item.user_data],
+            )
+        )
+    return dict(templates=result, expressions=EXPRESSION_GUIDANCE)
 
 
 class Workspace(Writes):
@@ -209,30 +248,28 @@ class Workspace(Writes):
         return result
 
     def get_state(self, args, warnings):
+        """Return live state only on compact reads, skipping library scans and settings."""
         from .program_settings import defaults, library_catalog
 
         service = self.service
-        sources = []
-        for identity, (name, db) in self.editor.libraries.items():
-            counts = dict(schedule=db.ScheduleTable.select().count(), resource=db.ResourceTable.select().count())
-            enrichment = metadata.presentation(db)
-            notes, category_notes = metadata.notes(db)
-            sources.append(
-                dict(
-                    id=identity,
-                    name=name,
-                    counts=counts,
-                    summary=enrichment["summary"]
-                    if enrichment and enrichment["summary"]
-                    else f"{counts['schedule']} schedule items; {counts['resource']} resources",
-                    **(
-                        {"metadata": notes[:600] + ("…" if len(notes) > 600 else ""), "read_first": READ_NOTES}
-                        if notes or category_notes
-                        else {}
-                    ),
-                )
-            )
         catalog = service.mcp.skill_libraries.active
+        status = dict(
+            project_open=service.db is not None,
+            path=service.source_path,
+            analysis_dirty=service.dirty,
+            records_dirty=service.records_dirty,
+            project_dirty=service.workspace_dirty,
+        )
+        if service.db:
+            db = service.db
+            status["counts"] = dict(
+                schedule=db.ScheduleTable.select().count(),
+                resource=db.ResourceTable.select().count(),
+                measurements=len(db.get_measurement().items),
+            )
+        if args.get("fields") == "compact":
+            return dict(status, estimation_skill_library=catalog.library_id)
+
         skills = [
             dict(
                 skill=skill["skill"],
@@ -248,13 +285,9 @@ class Workspace(Writes):
         state = dict(
             start_here=START_HERE,
             skills=skills,
-            project_open=service.db is not None,
-            path=service.source_path,
-            analysis_dirty=service.dirty,
-            records_dirty=service.records_dirty,
-            project_dirty=service.workspace_dirty,
+            **status,
             program_settings=program_settings,
-            sources=sources,
+            sources=self.attached_sources(),
             available_sources=library_catalog(),
         )
         if service.db:
@@ -266,14 +299,28 @@ class Workspace(Writes):
                     if k not in ("project_measurement", "project_metadata")
                 },
                 metadata=db.get_project_settings().get("project_metadata") or "",
-                counts=dict(
-                    schedule=db.ScheduleTable.select().count(),
-                    resource=db.ResourceTable.select().count(),
-                    measurements=len(db.get_measurement().items),
-                ),
                 enrichment=bool(metadata.read(db)),
             )
         return state
+
+    def attached_sources(self):
+        """Build the full discovery summaries only when the client needs the library list."""
+        sources = []
+        for identity, (name, db) in self.editor.libraries.items():
+            counts = dict(schedule=db.ScheduleTable.select().count(), resource=db.ResourceTable.select().count())
+            enrichment = metadata.presentation(db)
+            notes, category_notes = metadata.notes(db)
+            summary = enrichment.get("summary") if enrichment else None
+            source = dict(
+                id=identity,
+                name=name,
+                counts=counts,
+                summary=summary or f"{counts['schedule']} schedule items; {counts['resource']} resources",
+            )
+            if notes or category_notes:
+                source.update(metadata=notes[:600] + ("…" if len(notes) > 600 else ""), read_first=READ_NOTES)
+            sources.append(source)
+        return sources
 
     def describe_source(self, args, warnings):
         section = args.get("section", "overview")
@@ -373,7 +420,7 @@ class Workspace(Writes):
             db,
             args["kind"],
             args["query"],
-            args.get("limit", 20),
+            args.get("limit", 5),
             args.get("category"),
             self.user_dictionary(),
         )
@@ -462,29 +509,10 @@ class Workspace(Writes):
 
     def get_measurements(self, args, warnings):
         if args.get("section") == "templates":
-            from .measurement_templates import catalog, column_title
-
-            result = []
-            for entry in catalog():
-                item = MeasurementItemCustom(plugin=entry["code"])
-                columns = [
-                    dict(
-                        field="c" + str(i),
-                        title=column_title(item, i),
-                        editable=kind != misc.MEAS_CUST,
-                        numeric=kind in (misc.MEAS_L, misc.MEAS_NO),
-                    )
-                    for i, kind in enumerate(item.columntypes)
-                ]
-                result.append(
-                    dict(
-                        entry,
-                        columns=columns,
-                        links=[dict(code="", remark="") for _ in item.itemnos],
-                        user_data=[str(v) for v in item.user_data],
-                    )
-                )
-            return dict(templates=result, expressions=EXPRESSION_GUIDANCE)
+            return measurement_templates(args)
+        for field in ("template", "fields"):
+            if field in args:
+                raise ToolError("invalid_arguments", "Use section=templates for template discovery", field)
         self.require_project()
         editor = self.editor
         if editor.measurement_draft:

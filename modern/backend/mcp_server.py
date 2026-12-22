@@ -22,13 +22,14 @@ INSTRUCTIONS = f"""GEstimator estimate workspace.
 Follow explicit user instructions, adopted project specifications and contractual requirements first,
 then library-specific guidance, then shared defaults. Flag conflicts and seek clarification before
 applying affected changes if the governing requirements disagree.
-1. Start with get_state for available_sources and skills. {SKILL_GUIDANCE}
-2. Read database overview and relevant category notes before selecting items. Search narrowly for unknown codes.
-Inspect shortlisted definitions with get_items. Reuse via import_items or duplicate_from before pricing custom work.
-3. For takeoff, create measurement headings by work package, phase or location. Use category=<heading ID or $ref>
-when creating sheets. Record quantities by storey, room, grid, element or run as supported by the source.
-4. get_measurements section=templates shows editable columns, arithmetic syntax and outputs. Link sheets to schedule items and
-recalculate what=quantities. Verify category placement and totals with get_measurements and get_summary.
+1. Start with get_state for sources and skills. Use fields=compact for follow-ups. {SKILL_GUIDANCE}
+2. Read overview and relevant category notes. search_items returns five matches by default. Try limit=10 if unresolved.
+Check shortlisted definitions with get_items. Request analysis/resources only after selection when needed.
+Reuse via import_items or duplicate_from before pricing custom work.
+3. Group sheets by work package, phase or location using category=<heading ID or $ref>.
+Record quantities by storey, room, grid, element or run where supported.
+4. Use get_measurements section=templates fields=compact to discover templates, then section=templates template=<code>
+for editable columns and outputs. Link sheets, recalculate what=quantities and verify with get_measurements and get_summary.
 5. Use one edit_analysis per item with r0/r0:0 IDs or refs. batch groups writes into one undo step.
 Supply if_revision for stale-write protection. Save explicitly. Use query only when typed reads are insufficient.
 """

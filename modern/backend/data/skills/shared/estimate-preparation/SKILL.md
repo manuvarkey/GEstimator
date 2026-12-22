@@ -7,10 +7,11 @@ description: Prepare a GEstimator schedule from database items. Preserve source 
 
 ## Match the work
 
-Identify the adopted source in `get_state`. Read its overview and relevant category notes with `describe_source` once per edition. Reuse these rules across items. Cite the book and edition from the overview.
+Identify the adopted source in `get_state`. Use `get_state fields=compact` for later status checks. Read the overview and relevant category notes with `describe_source` once per attached database. Reuse these rules across items. Cite the book and edition from the overview.
 
 - If the code is known, check it directly with `get_items`. Reuse an existing project item when its source and scope agree.
-- Otherwise use a focused `search_items kind=schedule` query with a relevant category where known and a small limit. Use the returned categories, parent codes and headings to shortlist variants. Check only shortlisted definitions, units and inclusions with `get_items`, including `parent` when needed.
+- Otherwise use a focused `search_items kind=schedule` query with the relevant category if known. Start with the default five results. If none fits, refine the query or try `limit=10`. Use the returned categories, parent codes and headings to shortlist variants.
+- Compare shortlisted descriptions, units and inclusions with `get_items`, using `include=["parent"]` when needed. Only request `analysis` or `resources` for a selected code when the task requires its rate breakdown. Importing a matched item does not require fetching either first.
 - Use `browse under=<parent code>` only if related variants remain unclear. Avoid scanning entire categories or repeating searches across sources.
 
 ## Preserve the schedule structure

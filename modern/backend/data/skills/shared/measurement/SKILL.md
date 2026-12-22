@@ -21,7 +21,7 @@ For example, use `2*(1.5+6+1.5)` for two identical runs in one length field, `pi
 
 ## Choose a sheet
 
-Read `get_measurements section=templates` for editable fields, units and outputs. Prefer one sheet for related items measured at the same locations. Keep separate payable totals distinct.
+Use `get_measurements section=templates fields=compact` to compare templates. If the code is known, go straight to `get_measurements section=templates template=_1_NLBH` with the chosen code for editable fields, units and outputs. Reuse the definition for similar sheets. Prefer one sheet for related items measured at the same locations. Keep separate payable totals distinct.
 
 | Template | Use |
 | --- | --- |

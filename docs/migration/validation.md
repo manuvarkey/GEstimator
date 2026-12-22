@@ -4,6 +4,24 @@
 > [testing guide](../testing.md) for current guidance. Later entries may supersede
 > earlier limits; keep historical results in their original date context.
 
+Compact MCP discovery (2026-12-22). Tested both state formats, short template
+listings and exact code lookup against full definitions, the five-result
+search default and optional item details. Windows Python discovery with
+`GIT_CONFIG_COUNT=0` passed 338 tests with three symlink skips. Playwright
+passed 145 with the large-project performance test skipped. The frontend
+build passed with a chunk-size warning. Quality, documentation and whitespace
+checks passed. The writable discovery response measured 16,362 bytes.
+
+Replayed the 60 [search examples](../../tests/data/search_eval.json) through
+`search_items` with limits of 5 and 10. At least one expected code appeared
+in 50 and 55 queries respectively. Mean recall over each query's expected
+codes was 83.3% and 90.8%. Counting one compact JSON tool response with
+`o200k_base` gave a mean of 534 and 926 tokens. Retrying only the ten known
+misses at limit 10 would average 699 response tokens. This assumes perfect
+recognition of misses and excludes request tokens. With a new project and
+the IN library, full and compact state used 1,852 and 57 tokens. Full and
+compact template listings used 2,431 and 327 tokens. NLBH alone used 389.
+
 MCP database note tracking and guidance precedence (2026-12-22). Verified
 independent overview and category reminders across clients and same-named
 database snapshots, anonymous requests and skill refresh. The initialization
