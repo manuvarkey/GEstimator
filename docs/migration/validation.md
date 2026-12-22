@@ -4,6 +4,12 @@
 > [testing guide](../testing.md) for current guidance. Later entries may supersede
 > earlier limits; keep historical results in their original date context.
 
+Shared resource isolation (2026-12-22). CI run 51 exposed a stale resource
+count in the symlink test. The test now checks every published URI against
+the office skill and shared guides, including any unexpected reference.
+Local Windows skill tests passed 18 with the symlink case skipped for lack
+of privileges. Changed-file quality and whitespace checks passed.
+
 Compact MCP discovery (2026-12-22). Tested both state formats, short template
 listings and exact code lookup against full definitions, the five-result
 search default and optional item details. Windows Python discovery with

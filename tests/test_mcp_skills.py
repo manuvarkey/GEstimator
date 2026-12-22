@@ -175,8 +175,13 @@ class UserLibraries(unittest.TestCase):
         self.assertNotIn("outside", [library["id"] for library in status["libraries"]])
         self.assertIn("symbolic link", "\n".join(status["issues"]))
         self.libraries.select("office")
-        self.assertEqual(addresses(self.libraries.active), ["office/rate-analysis", *SHARED])
-        self.assertEqual(len(self.libraries.active.list_resources()), 2)
+        expected = ["office/rate-analysis", *SHARED]
+        self.assertEqual(addresses(self.libraries.active), expected)
+        # Check every resource because a linked reference would not appear in the skill list.
+        self.assertCountEqual(
+            [entry["uri"] for entry in self.libraries.active.list_resources()],
+            [mcp_skills.SCHEME + name for name in expected],
+        )
 
 
 class SkillsThroughTools(unittest.TestCase):
