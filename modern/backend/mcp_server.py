@@ -11,28 +11,32 @@ import secrets
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Lock, Thread
 
+from .mcp_guidance import SKILL_GUIDANCE, SkillSessions
 from .mcp_operations import OPERATIONS, ToolError, execute
 from .mcp_skills import ResourceNotFound, SkillLibraries
 
 VERSION = "2025-11-25"
 log = logging.getLogger("gestimator.actions")
 VERSIONS = (VERSION, "2025-06-18", "2025-03-26")
-INSTRUCTIONS = """GEstimator estimate workspace.
-1. Start with get_state for available_sources and skills. Read the relevant skill via describe_source
-section=skill:<library>/<skill> or its gestimator://skills/ URI. Read database overview and category notes before selecting items.
-2. Search the project and relevant libraries for compatible schedule items and resources. Inspect full definitions
-with get_items. Reuse a suitable definition or analysis via import_items or duplicate_from before pricing custom work.
-3. For takeoff, create measurement headings by work package, phase or location. Use category=<heading ID or $ref>
-when creating sheets. Record quantities by storey, room, grid, element or run as supported by the source.
-4. get_measurements section=templates shows editable columns and outputs. Link sheets to schedule items and
-recalculate what=quantities. Verify category placement and totals with get_measurements and get_summary.
+INSTRUCTIONS = f"""GEstimator estimate workspace.
+Follow explicit user instructions, adopted project specifications and contractual requirements first,
+then library-specific guidance, then shared defaults. Flag conflicts and seek clarification before
+applying affected changes if the governing requirements disagree.
+1. Start with get_state for sources and skills. Use fields=compact for follow-ups. {SKILL_GUIDANCE}
+2. Read overview and relevant category notes. search_items returns five matches by default. Try limit=10 if unresolved.
+Check shortlisted definitions with get_items. Request analysis/resources only after selection when needed.
+Reuse via import_items or duplicate_from before pricing custom work.
+3. Group sheets by work package, phase or location using category=<heading ID or $ref>.
+Record quantities by storey, room, grid, element or run where supported.
+4. Use get_measurements section=templates fields=compact to discover templates, then section=templates template=<code>
+for editable columns and outputs. Link sheets, recalculate what=quantities and verify with get_measurements and get_summary.
 5. Use one edit_analysis per item with r0/r0:0 IDs or refs. batch groups writes into one undo step.
 Supply if_revision for stale-write protection. Save explicitly. Use query only when typed reads are insufficient.
 """
 
 
-def read_tool(service, name, arguments):
-    return execute(service, name, arguments)
+def read_tool(service, name, arguments, skill_session=None):
+    return execute(service, name, arguments, skill_session=skill_session)
 
 
 def error_result(error):
@@ -93,6 +97,7 @@ class MCPServer:
         # Off until the user enables the MCP server in Program Settings.
         self.enabled = False
         self.skill_libraries = SkillLibraries()
+        self.skill_sessions = SkillSessions()
         self.change_seq = 0
         self.project_epoch = 0
         self.generation = 0
@@ -173,7 +178,7 @@ class MCPServer:
             def log_message(self, *args):
                 pass  # Never log headers, connection tokens or project contents.
 
-            def reply(self, status, body=None):
+            def reply(self, status, body=None, session=None):
                 data = (
                     json.dumps(body, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
                     if body is not None
@@ -184,6 +189,8 @@ class MCPServer:
                 self.send_header("Content-Length", str(len(data)))
                 self.send_header("Cache-Control", "no-store")
                 self.send_header("Connection", "close")
+                if session:
+                    self.send_header("Mcp-Session-Id", session)
                 if status == 405:
                     self.send_header("Allow", "POST")
                 if status == 401:
@@ -215,7 +222,7 @@ class MCPServer:
 
             def do_GET(self):
                 if self.authorized():
-                    self.reply(405)  # No unsolicited SSE stream or session state.
+                    self.reply(405)  # No unsolicited SSE stream or client-initiated termination.
 
             do_DELETE = do_GET
 
@@ -270,7 +277,9 @@ class MCPServer:
                 log.debug(
                     "mcp.request method=%s tool=%s access=%s", method, str(params.get("name", ""))[:64], owner.access
                 )
+                session = self.headers.get("Mcp-Session-Id", "")
                 if method == "initialize":
+                    session = owner.skill_sessions.start()
                     result = dict(
                         protocolVersion=params.get("protocolVersion")
                         if params.get("protocolVersion") in VERSIONS
@@ -300,7 +309,9 @@ class MCPServer:
                         )
                         return
                     try:
-                        result = owner.skill_libraries.active.read_resource(params["uri"])
+                        catalog = owner.skill_libraries.active
+                        result = catalog.read_resource(params["uri"])
+                        owner.skill_sessions.record(session, catalog, params["uri"])
                     except ResourceNotFound as exc:
                         self.reply(
                             200,
@@ -317,7 +328,12 @@ class MCPServer:
                         # value. The owner thread rechecks it at execution time.
                         value = owner.dispatch(
                             "mcp.read",
-                            dict(name=params.get("name"), arguments=params.get("arguments", {}), _listener=generation),
+                            dict(
+                                name=params.get("name"),
+                                arguments=params.get("arguments", {}),
+                                _listener=generation,
+                                _skill_session=session,
+                            ),
                         )
                         result = success_result(value)
                     except Exception as exc:
@@ -327,7 +343,11 @@ class MCPServer:
                         200, dict(jsonrpc="2.0", id=identity, error=dict(code=-32601, message="Method not found"))
                     )
                     return
-                self.reply(200, dict(jsonrpc="2.0", id=identity, result=result))
+                self.reply(
+                    200,
+                    dict(jsonrpc="2.0", id=identity, result=result),
+                    session=session if method == "initialize" else None,
+                )
 
         class Server(ThreadingHTTPServer):
             daemon_threads = True
@@ -347,4 +367,5 @@ class MCPServer:
             self.server.server_close()
             self.thread.join(timeout=2)
             self.server = self.thread = None
+            self.skill_sessions = SkillSessions()
         return self.status()

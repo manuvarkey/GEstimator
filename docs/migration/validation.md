@@ -4,6 +4,67 @@
 > [testing guide](../testing.md) for current guidance. Later entries may supersede
 > earlier limits; keep historical results in their original date context.
 
+Report editor CI timing (2026-12-22). Run 51 logged a 5.2-second report
+settings write during the SunEditor workflow. The three checks for completed
+edits now allow the report suite's 25-second wait for the status change.
+All three focused Playwright tests passed locally, including the new check
+for the edited cell before preview. Run 52 also passed all 341 backend tests
+on Windows, including the symlink isolation case.
+
+Shared resource isolation (2026-12-22). CI run 51 exposed a stale resource
+count in the symlink test. The test now checks every published URI against
+the office skill and shared guides, including any unexpected reference.
+Local Windows skill tests passed 18 with the symlink case skipped for lack
+of privileges. Changed-file quality and whitespace checks passed.
+
+Compact MCP discovery (2026-12-22). Tested both state formats, short template
+listings and exact code lookup against full definitions, the five-result
+search default and optional item details. Windows Python discovery with
+`GIT_CONFIG_COUNT=0` passed 338 tests with three symlink skips. Playwright
+passed 145 with the large-project performance test skipped. The frontend
+build passed with a chunk-size warning. Quality, documentation and whitespace
+checks passed. The writable discovery response measured 16,362 bytes.
+
+Replayed the 60 [search examples](../../tests/data/search_eval.json) through
+`search_items` with limits of 5 and 10. At least one expected code appeared
+in 50 and 55 queries respectively. Mean recall over each query's expected
+codes was 83.3% and 90.8%. Counting one compact JSON tool response with
+`o200k_base` gave a mean of 534 and 926 tokens. Retrying only the ten known
+misses at limit 10 would average 699 response tokens. This assumes perfect
+recognition of misses and excludes request tokens. With a new project and
+the IN library, full and compact state used 1,852 and 57 tokens. Full and
+compact template listings used 2,431 and 327 tokens. NLBH alone used 389.
+
+MCP database note tracking and guidance precedence (2026-12-22). Verified
+independent overview and category reminders across clients and same-named
+database snapshots, anonymous requests and skill refresh. The initialization
+instructions remain within the word budget. Windows Python discovery with
+`GIT_CONFIG_COUNT=0` passed 335 tests with three symlink skips. Playwright
+passed 145 with the large-project performance test skipped. The production
+build passed with a chunk-size warning. Changed-file quality, documentation
+and whitespace checks passed.
+
+MCP shared skill reminders (2026-12-22). Verified startup and state guidance,
+two isolated HTTP sessions, resource and tool reads, refresh invalidation,
+anonymous requests and one reminder per guide in an undoable batch. Entered
+the four documented expression examples through MCP and checked retained text
+and NLBH totals (18, 0.071, 5 and 6.928). On Windows, Python discovery with
+`GIT_CONFIG_COUNT=0` passed 333 tests with three symlink skips. Playwright
+passed 145 with the large-project performance test skipped. The frontend build
+passed with a chunk-size warning. Changed-file quality, documentation and
+whitespace checks passed. Retrieval tracking cannot verify agent comprehension.
+
+Shared estimating skills (2026-12-22). Added estimate preparation, measurement
+and common Indian guidance. Verified catalog selection, refresh, shared references
+and coverage of the installed measurement templates. Checked DSR (E&M) 2025
+schedule warnings for omitted parents, skipped conflicts with a different
+reference and renamed parent and child codes. On Windows, 331 Python
+tests passed and three symlink tests skipped. The full run used
+`GIT_CONFIG_COUNT=0` to avoid an inherited empty Git configuration value.
+Playwright passed 145 tests and skipped one. The frontend build passed with
+a large-chunk warning. Changed-file quality, documentation and whitespace
+checks passed. These checks cover skill delivery and content, not agent adherence.
+
 Windows CI browser validation and workflow decoupling (2026-11-23): **239 Python tests pass** and the production frontend build (`vue-tsc --noEmit && vite build`) succeeds cleanly. Resolved eight failing Playwright browser scenarios on Windows CI across four root causes:
 1. Windows 8.3 short name and canonical path identity: added backend `path.canonical` service method to resolve filesystem paths via `resolve_input` (strictly resolving 8.3 aliases and symlinks), implemented canonical/case-insensitive path comparison in `documents.ts` (`findDocumentForPath`, `pathsEqual`, `normalizePath`), deduplicated recent project entries consistently without stripping requested paths, and prevented duplicate tab instantiation when opening existing projects through OS events or dialog inputs.
 2. Cross-platform layout: added a 3px cushion to 2D canvas measurement in `RibbonToolbar.vue` to prevent subpixel word wrapping on Segoe UI under 80px button width; enforced bounded `targetHeight` and width-sensitive ResizeObserver handling in `middleEllipsis.ts` with `calc(5 * 1.35em)` fallback in `style.css`; documented subpixel row centering in Tabulator versus text editor flex-start alignment in `workspace.spec.ts`.

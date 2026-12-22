@@ -60,6 +60,13 @@ s.close_database()
 
 const htmlDocuments = new WeakMap<Page, Page>();
 
+/** Wait for queued editor saves and the project refresh before requesting a preview. */
+async function expectReportEditsApplied(report: Locator) {
+  await expect(report.getByText("Report edits update the working project.", { exact: false })).toBeVisible({
+    timeout: 25000,
+  });
+}
+
 async function inspectHtml(page: Page) {
   const report = page.getByRole("region", { name: "Report workspace" });
   await expect(report.getByRole("button", { name: "Export…", exact: true })).toBeEnabled({ timeout: 25000 });
@@ -346,7 +353,7 @@ test("reports render measurement templates and editable rich-text notes", async 
   await notes.fill("<Notes>\n=Office reference");
   await notes.press("Enter");
   await expect(notes).toContainText("=Office reference");
-  await expect(report.getByText("Report edits update the working project.", { exact: false })).toBeVisible();
+  await expectReportEditsApplied(report);
   await generatePreview(page, report.getByRole("button", { name: "Generate preview", exact: true }));
   const preview = await inspectHtml(page);
   await expect(preview.locator("#narrative")).toContainText("<Notes>");
@@ -1143,7 +1150,8 @@ test("SunEditor typography, tables, and rules survive report preview and reopeni
   await expect(text.locator("hr")).toHaveCSS("border-top-style", "dashed");
   await text.locator("td").nth(1).click();
   await page.keyboard.insertText("Cost");
-  await expect(report.getByText("Report edits update the working project.", { exact: false })).toBeVisible();
+  await expect(text.locator("td").nth(1)).toHaveText("Cost");
+  await expectReportEditsApplied(report);
   await generatePreview(page, report.getByRole("button", { name: "Generate preview", exact: true }));
   const preview = (await inspectHtml(page)).locator(".custom-facing");
   const label = preview.locator("del").filter({ hasText: "Styled cover" });
@@ -1208,7 +1216,7 @@ test("report editors insert and render the reusable logo field", async ({ page }
   await notes.getByRole("button", { name: "Advanced HTML", exact: true }).click();
   await expect(notesSource).toHaveValue(withBareLogo);
 
-  await expect(report.getByText("Report edits update the working project.", { exact: false })).toBeVisible();
+  await expectReportEditsApplied(report);
   await generatePreview(page, report.getByRole("button", { name: "Generate preview", exact: true }));
   const preview = await inspectHtml(page);
   const facingLogo = preview.locator(".custom-facing").getByRole("img", { name: "Estimate logo", exact: true });

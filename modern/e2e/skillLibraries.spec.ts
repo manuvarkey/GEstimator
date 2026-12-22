@@ -91,6 +91,8 @@ test("MCP user skill libraries become selectable after refresh and fall back aft
     library: "office",
     skills: [
       expect.objectContaining({ skill: "office-takeoff", library: "office" }),
+      expect.objectContaining({ skill: "estimate-preparation", library: "shared" }),
+      expect.objectContaining({ skill: "measurement", library: "shared" }),
       expect.objectContaining({ skill: "rate-analysis", library: "shared" }),
     ],
   });

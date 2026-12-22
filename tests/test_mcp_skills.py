@@ -2,11 +2,13 @@
 
 import json
 import re
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from estimator import misc
 from modern.backend import mcp_skills
 from modern.backend.mcp_operations import ToolError, execute
 from modern.backend.mcp_server import INSTRUCTIONS
@@ -17,6 +19,7 @@ GENERIC = ("generic/civil-takeoff", "generic/electrical-takeoff")
 IN = (
     "in/civil-measurement-estimation",
     "in/electrical-measurement-estimation",
+    "in/estimate-basis",
     "in/external-electrical-estimation",
     "in/fire-services-estimation",
     "in/internal-plumbing-estimation",
@@ -27,7 +30,7 @@ IN = (
     "in/roadworks-estimation",
     "in/site-water-drainage-estimation",
 )
-SHARED = ("shared/rate-analysis",)
+SHARED = ("shared/estimate-preparation", "shared/measurement", "shared/rate-analysis")
 LINK = re.compile(r"gestimator://skills/[^\s)\]>`'\"]+")
 
 
@@ -124,8 +127,8 @@ class UserLibraries(unittest.TestCase):
         self.assertEqual(self.libraries.status()["active_library"], "generic")
         self.libraries.refresh()
         previous = self.libraries.active
-        self.assertEqual(addresses(previous), ["office/rate-analysis", "shared/rate-analysis"])
-        self.assertEqual(len(previous.list_resources()), 3)
+        self.assertEqual(addresses(previous), ["office/rate-analysis", *SHARED])
+        self.assertEqual(len(previous.list_resources()), 2 + len(SHARED))
         self.assertIn("# Rules", previous.read_resource(reference)["contents"][0]["text"])
 
         # Content and metadata change together at refresh, including for readers
@@ -172,8 +175,13 @@ class UserLibraries(unittest.TestCase):
         self.assertNotIn("outside", [library["id"] for library in status["libraries"]])
         self.assertIn("symbolic link", "\n".join(status["issues"]))
         self.libraries.select("office")
-        self.assertEqual(addresses(self.libraries.active), ["office/rate-analysis", "shared/rate-analysis"])
-        self.assertEqual(len(self.libraries.active.list_resources()), 2)
+        expected = ["office/rate-analysis", *SHARED]
+        self.assertEqual(addresses(self.libraries.active), expected)
+        # Check every resource because a linked reference would not appear in the skill list.
+        self.assertCountEqual(
+            [entry["uri"] for entry in self.libraries.active.list_resources()],
+            [mcp_skills.SCHEME + name for name in expected],
+        )
 
 
 class SkillsThroughTools(unittest.TestCase):
@@ -189,11 +197,48 @@ class SkillsThroughTools(unittest.TestCase):
         self.assertFalse(state["project_open"])
         self.assertEqual(list(state)[:2], ["start_here", "skills"])
         self.assertIn("measurements", state["start_here"])
+        for guide in SHARED:
+            self.assertIn(guide, state["start_here"])
         self.assertEqual(state["program_settings"]["estimation_skill_library"], "generic")
         self.assertEqual([s["skill"] for s in state["skills"]], [name.split("/")[1] for name in GENERIC + SHARED])
         self.assertEqual(
             state["skills"][0]["read"], "describe_source section=gestimator://skills/generic/civil-takeoff"
         )
+
+    def test_shared_measurement_guide_covers_installed_templates(self):
+        self.s.call("project.new", {})
+        guide = execute(self.s, "describe_source", dict(section="skill:shared/measurement"))["data"]["text"]
+        response = execute(self.s, "get_measurements", dict(section="templates"))["data"]
+        for example in ("2*(1.5+6+1.5)", "pi*0.3**2/4", "sqrt(3**2+4**2)", "6/cos(radians(30))"):
+            self.assertIn(example, guide)
+            self.assertIn(example, response["expressions"])
+        templates = response["templates"]
+        self.assertTrue(templates)
+        for template in templates:
+            self.assertIn(f"`{template['code']}`", guide)
+
+    def test_batch_warns_once_per_unread_skill_without_blocking_or_changing_undo(self):
+        self.s.mcp.access = "read-write"
+        execute(self.s, "project", dict(action="new"))
+        execute(self.s, "describe_source", dict(section="skills"))
+        execute(self.s, "describe_source", dict(section="skill:generic/civil-takeoff"))
+        ops = [
+            dict(tool="upsert_items", args=dict(kind="schedule", items=[dict(code="A", category="Work", unit="m")])),
+            dict(tool="edit_measurements", args=dict(ops=[dict(action="create", template="_1_NLBH")])),
+            dict(tool="edit_measurements", args=dict(ops=[dict(action="create", template="_2_LLLLL")])),
+            dict(tool="edit_analysis", args=dict(code="A", ops=[])),
+        ]
+        result = execute(self.s, "batch", dict(ops=ops))
+        self.assertEqual(
+            [w["uri"] for w in result["warnings"] if w["code"] == "skill_not_read"],
+            [mcp_skills.SCHEME + key for key in SHARED],
+        )
+        self.assertEqual(execute(self.s, "get_measurements", {})["data"]["total"], 2)
+        self.assertFalse(execute(self.s, "history", dict(action="undo"))["warnings"])
+        self.assertEqual(execute(self.s, "get_measurements", {})["data"]["total"], 0)
+        for guide in SHARED:
+            execute(self.s, "describe_source", dict(section="skill:" + guide))
+        self.assertFalse(execute(self.s, "batch", dict(ops=ops))["warnings"])
 
     def test_describe_source_reads_skills_and_references_without_a_project(self):
         with self.assertRaises(ToolError):
@@ -222,6 +267,31 @@ class SkillsThroughTools(unittest.TestCase):
         with self.assertRaises(ToolError):
             execute(self.s, "describe_source", dict(section="overview"))  # project source still needs a project
 
+    def test_import_checks_parent_and_reference_after_collision_handling(self):
+        self.s.mcp.access = "read-write"
+        execute(self.s, "project", dict(action="new"))
+        args = dict(source="bundled:DSREM2025.eproj", kind="schedule", codes=["1.3.1"])
+        result = execute(self.s, "import_items", dict(args, include_parents=False))
+        issues = {w["code"] for w in result["warnings"]}
+        self.assertIn("schedule_parent_mismatch", issues)
+        self.assertNotIn("missing_source_reference", issues)
+
+        # A skipped code retains its project data. A similar reference is not an exact match.
+        row = execute(self.s, "get_items", dict(kind="schedule", codes=args["codes"]))["data"]["items"][0]
+        item = dict(code=row["code"], remarks=row["remarks"] + "0")
+        execute(self.s, "upsert_items", dict(kind="schedule", items=[item]))
+        skipped = execute(self.s, "import_items", dict(args, on_conflict="skip"))
+        warning = next(w for w in skipped["warnings"] if w["code"] == "missing_source_reference")
+        self.assertEqual(warning["reference"], row["remarks"].strip())
+        self.assertIn("schedule_parent_mismatch", [w["code"] for w in skipped["warnings"]])
+
+        # Renamed imports retain original references and link to the renamed heading.
+        renamed = execute(self.s, "import_items", args)
+        self.assertNotEqual(renamed["data"]["code_map"]["1.3"], "1.3")
+        self.assertFalse(
+            {"schedule_parent_mismatch", "missing_source_reference"} & {w["code"] for w in renamed["warnings"]}
+        )
+
     def test_import_warns_about_unread_notes_and_overview_puts_notes_first(self):
         self.s.mcp.access = "read-write"
         execute(self.s, "project", dict(action="new"))
@@ -234,6 +304,18 @@ class SkillsThroughTools(unittest.TestCase):
         execute(self.s, "describe_source", dict(source=source, section="category:WIRING"))
         result = execute(self.s, "import_items", dict(source=source, kind="schedule", codes=["1.55.3"]))
         self.assertFalse([w for w in result["warnings"] if w.get("code") == "notes_not_read"])
+
+    def test_same_named_snapshots_have_independent_notes(self):
+        self.s.mcp.access = "read-write"
+        execute(self.s, "project", dict(action="new"))
+        with tempfile.TemporaryDirectory() as directory:
+            copy = Path(directory) / "DSREM2025.eproj"
+            shutil.copyfile(misc.abs_path("database", copy.name), copy)
+            for section in ("overview", "category:WIRING"):
+                execute(self.s, "describe_source", dict(source="bundled:" + copy.name, section=section))
+            result = execute(self.s, "import_items", dict(source=str(copy), kind="schedule", codes=["1.10.3"]))
+            warning = next(w for w in result["warnings"] if w["code"] == "notes_not_read")
+            self.assertEqual(warning["sections"], ["overview", "category:WIRING"])
 
 
 class SkillResourcesOverHTTP(MCPFixture):
@@ -281,6 +363,12 @@ class SkillResourcesOverHTTP(MCPFixture):
         )["result"]
         self.assertEqual(initialized["capabilities"]["resources"], dict(listChanged=False))
         self.assertIn("gestimator://skills/", initialized["instructions"])
+        instructions = initialized["instructions"]
+        self.assertLess(instructions.index("contractual requirements"), instructions.index("library-specific guidance"))
+        self.assertLess(instructions.index("library-specific guidance"), instructions.index("shared defaults"))
+        self.assertIn("Flag conflicts", instructions)
+        for guide in SHARED:
+            self.assertIn(guide, initialized["instructions"])
         self.assertLess(len(INSTRUCTIONS.split()), 230)
 
         def resources():
@@ -311,6 +399,77 @@ class SkillResourcesOverHTTP(MCPFixture):
         self.assertEqual(self.runtime.call("mcp.status")["last_activity"], "Resource: " + reference)
         self.assertFalse(self.tool("get_state")["structuredContent"]["data"]["project_open"])
 
+    def start_clients(self):
+        """Start a writable project with two independent MCP sessions."""
+        self.runtime.call("mcp.configure", dict(access="read-write"))
+        self.start()
+        self.runtime.call("project.new")
+
+        def initialize():
+            self.rpc("initialize")
+            return self.response_headers["Mcp-Session-Id"]
+
+        first, second = initialize(), initialize()
+        self.assertTrue(first and second)
+        self.assertNotEqual(first, second)
+        return first, second
+
+    def request(self, session, method, **params):
+        """Return the RPC result for one client without sharing headers across requests."""
+        status, response = self.http(
+            message=dict(jsonrpc="2.0", id=8, method=method, params=params), headers={"Mcp-Session-Id": session}
+        )
+        self.assertEqual(status, 200)
+        return response["result"]
+
+    def test_database_notes_are_independent_by_client_and_section(self):
+        first, second = self.start_clients()
+        source = "bundled:DSREM2025.eproj"
+
+        def call(session, name, **kwargs):
+            reply = self.request(session, "tools/call", name=name, arguments=dict(source=source, **kwargs))
+            self.assertFalse(reply["isError"], reply)
+            return reply["structuredContent"]
+
+        def missing(session):
+            result = call(session, "import_items", kind="schedule", codes=["1.10.3"], on_conflict="skip")
+            return [w["sections"] for w in result["warnings"] if w["code"] == "notes_not_read"]
+
+        call(first, "describe_source", section="overview")
+        call(second, "describe_source", section="category:WIRING")
+        self.assertEqual(missing(first), [["category:WIRING"]])
+        self.assertEqual(missing(second), [["overview"]])
+        call(first, "describe_source", section="category:WIRING")
+        self.runtime.call("mcp.refresh_skill_libraries")
+        self.assertEqual(missing(first), [])
+        self.assertEqual(missing(second), [["overview"]])
+        call("", "describe_source", section="overview")
+        self.assertEqual(missing(""), [["overview", "category:WIRING"]])
+
+    def test_reads_are_per_client_and_expire_when_the_snapshot_changes(self):
+        def reminders(session):
+            reply = self.request(
+                session,
+                "tools/call",
+                name="edit_measurements",
+                arguments=dict(ops=[dict(action="create", template="_1_NLBH")]),
+            )
+            self.assertFalse(reply["isError"])
+            self.assertEqual(json.loads(reply["content"][0]["text"]), reply["structuredContent"])
+            return [w["uri"] for w in reply["structuredContent"]["warnings"] if w["code"] == "skill_not_read"]
+
+        first, second = self.start_clients()
+        uri = mcp_skills.SCHEME + "shared/measurement"
+        self.request(first, "resources/read", uri=uri)
+        self.assertEqual(reminders(first), [])
+        self.assertEqual(reminders(second), [uri])
+        self.request(second, "tools/call", name="describe_source", arguments=dict(section=uri))
+        self.assertEqual(reminders(second), [])
+        self.assertEqual(reminders(""), [uri])
+        self.runtime.call("mcp.refresh_skill_libraries")
+        self.assertEqual(reminders(first), [uri])
+        self.assertEqual(reminders(second), [uri])
+
     def test_live_refresh_serves_user_library_in_both_discovery_paths(self):
         self.start()
         self.runtime.call("mcp.enable", dict(enabled=True, estimation_skill_library="office"))
@@ -321,7 +480,9 @@ class SkillResourcesOverHTTP(MCPFixture):
         self.assertEqual(self.runtime.call("mcp.refresh_skill_libraries")["active_library"], "office")
         uri = mcp_skills.SCHEME + "office/rate-analysis"
         resources = self.rpc("resources/list")["result"]["resources"]
-        self.assertEqual([resource["uri"] for resource in resources], [uri, mcp_skills.SCHEME + SHARED[0]])
+        self.assertEqual(
+            [resource["uri"] for resource in resources], [uri, *(mcp_skills.SCHEME + key for key in SHARED)]
+        )
         from_tool = self.tool("describe_source", {"section": uri})["structuredContent"]["data"]
         from_resource = self.rpc("resources/read", {"uri": uri})["result"]["contents"][0]
         self.assertEqual(from_tool["text"], from_resource["text"])
