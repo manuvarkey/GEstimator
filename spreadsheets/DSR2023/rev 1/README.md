@@ -2,13 +2,13 @@
 
 Development notes for maintaining the amended CPWD **Delhi Schedule of Rates 2023 (Civil)** databases for GEstimator (mirroring the `spreadsheets/<DB>/README.md` convention in the GEstimator repository).
 
-## Databases in This Folder
+## Database Files
 
 | File | `project_name` | Role | Rate Basis |
 |---|---|---|---|
-| `DSR2023.eproj.bak` | `DSR 2023` | Unmodified original backup | Base DSR 2023 (incl. CS 01 up to `10-11-2023`) |
-| `DSR2023.eproj` | `DSR 2023` | **Archive / reference** | Amended up to CS 12 (`04-08-2026`); exact CPWD printed rates & PDF cascades (`3,228` old + `12` new) |
-| `DSR2023_OM02E.eproj` | `DSR 2023` | **Active database for GEstimator** | Amended up to CS 12 (`04-08-2026`); **Option B**: `sequencetable` converted to uniform OM 02-E (`+1 % WC → +15 % CP&OH → +1 % cess → +18 % GST`), and `scheduletable.rate = round_to_0.05(amended_rate × 0.973)` for all `3,228` eligible items |
+| [DSR2023_R0.eproj](<../../../Other databases/DSR2023_R0.eproj>) | `DSR 2023` | Original archive | Base DSR 2023 through CS 01 (10 November 2023) |
+| [DSR2023_R1.eproj](<../../../Other databases/DSR2023_R1.eproj>) | `DSR 2023` | Published-rate reference | Corrected through CS 12 (4 August 2026), with printed rates and the analysis sequences used in the correction slips |
+| [DSR2023.eproj](../../../estimator/database/DSR2023.eproj) | `DSR 2023` | Bundled database | Corrected through CS 12. Applies OM 02-E to 3,228 items with the old GST sequence and to derived item 5.48.3. Stored rates use the 0.973 factor and round to ₹0.05. |
 
 ## Official Source Folders
 
@@ -20,14 +20,11 @@ Development notes for maintaining the amended CPWD **Delhi Schedule of Rates 202
 
 ## Rebuild Commands
 
-Run using GEstimator's Python virtual environment (`C:\Users\HP\Documents\GitHub\GEstimator\.venv\Scripts\python.exe`):
+Activate the project’s Python virtual environment and run from the repository root.
+The converter reads the committed R1 archive by default.
 
-```powershell
-# 1. Rebuild archive/reference DSR2023.eproj from DSR2023.eproj.bak (CS 02 - CS 12)
-python update_scripts/apply_amendments.py --from-bak
-
-# 2. Build active DSR2023_OM02E.eproj from DSR2023.eproj (Option B: OM 02-E cascade + 0.973 factor)
-python update_scripts/convert_om02e.py
+```sh
+python "spreadsheets/DSR2023/rev 1/update_scripts/convert_om02e.py" --dst estimator/database/DSR2023.eproj
 ```
 
 ## Scripts (`update_scripts/`)
@@ -47,7 +44,7 @@ python update_scripts/convert_om02e.py
 - **CS 01 (`10.11.2023`)** — Already incorporated in `DSR2023.eproj.bak`.
 - **CS 02 (`07.03.2024`)** — Added `22.27.1`, `22.28.1`, `22.27A.1–2`, `22.28A.1–2` (SH 22). *PDF arithmetic typos preserved in published rate & flagged in remarks: `22.28.1` (cess `19.87` vs `215.88`) and `22.27A.2` (CP&OH `164.46` vs `3,491.34`).*
 - **CS 03 (`07.05.2024`)** — Description edit on `12.52.4` (removed 50 mm glass wool backing).
-- **OM 02-E (`08.08.2024`)** — GST shifted to end (`+1 % WC → +15 % CP&OH → +1 % cess → +18 % GST`; factor `0.973`). Applied uniformly in `DSR2023_OM02E.eproj` only (excluding `CS 04`, `CS 06`, percentage items `2.24.1`/`2.24.2`/`5.9.14`, bare `MORTARS`, and bare `SUB ANALYSIS`).
+- **OM 02-E (`08.08.2024`)** — The bundled database moves GST to the end of converted analyses (`+1 % WC → +15 % CP&OH → +1 % cess → +18 % GST`) and applies the `0.973` factor to the stored rates. The converter preserves the rates for CS 04, CS 06, percentage items, and bare MORTARS and SUB ANALYSIS entries.
 - **CS 04 (`03.10.2024`)** — Added `9.162A.1–9.162F.1` (SH 9, metallic fire doors, OM 02-E cascade; `CS04.*` non-colliding resource codes).
 - **CS 05 (`19.12.2024`)** — Added new SH 27 (`ENERGY EFFICIENT BUILDINGS AND TECHNIQUES`), 26 items `27.1.1–27.4.1`, 29 resources `7262–7316`.
 - **CS 06 (`08.09.2025`)** — Added `12.67.1–12.67.5`, `12.68.1` (SH 12, polycarbonate roofing, OM 02-E cascade, resources `5002–5017`).
@@ -60,5 +57,5 @@ python update_scripts/convert_om02e.py
 
 ## Known Methodological Notes
 
-- **Option B (`DSR2023_OM02E.eproj`):** `scheduletable.rate` is literally `round_to_0.05(amended_DSR_rate × 0.973)` while `sequencetable` uses the new `0.18` GST-at-end cascade. Because `138.4276 / 142.2637 = 0.973035` vs `0.973000`, high-value items differ from their live analysis rate by a few rupees (`~0.0035%`); items differing by `> ₹1.00` record a remark noting both figures.
+- **Stored and calculated rates.** Standard imports use the stored rate, rounded from the amended schedule rate multiplied by 0.973. Recalculation uses the analysis, including current resource rates and the GST-at-end sequence. The converter adds both figures to the remarks when an affected analysis differs by more than ₹1.00. For example, the published arithmetic discrepancy for 22.27A.2 yields ₹2,807.40 stored and ₹3,134.45 calculated.
 - **`CS 05` numbering quirk:** CPWD skipped `DAR CS 05` and issued both `19.12.2024` (SH 27 Vol II) and `08.09.2025` (SH 12 Vol I) as `DAR CS 06`.

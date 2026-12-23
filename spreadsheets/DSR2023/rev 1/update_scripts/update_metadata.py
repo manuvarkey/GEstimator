@@ -5,6 +5,7 @@ Follows GEstimator's spreadsheets/DSR2023/database_notes.md style:
 - Those development details live in the workspace README.md and DSR_2023_AMENDMENTS_NOTES.md.
 - Keeps project_name = 'DSR 2023' on both variants (per user decision).
 """
+
 import sqlite3
 
 NEW_SH27_SECTION = """
@@ -47,10 +48,7 @@ def apply_metadata_updates(db_path: str, variant: str = "published"):
         "Effective from 16-10-2023; **amended with all CPWD DSR/DAR 2023 Correction Slips up to CS 12 / DAR CS 11 (04-08-2026)**. "
         "**OM 02-E Variant:** all rate analyses converted to the uniform OM 02-E (08-08-2024) GST-at-end cascade (~0.973 × original rates).",
     ):
-        text = _replace_once(
-            text, old_book,
-            "Effective from 16-10-2023, amended up to CS 12 (04-08-2026).",
-        )
+        text = _replace_once(text, old_book, "Effective from 16-10-2023, amended up to CS 12 (04-08-2026).")
 
     old_rates_lines = (
         "- **Rates as printed:** codes, units and schedule rates are those of the printed DSR 2023.",
@@ -67,16 +65,24 @@ def apply_metadata_updates(db_path: str, variant: str = "published"):
 
     # 2. Analysis structure — match the active cascade in this database
     new_ana_line = (
-        "- **Analysis structure** (OM 02-E, 08-08-2024): materials and labour (W), add 1 % water charges (X), add 15 % CP & OH (Y), add 1 % cess (Z), add 18 % GST, round to 0.05 (\"Say\")."
+        '- **Analysis structure** (OM 02-E, 08-08-2024): materials and labour (W), add 1 % water charges (X), add 15 % CP & OH (Y), add 1 % cess (Z), add 18 % GST, round to 0.05 ("Say").'
         if variant == "om02e"
-        else "- **Analysis structure** (DAR 2023): materials and labour (W), add 1 % water charges (X), add GST on works contract by the multiplying factor 0.2127 (Y), add 15 % CP & OH (Z), add 1 % cess, round to 0.05 (\"Say\"). (Correction slips `9.162A.1–F.1` and `12.67–12.68` follow the OM 02-E order: `+15 % CP & OH -> +1 % cess -> +18 % GST`.)"
+        else '- **Analysis structure** (DAR 2023): materials and labour (W), add 1 % water charges (X), add GST on works contract by the multiplying factor 0.2127 (Y), add 15 % CP & OH (Z), add 1 % cess, round to 0.05 ("Say"). (Correction slips `9.162A.1–F.1` and `12.67–12.68` follow the OM 02-E order: `+15 % CP & OH -> +1 % cess -> +18 % GST`.)'
     )
     for old_a in (
-        "- **Analysis structure** (DAR 2023): materials and labour (W), add 1 % water charges (X), add GST on works contract by the multiplying factor 0.2127 (Y), add 15 % CP & OH (Z), add 1 % cess, round to 0.05 (\"Say\").",
-        "- **Analysis structure** (DAR 2023, published reference): original DAR 2023 uses materials and labour (W), add 1 % water charges (X), add GST multiplying factor 0.2127 (Y), add 15 % CP & OH (Z), add 1 % cess, round to 0.05 (\"Say\"). Under OM 02-E (08-08-2024), CPWD moved 18 % GST to the end (`factor ~0.973`); **CS 04** and **CS 06** PDFs use the new order, while base DSR 2023 and **CS 02, 05, 08–12** use the original order.",
-        "- **Analysis structure** (OM 02-E, 08-08-2024): materials and labour (W), add 1 % water charges (X), add 15 % CP & OH (Y), add 1 % labour cess (Z), add 18 % GST, round to 0.05 (\"Say\"). This supersedes the original DAR 2023 order (`+0.2127 GST -> +15 % CP & OH -> +1 % cess`, ~1.028 × higher).",
+        '- **Analysis structure** (DAR 2023): materials and labour (W), add 1 % water charges (X), add GST on works contract by the multiplying factor 0.2127 (Y), add 15 % CP & OH (Z), add 1 % cess, round to 0.05 ("Say").',
+        '- **Analysis structure** (DAR 2023, published reference): original DAR 2023 uses materials and labour (W), add 1 % water charges (X), add GST multiplying factor 0.2127 (Y), add 15 % CP & OH (Z), add 1 % cess, round to 0.05 ("Say"). Under OM 02-E (08-08-2024), CPWD moved 18 % GST to the end (`factor ~0.973`); **CS 04** and **CS 06** PDFs use the new order, while base DSR 2023 and **CS 02, 05, 08–12** use the original order.',
+        '- **Analysis structure** (OM 02-E, 08-08-2024): materials and labour (W), add 1 % water charges (X), add 15 % CP & OH (Y), add 1 % labour cess (Z), add 18 % GST, round to 0.05 ("Say"). This supersedes the original DAR 2023 order (`+0.2127 GST -> +15 % CP & OH -> +1 % cess`, ~1.028 × higher).',
     ):
         text = _replace_once(text, old_a, new_ana_line)
+
+    text = _replace_once(
+        text,
+        "- **Analysis differences.** Every analysis gives the book rate to within Rs 1. About 60 differ by up to Rs 0.80 (rounding, mostly the per-unit rounding of the carriage analyses for pipes); the rate is the book rate.",
+        "- **Stored and calculated rates.** Standard imports use the stored schedule rate. Explicit recalculation uses the live analysis. Rounding, updated sub-analysis rates, and arithmetic discrepancies in the published correction slips can make the figures differ. Read the item remarks for material differences."
+        if variant == "om02e"
+        else "- **Stored and calculated rates.** This version retains the published schedule rates. Live analysis can produce a different rate, including for correction-slip items 22.27A.2 and 22.28.1. Read their remarks for the published and calculated figures.",
+    )
 
     # 3. Clean, minimal category item-code updates (no CS dates/audit noise)
     text = _replace_once(
@@ -86,7 +92,8 @@ def apply_metadata_updates(db_path: str, variant: str = "published"):
     )
     if "5.22.7" not in text:
         text = _replace_once(
-            text, "TMT bars 5.22.6.",
+            text,
+            "TMT bars 5.22.6.",
             "TMT bars 5.22.6, stainless steel deformed bars Grade G (410L, IS 16651) 5.22.7, 5.22A.7.",
         )
 
@@ -102,7 +109,8 @@ def apply_metadata_updates(db_path: str, variant: str = "published"):
     )
     if "9.162A" not in text:
         text = _replace_once(
-            text, "shutters 9.137, 9.162,",
+            text,
+            "shutters 9.137, 9.162,",
             "shutters 9.137, 9.162, metallic fire-rated doorsets (FD 120 UD / FD 120 PI, IS 3614:2021) 9.162A.1–9.162F.1,",
         )
 
@@ -118,7 +126,8 @@ def apply_metadata_updates(db_path: str, variant: str = "published"):
     )
     if "12.67" not in text:
         text = _replace_once(
-            text, "aluminium roofing 12.64–12.66.",
+            text,
+            "aluminium roofing 12.64–12.66.",
             "aluminium roofing 12.64–12.66; multiwall polycarbonate sheet roofing 12.67.1–12.67.5 (standing seam, 12–22 mm) and 12.68.1 (10 mm).",
         )
     text = _replace_once(
@@ -133,7 +142,8 @@ def apply_metadata_updates(db_path: str, variant: str = "published"):
     )
     if "13.117" not in text:
         text = _replace_once(
-            text, "white cement putty 13.80.",
+            text,
+            "white cement putty 13.80.",
             "white cement putty 13.80; ready-mix plaster 13.117.1–13.117.3, 13.118; self-curing/curing-free ready-mix plaster 13.119.1–13.119.3, 13.120.",
         )
     text = _replace_once(
@@ -143,7 +153,8 @@ def apply_metadata_updates(db_path: str, variant: str = "published"):
     )
     if "16.97" not in text:
         text = _replace_once(
-            text, "temporary barricading 16.81.",
+            text,
+            "temporary barricading 16.81.",
             "temporary barricading 16.81, modular high-security fencing (CHS posts, welded mesh, Y-arms and razor wire) 16.97–16.102.",
         )
     text = _replace_once(
@@ -153,7 +164,8 @@ def apply_metadata_updates(db_path: str, variant: str = "published"):
     )
     if "22.27" not in text:
         text = _replace_once(
-            text, "swellable water stop tape 22.26.",
+            text,
+            "swellable water stop tape 22.26.",
             "swellable water stop tape 22.26. Hybrid polyurea podium garden waterproofing: new work 22.27.1, 22.28.1; old work 22.27A.1–2, 22.28A.1–2.",
         )
 

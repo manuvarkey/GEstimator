@@ -3887,3 +3887,31 @@ Remaining compatibility findings are recorded in the
 - The GitHub release remains a draft pending the clean-target installation
   and PDF export checks required by the release guide, including Windows.
   No installed Snap smoke test or external Flathub update was performed.
+
+## DSR 2023 OM 02-E release fixes (2026-12-23)
+
+- Regenerated the bundled database from the R1 archive. SQLite integrity and
+  foreign-key checks passed for the bundle and both archives. Verified 3,229
+  adjusted rates against the rounded OM 02-E factor and checked the 53
+  analysis differences above ₹1. Item 5.48.3 was the only stored rate that
+  changed compared with the previous bundle.
+- The focused sub-analysis import suite passed. It covers the stored default,
+  explicit recalculation and selected dependency placement for items 6.1.1
+  and 19.7.1.1. It also verifies that 5.48.3 imports at ₹646.90 and that
+  22.27A.2 retains its published-rate adjustment alongside its calculated rate.
+- The HTTP reference estimate passed with explicit calculated-rate imports,
+  preserving its original fixture total. A fresh conversion reproduced the
+  bundled database byte for byte.
+- A locally frozen Linux backend, run outside the checkout, passed DSR 2023
+  schedule imports in both pricing modes and post-import rate recalculation.
+  The bundle built with system Python 3.13 included the required renderer
+  libraries and exported PDF with no renderer on PATH.
+- All 342 Python tests passed on an isolated run. Changed-file quality checks,
+  documentation checks and the production frontend build also passed. Vite
+  reported its chunk-size advisory.
+- The parallel Chromium run was stopped after four report tests timed out.
+  A serial rerun passed the three database picker scenarios, the project
+  navigation scenario and three of the four report scenarios. The remaining
+  report-editor scenario passed when run on its own, both on the original
+  commit and on the fixes branch. A complete hosted browser run remains
+  pending.

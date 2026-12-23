@@ -1,8 +1,9 @@
 import hashlib
 import json
-from pathlib import Path
 import tempfile
 from decimal import Decimal
+from pathlib import Path
+
 from test_mcp_server import MCPFixture
 
 
@@ -14,25 +15,44 @@ class MCPCanonicalTests(MCPFixture):
         self.runtime.call("mcp.configure", dict(access="read-write"))
         self.start()
         calls = []
+
         def agent(name, **args):
             calls.append(name)
             result = self.tool(name, args)
             self.assertFalse(result["isError"], result)
             return result["structuredContent"]
+
         agent("get_state")
         agent("project", action="new")
         agent("project", action="set_settings", settings=dict(project_name=fixture["name"]))
         fixture["source"] = str(Path(fixture["source"]).resolve())  # the 2022 book, kept outside the bundle
         agent("describe_source", source=fixture["source"])
-        matches = agent("search_items", source=fixture["source"], kind="schedule", query="modular switch light point PVC conduit")["data"]["items"]
+        matches = agent(
+            "search_items", source=fixture["source"], kind="schedule", query="modular switch light point PVC conduit"
+        )["data"]["items"]
         self.assertIn("1.10.1", [m["code"] for m in matches[:5]])
         codes = [row["code"] for row in fixture["items"]]
-        imported = agent("import_items", source=fixture["source"], kind="schedule", codes=codes)
+        # The reference estimate is priced using the live analyses.
+        imported = agent(
+            "import_items", source=fixture["source"], kind="schedule", codes=codes, rate_mode="recalculate"
+        )
         self.assertEqual(imported["data"]["parents"], 3)
         self.assertEqual(imported["data"]["imported"], 14)
         self.assertTrue(imported["warnings"])
         agent("get_measurements", section="templates")
-        agent("edit_measurements", ops=[dict(action="create", template="_1_NLBH", description=row["code"], links=[dict(code=row["code"])], records=[{"No":row["qty"]}]) for row in fixture["items"]])
+        agent(
+            "edit_measurements",
+            ops=[
+                dict(
+                    action="create",
+                    template="_1_NLBH",
+                    description=row["code"],
+                    links=[dict(code=row["code"])],
+                    records=[{"No": row["qty"]}],
+                )
+                for row in fixture["items"]
+            ],
+        )
         agent("recalculate", what="quantities", rounding="No rounding")
         summary = agent("get_summary")["data"]
         self.assertEqual(Decimal(summary["grand_total"]), Decimal(fixture["grand_total"]))

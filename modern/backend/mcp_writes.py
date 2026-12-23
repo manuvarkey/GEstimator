@@ -259,12 +259,13 @@ class Writes:
             raise ToolError("invalid_arguments", "Select at least one code", "codes")
         self.warn_unread_notes(db, rows, warnings)
         prefix = "resources" if kind == "resource" else "schedule"
+        recalculate = kind == "schedule" and args.get("rate_mode") == "recalculate"
         params = dict(
             source=source_id,
             ids=[str(r.id) for r in rows],
             include_parents=args.get("include_parents", True),
             on_conflict=args.get("on_conflict", "rename"),
-            recalculate=kind == "schedule" and args.get("rate_mode", "recalculate") == "recalculate",
+            recalculate=recalculate,
         )
         if "settings" in args:
             from .program_settings import validate as validate_settings
@@ -289,11 +290,11 @@ class Writes:
                 if imported not in changed_codes:
                     continue
                 stored = db.get_item(original, modify_res_code=False).rate
-                if args.get("rate_mode", "recalculate") == "stored":
+                if recalculate:
+                    current = self.row(kind, imported).rate
+                else:
                     # The import kept the stored rate; report what analysis would give.
                     current = self.service.db.get_item(imported, modify_res_code=False).get_ana_rate()
-                else:
-                    current = self.row(kind, imported).rate
                 if current is not None and current != stored:
                     warnings.append(dict(code=imported, stored=str(stored), recalculated=str(current)))
         self.place_items(kind, codes, args.get("position", {}))

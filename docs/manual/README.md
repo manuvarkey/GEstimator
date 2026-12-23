@@ -46,7 +46,7 @@ GEstimator makes changes in a working copy. Save the project to write them to di
 
 A database is a read-only `.eproj` file you can copy items and resources from. GEstimator automatically attaches these bundled schedules and any `.eproj` files in your database folder.
 
-- **DSR 2023 (Civil)** includes the CPWD schedule and its Delhi Analysis of Rates.
+- **DSR 2023 (Civil)** includes the CPWD schedule and its Delhi Analysis of Rates through correction slip 12, using the OM 02-E rate basis. See the [unreleased notes](../releases/unreleased.md) for details on stored and recalculated rates.
 - **DSR (E&M) 2025** includes the CPWD electrical and mechanical schedule and its analyses.
 - **DSR 2025 Horticulture** covers CPWD horticulture and landscaping.
 
