@@ -152,10 +152,20 @@ jobs:
         run: |
           $installers = @(Get-ChildItem packages -Recurse -Filter '*.exe' -File)
           if ($installers.Count -ne 1) { throw 'Expected one NSIS installer' }
-          $destination = Join-Path $env:RUNNER_TEMP 'GEstimator'
-          $process = Start-Process -FilePath $installers[0].FullName -ArgumentList "/S /D=$destination" -Wait -PassThru
+          $process = Start-Process -FilePath $installers[0].FullName -ArgumentList '/S /CurrentUser /NS' -Wait -PassThru
           if ($process.ExitCode -ne 0) { throw "Installer exited with code $($process.ExitCode)" }
-          if (-not (Test-Path (Join-Path $destination 'gestimator.exe'))) { throw 'Installed application was not found' }
+          $version = (Get-Content modern/src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          $uninstall = @(
+            'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*'
+            'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*'
+            'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'
+          )
+          $locations = @(Get-ItemProperty -Path $uninstall -ErrorAction SilentlyContinue |
+            Where-Object { $_.DisplayName -eq 'GEstimator' -and $_.DisplayVersion -eq $version -and $_.InstallLocation } |
+            ForEach-Object { $_.InstallLocation.Trim('"') } | Select-Object -Unique)
+          if ($locations.Count -ne 1) { throw "Expected one registered GEstimator $version installation" }
+          $destination = $locations[0]
+          if (-not (Test-Path (Join-Path $destination 'gestimator.exe'))) { throw "Installed application was not found in $destination" }
           python modern/check_bundled_reports.py (Join-Path $destination 'gestimator-backend.exe')
 
   release:

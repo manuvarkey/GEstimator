@@ -3929,3 +3929,9 @@ Remaining compatibility findings are recorded in the
   existing chunk-size advisory. The release workflow checks AppStream and
   runs PDF export using the installed DEB and Windows NSIS backends on
   separate runners.
+- Candidate quality run `51400917692` passed. The DEB and AppImage passed
+  packaged DSR 2023 pricing and PDF checks locally. Candidate release run
+  `51400911931` passed the installed DEB checks. Its Windows installer exited
+  successfully, but the smoke test looked in a caller-selected directory.
+  The Windows check now uses the versioned uninstall registration to find
+  the installed application before running the PDF check.
