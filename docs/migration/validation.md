@@ -3915,3 +3915,17 @@ Remaining compatibility findings are recorded in the
   report-editor scenario passed when run on its own, both on the original
   commit and on the fixes branch. A complete hosted browser run remains
   pending.
+
+## Prepare GEstimator 3.3.0 (2026-12-23)
+
+- Used `cb6c98b` as the candidate base. It is nine commits ahead of
+  `v3.2.2`, including the shared MCP estimating skills and the DSR 2023
+  update. Hosted quality run `51395532240` passed all four jobs on the base.
+- Updated the version metadata, release notes, AppStream and Flathub source
+  tag. Regenerated 1,039 Cargo, 142 npm and 28 Python Flatpak source entries.
+  The checked-in source lists matched the new output.
+- The local production frontend build, documentation checks, desktop-file
+  validation and Flatpak manifest generation passed. Vite retained its
+  existing chunk-size advisory. The release workflow checks AppStream and
+  runs PDF export using the installed DEB and Windows NSIS backends on
+  separate runners.

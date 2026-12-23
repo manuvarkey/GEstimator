@@ -59,6 +59,15 @@
   <project_group>Office</project_group>
   <content_rating type="oars-1.1" />
   <releases>
+    <release date="2026-12-23" version="3.3.0">
+      <description>
+        <p>Update DSR 2023 Civil through CPWD correction slip 12 and apply OM 02-E rates.</p>
+        <ul>
+          <li>Keep stored schedule rates when importing items by default</li>
+          <li>Share estimating guides with MCP clients and discover analysis templates</li>
+        </ul>
+      </description>
+    </release>
     <release date="2026-12-05" version="3.2.2">
       <description>
         <p>Fix settings and report-editor freezes on older Linux WebKit runtimes.</p>

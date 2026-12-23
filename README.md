@@ -32,8 +32,7 @@ GEstimator prepares cost and quantity estimates of civil and electrical works wi
 
 See [What's new in 3.2](docs/releases/3.2.0.md) for changes and upgrade instructions.
 See the [3.2.1 release notes](docs/releases/3.2.1.md) for packaging changes.
-See the [3.2.2 release notes](docs/releases/3.2.2.md) for settings/report freeze fixes and corrected workbook totals.
-The [unreleased notes](docs/releases/unreleased.md) cover the next DSR 2023 update and the schedule import rate default.
+See the [3.3.0 release notes](docs/releases/3.3.0.md) for the DSR 2023 update, schedule import rates, and new MCP features.
 
 ## User manual
 

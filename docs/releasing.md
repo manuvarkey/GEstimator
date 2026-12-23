@@ -14,7 +14,10 @@ clean target without a separate WeasyPrint installation before releasing.
 payload and runs `modern/check_bundled_reports.py` with an empty PATH. That check
 must pass before installer construction. Flatpak's offline dependency module
 also checks the renderer and produces a smoke-test PDF. These build gates do not
-replace installation tests on the target OS.
+replace installation tests on the target OS. The release workflow installs
+the DEB and NSIS installers on separate Linux and Windows runners and verifies
+PDF export through each installed backend. Check the installed application
+and the other distribution formats separately.
 
 The release workflow uses Ubuntu 24.04 as the DEB and AppImage build baseline.
 The Snap reuses that DEB on the core24 base. The build installs PangoFT2 and

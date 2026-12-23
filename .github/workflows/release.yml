@@ -116,8 +116,50 @@ jobs:
           bundle: gestimator.flatpak
           manifest-path: packaging/flathub/local.json
 
+  installed-report-smoke:
+    needs: desktop
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - uses: actions/download-artifact@v4
+        with:
+          name: bundles-${{ runner.os }}
+          path: packages
+      - name: Verify the installed Linux PDF renderer
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          mapfile -t packages < <(find packages -name '*.deb' -type f)
+          test "${#packages[@]}" -eq 1
+          sudo apt-get install -y "./${packages[0]}"
+          test -x /usr/bin/gestimator
+          sudo apt-get install -y appstream desktop-file-utils
+          appstreamcli validate --no-net /usr/share/metainfo/com.kavilgroup.gestimator.metainfo.xml
+          mapfile -t desktop_files < <(find /usr/share/applications -maxdepth 1 -iname '*gestimator*.desktop')
+          test "${#desktop_files[@]}" -ge 1
+          desktop-file-validate "${desktop_files[@]}"
+          python modern/check_bundled_reports.py /usr/bin/gestimator-backend
+      - name: Verify the installed Windows PDF renderer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $installers = @(Get-ChildItem packages -Recurse -Filter '*.exe' -File)
+          if ($installers.Count -ne 1) { throw 'Expected one NSIS installer' }
+          $destination = Join-Path $env:RUNNER_TEMP 'GEstimator'
+          $process = Start-Process -FilePath $installers[0].FullName -ArgumentList "/S /D=$destination" -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "Installer exited with code $($process.ExitCode)" }
+          if (-not (Test-Path (Join-Path $destination 'gestimator.exe'))) { throw 'Installed application was not found' }
+          python modern/check_bundled_reports.py (Join-Path $destination 'gestimator-backend.exe')
+
   release:
-    needs: [desktop, snap, flatpak]
+    needs: [desktop, snap, flatpak, installed-report-smoke]
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     steps:

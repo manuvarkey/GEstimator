@@ -2,7 +2,7 @@
 
 Use GEstimator to prepare civil and electrical estimates, calculate rates and record measurements. The screenshots show a staff quarters estimate priced with the bundled DSR 2023 (Civil) database.
 
-This manual covers GEstimator 3.2. See [what's new in 3.2](../releases/3.2.0.md), the [3.2.1 packaging notes](../releases/3.2.1.md) and the [3.2.2 maintenance fixes](../releases/3.2.2.md). For development, see the [documentation index](../README.md).
+This manual covers GEstimator 3.3. See the [3.3.0 release notes](../releases/3.3.0.md) or the [documentation index](../README.md).
 
 - [1. The workspace](#1-the-workspace)
 - [2. Start or open a project](#2-start-or-open-a-project)
@@ -46,7 +46,7 @@ GEstimator makes changes in a working copy. Save the project to write them to di
 
 A database is a read-only `.eproj` file you can copy items and resources from. GEstimator automatically attaches these bundled schedules and any `.eproj` files in your database folder.
 
-- **DSR 2023 (Civil)** includes the CPWD schedule and its Delhi Analysis of Rates through correction slip 12, using the OM 02-E rate basis. See the [unreleased notes](../releases/unreleased.md) for details on stored and recalculated rates.
+- **DSR 2023 (Civil)** includes the CPWD schedule and its Delhi Analysis of Rates through correction slip 12, using the OM 02-E rate basis. See the [3.3.0 release notes](../releases/3.3.0.md) for details on stored and recalculated rates.
 - **DSR (E&M) 2025** includes the CPWD electrical and mechanical schedule and its analyses.
 - **DSR 2025 Horticulture** covers CPWD horticulture and landscaping.
 
